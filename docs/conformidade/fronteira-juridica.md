@@ -5,7 +5,9 @@
 - **Par de revisão:** Talita
 - **Data de recebimento do relatório:** 18/11/2026
 - **Data do registro:** 25/11/2026
-- **Situação:** Parecer informal registrado e diretrizes de comunicação avaliadas (aguardando revisão por pares)
+- **Situação:** Consulta informal registrada, diretrizes de comunicação avaliadas e documento revisado por Talita; PR [#209](https://github.com/grupo-8-residencia/Fatura-Aberta/pull/209) integrado à `dev` em 26/11/2026 (commit `4a00b82`).
+- **Atualização documental:** 29/11/2026.
+- **Acompanhamento:** Entrega documental concluída; encerramento administrativo da issue #4 pendente.
 
 ---
 
@@ -160,9 +162,11 @@ Para assegurar governança estrita e rastreabilidade, diferenciam-se a seguir as
   - *Recusa de peticionamento automatizado:* O sistema não protocola nem envia requerimentos em nome do consumidor, assegurando que o titular revise a minuta e decida autonomamente se deseja acionar a distribuidora.
 - **Recomendações sujeitas à aprovação e priorização da equipe:**
   - *Adoção formal de cinco categorias de achados (Pág. 31):* Classificação dos resultados em *Compatível*, *Divergência identificada*, *Verificação necessária*, *Dados insuficientes (abstenção)* e *Fora do escopo*.
-  - *Integração dos avisos contextuais e minuta editável:* Inclusão dos avisos nos três momentos e disponibilização da minuta como modelo de apoio na interface.
+  - *Integração dos avisos contextuais e minuta editável:* Avaliação da inclusão dos avisos nos quatro momentos recomendados na seção 5.1 e disponibilização da minuta como modelo de apoio na interface. A cobertura efetiva dos avisos deve ser verificada nas respectivas entregas de implementação.
 
 ### 5.3. Controles identificados no código-fonte e salvaguardas em execução
+
+Os controles a seguir correspondem ao levantamento registrado em 25/11/2026; não constituem nova auditoria da versão atual do código nem do ambiente de execução.
 - **Motor determinístico (`packages/motor`):** Checagens aritméticas (Nível A) e tarifárias (Nível B) implementadas por meio de algoritmos determinísticos em Python, sem intervenção probabilística de modelos de linguagem para o cálculo.
 - **Extração e contratos (`packages/extracao` e `packages/contratos`):** O contrato estruturado `Fatura` não possui campos destinados a dados pessoais identificáveis (nome, endereço, CPF), e o módulo conta com a função `anonimizar()` para remoção ou mascaramento de identificadores em textos processados. A garantia de que nenhum dado pessoal conste em registros auxiliares em produção requer auditoria no ambiente de execução.
 - **Provedores de modelo (`packages/agentes`):** O código implementa clientes para execução local com Ollama e cliente simulado de teste, sem conectores configurados para provedores externos de IA. A inexistência de conexões externas no ambiente de produção depende da configuração de infraestrutura e rede.
@@ -185,8 +189,18 @@ Para assegurar a integridade da comunicação técnica e evitar que o relatório
 
 ## 7. Encaminhamentos decorrentes da consulta
 
-A Frente F1 adota as seguintes providências para cumprimento da issue `#4`:
+A Frente F1 registra as seguintes providências e respectivos estados de acompanhamento da issue `#4`:
 
-1. **Submissão à governança do projeto:** As diretrizes de comunicação, os limites da fronteira jurídica e o vocabulário avaliado são submetidos à revisão por pares e à apreciação da equipe técnica para orientar a evolução do produto.
-2. **Atualização dos testes automatizados:** O catálogo de expressões e as regras de bloqueio do `RF-15` orientam a revisão contínua dos testes de conformidade textual em `packages/agentes/tests/`.
-3. **Submissão à revisão por pares:** O documento é submetido à revisão da par da F1, **Talita** (`@TalitaaNunes`), na branch `docs/4-fronteira-juridica`, para deliberação antes do merge na branch `dev`.
+1. **Registro da consulta:** Concluído. A identificação dos participantes, a modalidade da consulta, a data de recebimento do relatório e a avaliação das frases estão documentadas nas seções 1 a 4.
+2. **Revisão por pares:** Concluída. O documento foi revisado e aprovado por Talita (`@TalitaaNunes`) no PR [#209](https://github.com/grupo-8-residencia/Fatura-Aberta/pull/209), integrado à branch `dev` em 26/11/2026 (commit `4a00b82`).
+3. **Governança e implementação das recomendações:** Em acompanhamento nas issues #169 e #195, entre outras entregas relacionadas. A aprovação do registro documental não equivale à aprovação ou à implementação integral de todas as recomendações do relatório.
+4. **Atualização dos testes automatizados:** O catálogo de expressões e as regras de bloqueio do `RF-15` orientam a revisão contínua dos testes de conformidade textual em `packages/agentes/tests/`. A validação das alterações técnicas deve ser registrada nas respectivas entregas.
+5. **Minuta de esclarecimentos:** A revisão documental da fronteira jurídica da minuta é acompanhada na issue #46 e no PR #211.
+
+## 8. Situação da entrega S1-04
+
+O registro documental da consulta informal e da avaliação das frases foi entregue por meio do PR #209. Em 29/11/2026, a F1 registrou na issue #4 a conclusão da sua entrega e a necessidade de alinhamento dos documentos de acompanhamento.
+
+O PR #209 contém a referência `Closes #4`, mas sua integração ocorreu na branch `dev`, que não é a branch padrão do repositório. A issue permanece aberta, aguardando o encerramento administrativo em alinhamento com a equipe.
+
+Esta atualização documental não representa nova consulta jurídica, validação integral das recomendações técnicas ou auditoria do ambiente de execução. Permanecem aplicáveis as ressalvas do relatório e os limites de atuação registrados neste documento.
