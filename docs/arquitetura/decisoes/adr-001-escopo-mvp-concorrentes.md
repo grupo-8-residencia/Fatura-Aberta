@@ -249,13 +249,34 @@ As referências regulatórias e bandeiras foram registradas conforme apresentada
 | Conferência aritmética dos itens | Não | Não | Sim |
 | Conferência dos valores das leituras | Não | Não | Sim |
 | Comparação tarifária | Não diretamente | Sim | Sim |
-| Identificação de diferenças de bandeira | Não | Sim | Sim |
+| Identificação de diferenças de bandeira | Não | Sim |Previsto no escopo; implementação condicionada à validação externa dos parâmetros (#178).|
 | Simulação de tributos | Sim | Não | Verificações delimitadas pelo escopo |
 | Referências regulatórias por período | Não observadas | Sim | Sim |
 | Abstenção explícita | Não avaliada | Sim | Sim |
 | Explicações por inteligência artificial | Não observadas | Não observadas | Sim |
 
 As funcionalidades atribuídas ao Fatura Aberta representam o escopo proposto. A matriz não constitui comprovação de superioridade de desempenho nem de implementação integral.
+
+### Ressalva técnica — Conferência de bandeiras tarifárias
+
+Em revisão da ADR-001, realizada em 29/11/2026,
+a F3 manifestou concordância com o escopo proposto,
+ressalvando a necessidade de distinguir as funcionalidades
+previstas das capacidades efetivamente implementadas.
+
+A identificação de divergências relacionadas às bandeiras
+tarifárias permanece no escopo proposto do MVP.
+
+Entretanto, conforme apontado pela F3, na implementação
+atual da branch `dev`, a conferência de bandeiras permanece
+em abstenção até a validação externa dos parâmetros,
+conforme a issue #178.
+
+Essa limitação deverá ser considerada na reunião de
+deliberação da ADR-001.
+
+A concordância da F3 não representa, isoladamente,
+a aprovação definitiva da decisão arquitetural.
 
 ## 8. Síntese dos resultados
 
