@@ -25,6 +25,7 @@ fatura, com os achados do motor e a norma citada (`Orquestrador.responder_sobre_
 | Pergunta | 3 a 500 caracteres | – | HTTP 422 |
 | Tempo dos agentes | 15 s | `FA_AGENTES_TIMEOUT_S` | resposta de abstenção com os achados do motor |
 | Análises simultâneas dos agentes | 2 | `FA_AGENTES_CONCORRENCIA` | quem espera gasta o próprio prazo |
+| Leituras simultâneas de PDF | 2 (vagas próprias, separadas das dos agentes) | `FA_PDF_CONCORRENCIA` | quem espera gasta o próprio prazo (30 s, `FA_EXTRACAO_TIMEOUT_S`); depois, HTTP 504 |
 
 Não há limite de taxa (rate limit) implementado. O parser lê apenas faturas **Neoenergia Brasília,
 grupo B1**, no layout coberto pelos testes de `packages/extracao`; outro layout cai em

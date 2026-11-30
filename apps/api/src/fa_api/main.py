@@ -49,6 +49,11 @@ def _devolver_vaga(vagas: asyncio.Semaphore, tarefa: "asyncio.Future[Any]") -> N
 # pode tomar as vagas dos agentes.
 _VAGAS_FOTO = asyncio.Semaphore(int(os.getenv("FA_FOTO_CONCORRENCIA", "1")))
 
+# Leitura de PDF também tem vagas próprias. Dividindo com os agentes, duas análises com LLM local
+# (~25 s cada) faziam um PDF que se lê em milissegundos cair em 504 na fila; e um PDF lento, cuja
+# thread segue rodando depois do timeout, prendia uma vaga dos agentes.
+_VAGAS_PDF = asyncio.Semaphore(int(os.getenv("FA_PDF_CONCORRENCIA", "2")))
+
 
 async def _com_vaga[T](
     trabalho: Callable[[], Awaitable[T]],
@@ -480,6 +485,7 @@ async def extrair(pedido: PedidoExtracao, response: Response) -> RespostaExtraca
         fatura = await _com_vaga(
             lambda: asyncio.to_thread(_extrair_fatura, dados),
             TEMPO_MAXIMO_EXTRACAO_SEGUNDOS,
+            _VAGAS_PDF,
         )
     except _FalhaExtracao as erro:
         return RespostaExtracao(erro=erro.mensagem, motivo=erro.motivo)
