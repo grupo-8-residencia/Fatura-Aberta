@@ -197,7 +197,7 @@ O PR #209 foi revisado e aprovado por Talita, sendo integrado à branch `dev` em
 
 As recomendações relacionadas à evolução do RF-15, à classificação dos achados e ao registro auditável são acompanhadas nas respectivas issues de implementação, especialmente #169 e #195.
 
-A revisão da fronteira jurídica da minuta de esclarecimentos é acompanhada na issue #46 e no PR #211.
+A revisão da fronteira jurídica da minuta de esclarecimentos foi concluída no PR #211 (integrado à branch `dev` em 28/11/2026, commit `9b384af`), com encerramento da issue #46.
 
 ## 9. Situação da entrega S1-04
 

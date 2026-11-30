@@ -195,7 +195,7 @@ A Frente F1 registra as seguintes providências e respectivos estados de acompan
 2. **Revisão por pares:** Concluída. O documento foi revisado e aprovado por Talita (`@TalitaaNunes`) no PR [#209](https://github.com/grupo-8-residencia/Fatura-Aberta/pull/209), integrado à branch `dev` em 26/11/2026 (commit `4a00b82`).
 3. **Governança e implementação das recomendações:** Em acompanhamento nas issues #169 e #195, entre outras entregas relacionadas. A aprovação do registro documental não equivale à aprovação ou à implementação integral de todas as recomendações do relatório.
 4. **Atualização dos testes automatizados:** O catálogo de expressões e as regras de bloqueio do `RF-15` orientam a revisão contínua dos testes de conformidade textual em `packages/agentes/tests/`. A validação das alterações técnicas deve ser registrada nas respectivas entregas.
-5. **Minuta de esclarecimentos:** A revisão documental da fronteira jurídica da minuta é acompanhada na issue #46 e no PR #211.
+5. **Minuta de esclarecimentos:** Concluída. A revisão documental da fronteira jurídica da minuta foi integrada à branch `dev` em 28/11/2026 no PR [#211](https://github.com/grupo-8-residencia/Fatura-Aberta/pull/211) (commit `9b384af`), com encerramento da issue #46.
 
 ## 8. Situação da entrega S1-04
 
