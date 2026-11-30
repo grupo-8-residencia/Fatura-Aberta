@@ -63,7 +63,10 @@ flowchart LR
 
 - **PDF escaneado ou foto de PDF** (sem camada de texto): não há OCR. Falha com `pdf_sem_texto`.
 - **Foto da fatura (JPG, PNG ou WEBP, até 10 MB):** aceita em `POST /extrair-foto` e na tela. A leitura usa o modelo de visão local (Ollama; `qwen2.5vl:3b`, escolhido na medição sintética de #41). Sem Ollama, a API responde 503. Medida em 40 fotos sintéticas (campos-chave passaram); fotos reais ainda não medidas (#41); ver [relatório da S5](../avaliacao/relatorio-s5.md).
-- **PDF protegido por senha:** não é aberto (`pdf_protegido`).
+- **PDF protegido por senha:** não é aberto (`pdf_protegido`). PDF que abre sem senha e só
+  restringe cópia ou impressão (senha de dono) é lido normalmente, se a criptografia for RC4;
+  com AES, o `pypdf` precisaria do pacote `cryptography`, que não está nas dependências, e o PDF
+  falha como `pdf_invalido`.
 - **Outras distribuidoras, grupos tarifários e layouts:** fora do escopo do MVP.
 - **Áudio e vídeo:** fora de escopo.
 
@@ -92,7 +95,9 @@ flowchart LR
 - O PDF e o texto extraído ficam **só em memória** durante a requisição: não são gravados em disco
   nem em banco. Não há histórico no servidor.
 - Os logs registram apenas o **tipo** do erro, nunca conteúdo de fatura; as mensagens de erro do
-  parser não repetem valores (`packages/extracao/src/fa_extracao/erros.py`).
+  parser não repetem valores (`packages/extracao/src/fa_extracao/erros.py`). Os loggers `pypdf.*`
+  ficam silenciados (`fa_extracao/pdf.py`), porque os avisos do `pypdf` sobre PDF com defeito
+  repetem bytes crus do arquivo, que podem conter nome e endereço.
 - As respostas levam `Cache-Control: no-store`.
 - O contrato `Fatura` não tem campos de nome, endereço, CPF ou número da instalação; esses dados
   são descartados na extração.
