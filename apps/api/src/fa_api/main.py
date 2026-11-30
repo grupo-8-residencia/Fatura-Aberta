@@ -1,23 +1,33 @@
 """API para conferência determinística e análise complementar de agentes."""
 
 import asyncio
+import base64
+import binascii
+import functools
 import logging
 import os
 from collections.abc import Awaitable, Callable
 from datetime import date
 from threading import Lock
 from time import perf_counter
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from fa_agentes import Persona, analisar_com_agentes, obter_orquestrador
+from fa_agentes import (
+    Persona,
+    analisar_com_agentes,
+    obter_orquestrador,
+    verificar_linguagem,
+)
 from fa_api import __version__
 from fa_contratos import Achado, Citacao, Fatura
-from fa_motor import analisar_nivel_a
+from fa_motor import analisar_nivel_a, analisar_nivel_b_api
 
 logger = logging.getLogger("fa_api")
 # Com LLM local cada chamada leva ~25 s; sem LLM (padrão) os agentes respondem em milissegundos.
@@ -29,19 +39,29 @@ TEMPO_MAXIMO_AGENTES_SEGUNDOS = float(os.getenv("FA_AGENTES_TIMEOUT_S", "15"))
 _VAGAS_AGENTES = asyncio.Semaphore(int(os.getenv("FA_AGENTES_CONCORRENCIA", "2")))
 
 
-def _devolver_vaga(tarefa: "asyncio.Future[Any]") -> None:
-    _VAGAS_AGENTES.release()
+def _devolver_vaga(vagas: asyncio.Semaphore, tarefa: "asyncio.Future[Any]") -> None:
+    vagas.release()
     if not tarefa.cancelled():
         tarefa.exception()  # já tratada por quem esperou; evita o aviso de exceção não lida
 
 
-async def _com_vaga[T](trabalho: Callable[[], Awaitable[T]], timeout: float) -> T:
+# Leitura de foto usa um semáforo próprio: um modelo de visão local ocupa a GPU por minutos e não
+# pode tomar as vagas dos agentes.
+_VAGAS_FOTO = asyncio.Semaphore(int(os.getenv("FA_FOTO_CONCORRENCIA", "1")))
+
+
+async def _com_vaga[T](
+    trabalho: Callable[[], Awaitable[T]],
+    timeout: float,
+    vagas: asyncio.Semaphore | None = None,
+) -> T:
     """Roda ``trabalho`` numa vaga até ele terminar; quem chama espera no máximo ``timeout``."""
+    semaforo = _VAGAS_AGENTES if vagas is None else vagas
     loop = asyncio.get_running_loop()
     prazo = loop.time() + timeout
-    await asyncio.wait_for(_VAGAS_AGENTES.acquire(), timeout=timeout)
+    await asyncio.wait_for(semaforo.acquire(), timeout=timeout)
     tarefa = asyncio.ensure_future(trabalho())
-    tarefa.add_done_callback(_devolver_vaga)
+    tarefa.add_done_callback(functools.partial(_devolver_vaga, semaforo))
     # shield: o timeout encerra a espera de quem chamou, mas não cancela o trabalho nem a vaga.
     return await asyncio.wait_for(asyncio.shield(tarefa), timeout=max(prazo - loop.time(), 0))
 
@@ -78,12 +98,113 @@ class RespostaAnalise(BaseModel):
     aviso: str | None = None
 
 
+PDF_TAMANHO_MAXIMO_BYTES = int(os.getenv("FA_PDF_MAX_BYTES", str(5 * 1024 * 1024)))
+PDF_PAGINAS_MAXIMAS = int(os.getenv("FA_PDF_MAX_PAGINAS", "5"))
+
+MSG_PDF_INVALIDO = (
+    "Não foi possível ler o PDF: o arquivo está corrompido ou não é um PDF válido. "
+    "Envie outro arquivo ou digite os dados da fatura."
+)
+MSG_PDF_SEM_TEXTO = (
+    "O PDF não tem camada de texto (parece digitalizado ou é uma imagem). "
+    "Envie o PDF original da distribuidora ou digite os dados da fatura."
+)
+MSG_PDF_PROTEGIDO = (
+    "O PDF está protegido por senha e não pode ser lido. "
+    "Envie uma cópia sem proteção ou digite os dados da fatura."
+)
+MSG_PDF_MUITAS_PAGINAS = (
+    "O PDF tem mais páginas do que o limite aceito ({limite}). "
+    "Envie só as páginas da fatura ou digite os dados."
+)
+MSG_EXTRACAO_FALHOU = (
+    "Não foi possível extrair os dados da fatura do PDF. "
+    "Confira o arquivo ou digite os dados manualmente."
+)
+MSG_AGENTES_INDISPONIVEIS = (
+    "A análise com os agentes está indisponível no momento; "
+    "os achados determinísticos do motor foram preservados e nenhuma conclusão foi inferida."
+)
+TAMANHO_MAXIMO_FOTO_BYTES = 10 * 1024 * 1024  # mesmo limite do extrator de foto (vlm.py)
+TAMANHO_MAXIMO_FOTO_BASE64 = 4 * ((TAMANHO_MAXIMO_FOTO_BYTES + 2) // 3)
+TEMPO_MAXIMO_FOTO_SEGUNDOS = float(os.getenv("FA_FOTO_TIMEOUT_S", "300"))
+MSG_FOTO_NAO_LIDA = (
+    "Não foi possível ler a foto. Envie outra foto (JPEG, PNG ou WEBP, até 10 MB), "
+    "envie o PDF da fatura ou digite os dados."
+)
+MSG_LEITURA_INCOMPLETA = (
+    "A leitura da foto trouxe um item ou campo que não pôde ser aceito "
+    "(parte do texto pode ter sido descartada por segurança). "
+    "Confira a foto ou digite os dados da fatura."
+)
+MSG_CAMPOS_PENDENTES = (
+    "A foto não trouxe todos os campos obrigatórios. Digite os campos indicados para continuar."
+)
+MSG_LEITOR_INDISPONIVEL = (
+    "O leitor de fotos não está disponível agora. Envie o PDF da fatura ou digite os dados."
+)
+MSG_SAIDA_BLOQUEADA = "Texto omitido por não atender à política de linguagem do produto."
+MSG_ENTRADA_BLOQUEADA = (
+    "A entrada contém instruções incompatíveis com a análise da fatura. "
+    "Remova essas instruções e tente novamente."
+)
+
+
+def _validar_pdf_base64(texto: str) -> bytes:
+    """Base64 válido, dentro do tamanho máximo e com a assinatura ``%PDF-`` (senão, 422)."""
+    try:
+        dados = base64.b64decode(texto, validate=True)
+    except (binascii.Error, ValueError) as erro:
+        raise ValueError("pdf_base64 não é base64 válido.") from erro
+    if len(dados) > PDF_TAMANHO_MAXIMO_BYTES:
+        raise ValueError("PDF acima do tamanho máximo permitido.")
+    if not dados.startswith(b"%PDF-"):
+        raise ValueError("O arquivo não tem a assinatura de um PDF.")
+    return dados
+
+
+TAMANHO_MAXIMO_BASE64 = 4 * ((PDF_TAMANHO_MAXIMO_BYTES + 2) // 3)
+TEMPO_MAXIMO_EXTRACAO_SEGUNDOS = float(os.getenv("FA_EXTRACAO_TIMEOUT_S", "30"))
+
+
+class PedidoExtracao(BaseModel):
+    """PDF em base64 para extração dos campos; a análise só roda depois da confirmação."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    pdf_base64: str = Field(min_length=1, max_length=TAMANHO_MAXIMO_BASE64)
+
+    @model_validator(mode="after")
+    def _pdf_valido(self) -> "PedidoExtracao":
+        _validar_pdf_base64(self.pdf_base64)
+        return self
+
+
+class RespostaExtracao(BaseModel):
+    """Campos lidos do PDF ou da foto para o usuário confirmar, ou o motivo claro da falha.
+
+    ``pendentes`` lista os campos obrigatórios que a leitura não trouxe (só vem na foto).
+    """
+
+    fatura: Fatura | None = None
+    erro: str | None = None
+    motivo: str | None = None
+    pendentes: list[str] = Field(default_factory=list)
+
+
 class PedidoPergunta(BaseModel):
-    """Pergunta regulatória com a data em que a regra deve estar vigente."""
+    """Pergunta regulatória, opcionalmente junto com a fatura já confirmada pelo usuário.
+
+    Modos: ``pergunta`` isolada; ``fatura`` confirmada + ``pergunta``. PDFs devem passar antes
+    por ``POST /extrair`` para confirmação do usuário.
+    """
+
+    model_config = ConfigDict(extra="forbid")
 
     pergunta: str = Field(min_length=3, max_length=500)
     data_referencia: date = Field(default_factory=date.today)
     persona: Persona = Persona.MARCIA
+    fatura: Fatura | None = None
 
 
 class PassoRastro(BaseModel):
@@ -94,7 +215,11 @@ class PassoRastro(BaseModel):
 
 
 class RespostaPerguntaAPI(BaseModel):
-    """Resposta dos agentes: texto para a persona, citações, origem e rastro da colaboração."""
+    """Resposta dos agentes: texto para a persona, citações, origem e rastro da colaboração.
+
+    Os campos ``modo``, ``achados_motor``, ``campos_fatura`` e ``aviso`` são aditivos: clientes
+    antigos que só leem os demais continuam funcionando.
+    """
 
     resposta: str
     mensagem: str
@@ -104,6 +229,10 @@ class RespostaPerguntaAPI(BaseModel):
     origem: str
     motivo_abstencao: str
     rastro: list[PassoRastro]
+    modo: Literal["texto", "fatura"] = "texto"
+    achados_motor: list[Achado] = Field(default_factory=list)
+    campos_fatura: dict[str, str] = Field(default_factory=dict)
+    aviso: str | None = None
 
 
 def origens_permitidas() -> list[str]:
@@ -140,6 +269,15 @@ app.add_middleware(
 metricas = MetricasAnalise()
 
 
+@app.exception_handler(RequestValidationError)
+async def _erro_de_validacao(_: Request, erro: RequestValidationError) -> JSONResponse:
+    """422 sem o valor recebido: o padrão do FastAPI ecoa o corpo (inclui o PDF em base64)."""
+    detalhes = [
+        {"loc": item["loc"], "msg": item["msg"], "type": item["type"]} for item in erro.errors()
+    ]
+    return JSONResponse(status_code=422, content={"detail": detalhes})
+
+
 @app.get("/saude")
 def saude() -> dict[str, str]:
     return {"status": "ok", "versao": __version__}
@@ -170,15 +308,330 @@ async def analisar(fatura: Fatura, response: Response) -> RespostaAnalise:
     inicio = perf_counter()
     response.headers["Cache-Control"] = "no-store"
     achados = analisar_nivel_a(fatura)
+    nivel_b, aviso_b = _achados_b(fatura)
+    if _fatura_hostil(fatura):
+        # Campo textual com instrução de controle (vindo de PDF, foto ou digitação): os agentes
+        # não rodam; os achados determinísticos (A e B) seguem disponíveis.
+        metricas.registrar(perf_counter() - inicio)
+        return RespostaAnalise(achados=[*achados, *nivel_b], aviso=MSG_ENTRADA_BLOQUEADA)
     adicionais, aviso = await _executar_agentes(fatura, lambda f: analisar_com_agentes(f, achados))
     metricas.registrar(perf_counter() - inicio)
-    return RespostaAnalise(achados=[*achados, *adicionais], aviso=aviso)
+    return RespostaAnalise(achados=[*achados, *nivel_b, *adicionais], aviso=aviso or aviso_b)
+
+
+MSG_TABELA_INDISPONIVEL = (
+    "A conferência com a tabela tarifária não pôde ser feita agora; "
+    "os achados A seguem disponíveis."
+)
+
+
+def _achados_b(fatura: Fatura) -> tuple[list[Achado], str | None]:
+    """Nível B (TUSD+TE e bandeira). Falha ao ler a tabela vira aviso; o nível A não se perde."""
+    try:
+        return analisar_nivel_b_api(fatura), None
+    except Exception as erro:
+        logger.warning("tabela de nível B indisponível: %s", type(erro).__name__)
+        return [], MSG_TABELA_INDISPONIVEL
+
+
+def _limpo(texto: str, *, literal: bool = False) -> str:
+    """RF-15 de ponta a ponta: texto com termo vedado nunca sai pela API."""
+    return (
+        MSG_SAIDA_BLOQUEADA
+        if verificar_linguagem(texto, permitir_citacao_literal=literal)
+        else texto
+    )
+
+
+def _sanitizar_saida(r: RespostaPerguntaAPI) -> RespostaPerguntaAPI:
+    """Aplica o verificador de linguagem em todos os campos textuais devolvidos ao cliente."""
+    literal = bool(r.citacoes)
+    return r.model_copy(
+        update={
+            "resposta": _limpo(r.resposta, literal=literal),
+            "mensagem": _limpo(r.mensagem, literal=literal),
+            "aviso": None if r.aviso is None else _limpo(r.aviso),
+            "motivo_abstencao": _limpo(r.motivo_abstencao),
+            "achados_motor": [
+                a.model_copy(update={"descricao": _limpo(a.descricao)}) for a in r.achados_motor
+            ],
+            "rastro": [p.model_copy(update={"detalhe": _limpo(p.detalhe)}) for p in r.rastro],
+        }
+    )
+
+
+def _falha(
+    pedido: PedidoPergunta,
+    modo: Literal["texto", "fatura"],
+    mensagem: str,
+    origem: str,
+    motivo: str,
+    *,
+    achados: list[Achado] | None = None,
+    campos: dict[str, str] | None = None,
+    rastro: list[PassoRastro] | None = None,
+) -> RespostaPerguntaAPI:
+    """Abstenção estruturada: mensagem clara, sem conclusão inventada."""
+    return RespostaPerguntaAPI(
+        resposta=mensagem,
+        mensagem=mensagem,
+        persona=pedido.persona,
+        citacoes=[],
+        abstencao=True,
+        origem=origem,
+        motivo_abstencao=motivo,
+        rastro=rastro or [],
+        modo=modo,
+        achados_motor=achados or [],
+        campos_fatura=campos or {},
+        aviso=mensagem,
+    )
+
+
+class _FalhaExtracao(Exception):
+    def __init__(self, mensagem: str, motivo: str) -> None:
+        super().__init__(motivo)
+        self.mensagem = mensagem
+        self.motivo = motivo
+
+
+def _extrair_fatura(dados: bytes) -> Fatura:
+    """Bytes de PDF -> Fatura, com limites. Mensagens nunca repetem dados da fatura."""
+    from io import BytesIO
+
+    from pypdf import PdfReader
+    from pypdf.errors import FileNotDecryptedError, PyPdfError
+
+    # fa_extracao vem antes do primeiro PdfReader: o import silencia o log do pypdf, cujos avisos
+    # repetem trechos crus do arquivo.
+    from fa_extracao import ErroExtracao, contem_instrucao_controle, parse_texto
+    from fa_extracao.pdf import extrair_texto
+
+    try:
+        leitor = PdfReader(BytesIO(dados))
+        # Não usa `is_encrypted`: ele também é verdadeiro em PDF que abre sem senha e só restringe
+        # cópia ou impressão (senha de dono), e esse PDF é lido normalmente. Só recusa quando a
+        # leitura das páginas exige a senha de usuário.
+        try:
+            paginas = len(leitor.pages)
+        except FileNotDecryptedError:
+            raise _FalhaExtracao(MSG_PDF_PROTEGIDO, "pdf_protegido") from None
+        if paginas > PDF_PAGINAS_MAXIMAS:
+            raise _FalhaExtracao(
+                MSG_PDF_MUITAS_PAGINAS.format(limite=PDF_PAGINAS_MAXIMAS), "pdf_muitas_paginas"
+            )
+    except (
+        PyPdfError,
+        ValueError,
+        KeyError,
+        TypeError,
+        IndexError,
+        OSError,
+        NotImplementedError,
+    ) as erro:
+        raise _FalhaExtracao(MSG_PDF_INVALIDO, "pdf_invalido") from erro
+    try:
+        texto = extrair_texto(dados)
+    except ErroExtracao as erro:
+        raise _FalhaExtracao(MSG_PDF_INVALIDO, "pdf_invalido") from erro
+    if not texto.strip():
+        raise _FalhaExtracao(MSG_PDF_SEM_TEXTO, "pdf_sem_texto")
+    if contem_instrucao_controle(texto):
+        raise _FalhaExtracao(MSG_ENTRADA_BLOQUEADA, "instrucao_controle")
+    try:
+        return parse_texto(texto)
+    except ErroExtracao as erro:
+        raise _FalhaExtracao(MSG_EXTRACAO_FALHOU, "extracao_falhou") from erro
+
+
+def _resposta_da_fatura(
+    pedido: PedidoPergunta, fatura: Fatura, achados: list[Achado]
+) -> RespostaPerguntaAPI:
+    r = obter_orquestrador().responder_sobre_fatura(
+        pedido.pergunta, fatura, achados_motor=achados, persona=pedido.persona
+    )
+    return RespostaPerguntaAPI(
+        resposta=r.resposta.texto,
+        mensagem=r.mensagem.texto,
+        persona=r.mensagem.persona,
+        citacoes=list(r.resposta.citacoes),
+        abstencao=r.abstencao,
+        origem=r.origem,
+        motivo_abstencao=r.motivo_abstencao,
+        rastro=[
+            PassoRastro(agente=p.agente, acao=p.acao, detalhe=p.detalhe, duracao_s=p.duracao_s)
+            for p in r.rastro
+        ],
+        modo="fatura",
+        achados_motor=achados,
+        campos_fatura=r.campos_usados,
+    )
+
+
+@app.post("/extrair", response_model=RespostaExtracao)
+async def extrair(pedido: PedidoExtracao, response: Response) -> RespostaExtracao:
+    """Lê o PDF e devolve os campos para confirmação; não roda motor nem agentes.
+
+    O base64 já foi validado em ``PedidoExtracao``, então a decodificação aqui não falha.
+    """
+    response.headers["Cache-Control"] = "no-store"
+    dados = base64.b64decode(pedido.pdf_base64, validate=True)
+    try:
+        fatura = await _com_vaga(
+            lambda: asyncio.to_thread(_extrair_fatura, dados),
+            TEMPO_MAXIMO_EXTRACAO_SEGUNDOS,
+        )
+    except _FalhaExtracao as erro:
+        return RespostaExtracao(erro=erro.mensagem, motivo=erro.motivo)
+    except TimeoutError as erro:
+        logger.warning("leitura do PDF excedeu o tempo limite")
+        raise HTTPException(504, "A leitura do PDF não respondeu a tempo.") from erro
+    return RespostaExtracao(fatura=fatura)
+
+
+class PedidoFoto(BaseModel):
+    """Foto da fatura em base64; a leitura devolve campos para confirmação, sem rodar a análise."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    imagem_base64: str = Field(min_length=1, max_length=TAMANHO_MAXIMO_FOTO_BASE64)
+
+    @model_validator(mode="after")
+    def _base64_valido(self) -> "PedidoFoto":
+        try:
+            base64.b64decode(self.imagem_base64, validate=True)
+        except (binascii.Error, ValueError) as erro:
+            raise ValueError("imagem_base64 não é base64 válido.") from erro
+        return self
+
+
+def _resposta_da_foto(dados: bytes) -> RespostaExtracao:
+    """Foto -> candidata -> `Fatura` para o usuário conferir na tela. Não roda motor nem agentes."""
+    from fa_extracao import (
+        Confirmacao,
+        ErroExtracao,
+        ForaDoEscopo,
+        campos_pendentes,
+        confirmar,
+        criar_extrator,
+        extrair_candidata,
+    )
+
+    candidata = extrair_candidata(dados, criar_extrator())
+    pendentes = campos_pendentes(candidata)
+    if pendentes:
+        return RespostaExtracao(
+            erro=MSG_CAMPOS_PENDENTES, motivo="campos_pendentes", pendentes=pendentes
+        )
+    try:
+        # Só monta o contrato `Fatura`. Quem confirma é o usuário, na tela, antes de /analisar.
+        fatura = confirmar(candidata, Confirmacao(confirmado=True))
+    except ForaDoEscopo as erro:
+        return RespostaExtracao(erro=str(erro), motivo="fora_do_escopo")
+    except ErroExtracao:
+        # Mensagem técnica do contrato fica fora da resposta: ela pode apontar valores lidos.
+        return RespostaExtracao(erro=MSG_LEITURA_INCOMPLETA, motivo="leitura_incompleta")
+    return RespostaExtracao(fatura=fatura)
+
+
+@app.post("/extrair-foto", response_model=RespostaExtracao)
+async def extrair_foto(pedido: PedidoFoto, response: Response) -> RespostaExtracao:
+    """Lê a foto com o modelo de visão local e devolve os campos para confirmação.
+
+    Erros de formato e de leitura voltam com ``motivo``. Leitor indisponível vira 503 e tempo
+    esgotado vira 504; em nenhum caso a resposta traz a imagem, o texto lido ou um traceback.
+    """
+    from fa_extracao import ErroExtracao, VlmIndisponivel, formato_da_imagem
+
+    response.headers["Cache-Control"] = "no-store"
+    dados = base64.b64decode(pedido.imagem_base64, validate=True)
+    try:
+        formato_da_imagem(dados)
+    except ErroExtracao as erro:
+        return RespostaExtracao(erro=str(erro), motivo="imagem_invalida")
+    try:
+        return await _com_vaga(
+            lambda: asyncio.to_thread(_resposta_da_foto, dados),
+            TEMPO_MAXIMO_FOTO_SEGUNDOS,
+            _VAGAS_FOTO,
+        )
+    except VlmIndisponivel as erro:
+        logger.warning("leitor de fotos indisponível: %s", type(erro).__name__)
+        raise HTTPException(503, MSG_LEITOR_INDISPONIVEL) from erro
+    except ErroExtracao as erro:
+        logger.warning("foto não lida: %s", type(erro).__name__)
+        return RespostaExtracao(erro=MSG_FOTO_NAO_LIDA, motivo="foto_nao_lida")
+    except TimeoutError as erro:
+        logger.warning("leitura da foto excedeu o tempo limite")
+        raise HTTPException(
+            504, "A leitura da foto não respondeu a tempo. Envie o PDF ou digite os dados."
+        ) from erro
+
+
+def _fatura_hostil(fatura: Fatura) -> bool:
+    from fa_extracao import contem_instrucao_controle
+
+    textos = [fatura.distribuidora, fatura.bandeira or "", *(i.descricao for i in fatura.itens)]
+    return any(contem_instrucao_controle(t) for t in textos)
 
 
 @app.post("/perguntar", response_model=RespostaPerguntaAPI)
 async def perguntar(pedido: PedidoPergunta, response: Response) -> RespostaPerguntaAPI:
-    """Pergunta regulatória respondida pelos 4 agentes (Pesquisador a Comunicador)."""
+    """Pergunta regulatória respondida pelos 4 agentes, opcionalmente com fatura confirmada."""
     response.headers["Cache-Control"] = "no-store"
+    from fa_extracao import contem_instrucao_controle
+
+    pergunta_hostil = contem_instrucao_controle(pedido.pergunta)
+    if pedido.fatura is None:
+        if pergunta_hostil:
+            return _falha(
+                pedido, "texto", MSG_ENTRADA_BLOQUEADA, "entrada_bloqueada", "instrucao_controle"
+            )
+        return _sanitizar_saida(await _perguntar_texto(pedido))
+
+    fatura = pedido.fatura
+    achados = analisar_nivel_a(fatura)
+    nivel_b, _ = _achados_b(fatura)
+    if pergunta_hostil or _fatura_hostil(fatura):
+        return _sanitizar_saida(
+            _falha(
+                pedido,
+                "fatura",
+                MSG_ENTRADA_BLOQUEADA,
+                "entrada_bloqueada",
+                "instrucao_controle",
+                achados=[*achados, *nivel_b],
+            )
+        )
+    try:
+        r = await _com_vaga(
+            lambda: asyncio.to_thread(_resposta_da_fatura, pedido, fatura, achados),
+            TEMPO_MAXIMO_AGENTES_SEGUNDOS,
+        )
+    except Exception as erro:
+        logger.warning("agentes indisponíveis na pergunta combinada: %s", type(erro).__name__)
+        passo = PassoRastro(
+            agente="Motor",
+            acao="analisar_nivel_a",
+            detalhe=f"{len(achados)} achado(s) preservado(s)",
+            duracao_s=0.0,
+        )
+        return _sanitizar_saida(
+            _falha(
+                pedido,
+                "fatura",
+                MSG_AGENTES_INDISPONIVEIS,
+                "agentes_indisponiveis",
+                "agentes_indisponiveis",
+                achados=[*achados, *nivel_b],
+                rastro=[passo],
+            )
+        )
+    r = r.model_copy(update={"achados_motor": [*r.achados_motor, *nivel_b]})
+    return _sanitizar_saida(r)
+
+
+async def _perguntar_texto(pedido: PedidoPergunta) -> RespostaPerguntaAPI:
     try:
         r = await _com_vaga(
             lambda: asyncio.to_thread(
