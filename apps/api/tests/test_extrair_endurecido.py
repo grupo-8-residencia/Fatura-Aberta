@@ -103,3 +103,23 @@ def test_extrair_nao_registra_linhas_da_fatura_em_log(caplog: pytest.LogCaptureF
         cliente.post("/extrair", json={"pdf_base64": "JVBERi0xLjQK"})
     for linha in linhas:
         assert linha not in caplog.text
+
+
+def test_aviso_do_pypdf_nao_leva_dado_pessoal_ao_log(caplog: pytest.LogCaptureFixture) -> None:
+    """PDF com defeito leve: o pypdf contorna e avisa repetindo bytes crus (ex.: `/Author`)."""
+    from reportlab.pdfgen import canvas
+
+    nome = "MARIA FICTICIA DA SILVA"  # dado pessoal FICTÍCIO
+    buffer = BytesIO()
+    pagina = canvas.Canvas(buffer)
+    pagina.setAuthor(nome)
+    pagina.drawString(50, 800, "Total a pagar: R$ 142,75")
+    pagina.save()
+    defeituoso = buffer.getvalue().replace(b"/Type /Catalog", b"/Type /Catal}g", 1)
+
+    with caplog.at_level(logging.DEBUG):
+        r = TestClient(app).post("/extrair", json={"pdf_base64": _b64(defeituoso)})
+
+    assert r.status_code == 200
+    assert nome not in caplog.text
+    assert nome not in r.text

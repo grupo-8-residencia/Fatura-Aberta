@@ -400,16 +400,23 @@ def _extrair_fatura(dados: bytes) -> Fatura:
     from io import BytesIO
 
     from pypdf import PdfReader
-    from pypdf.errors import PyPdfError
+    from pypdf.errors import FileNotDecryptedError, PyPdfError
 
+    # fa_extracao vem antes do primeiro PdfReader: o import silencia o log do pypdf, cujos avisos
+    # repetem trechos crus do arquivo.
     from fa_extracao import ErroExtracao, contem_instrucao_controle, parse_texto
     from fa_extracao.pdf import extrair_texto
 
     try:
         leitor = PdfReader(BytesIO(dados))
-        if leitor.is_encrypted:
-            raise _FalhaExtracao(MSG_PDF_PROTEGIDO, "pdf_protegido")
-        if len(leitor.pages) > PDF_PAGINAS_MAXIMAS:
+        # Não usa `is_encrypted`: ele também é verdadeiro em PDF que abre sem senha e só restringe
+        # cópia ou impressão (senha de dono), e esse PDF é lido normalmente. Só recusa quando a
+        # leitura das páginas exige a senha de usuário.
+        try:
+            paginas = len(leitor.pages)
+        except FileNotDecryptedError:
+            raise _FalhaExtracao(MSG_PDF_PROTEGIDO, "pdf_protegido") from None
+        if paginas > PDF_PAGINAS_MAXIMAS:
             raise _FalhaExtracao(
                 MSG_PDF_MUITAS_PAGINAS.format(limite=PDF_PAGINAS_MAXIMAS), "pdf_muitas_paginas"
             )

@@ -1,30 +1,52 @@
 # FATURA ABERTA | CONSULTA JURÍDICA
 
-Material preparatório — S1-04 · Issue #4 · F1 Produto, Pesquisa e Conformidade
+Material preparatório e registro de acompanhamento — S1-04 · Issue #4 · F1 Produto, Pesquisa e Conformidade
 
-Profissional convidado(a): Dra. Sarah Gleyce
+**Docente consultada:** Sarah Gleyce
 
-STATUS: consulta ainda não realizada. Frases e orientações apresentadas para discussão, sem aprovação jurídica prévia.
+**Responsável:** Frente F1 — Produto, Pesquisa e Conformidade.
+
+**Data de recebimento do relatório:** 18/11/2026.
+
+**Data do registro da consulta:** 25/11/2026.
+
+**Última atualização documental:** 29/11/2026.
+
+**STATUS:** Consulta informal realizada por escrito, com relatório técnico-regulatório recebido, orientações documentadas e registro revisado por pares. PR #209 integrado à branch `dev` em 26/11/2026, no commit `4a00b82`.
+
+Este documento preserva o roteiro originalmente elaborado para preparação da consulta. As perguntas, frases e etapas previstas nas seções 1 a 6 constituem registro histórico e não representam transcrição literal da consulta realizada.
+
+Os resultados efetivamente documentados encontram-se em [fronteira-juridica.md](fronteira-juridica.md).
 
 ## 1. Finalidade da conversa
 
-Examinar a fronteira entre informação técnica e aconselhamento jurídico no Fatura Aberta, validar a linguagem de evidências dos níveis A, B e C, os termos bloqueados pelo RF-15 e a redação do aviso de transparência. Conversa acadêmica informal, não parecer jurídico formal.
+Examinar a fronteira entre informação técnica e aconselhamento jurídico no Fatura Aberta, avaliar a linguagem de evidências dos níveis A, B e C, os termos bloqueados pelo RF-15 e a redação do aviso de transparência.
+
+A consulta possui caráter acadêmico e informal, não constituindo parecer jurídico formal.
 
 ## 2. Apresentação breve do projeto
 
-O Fatura Aberta é um projeto acadêmico da Residência em IA (UnB / Instituto Eldorado), Grupo 8. Seu escopo declarado contempla a leitura de faturas residenciais do grupo B1 da Neoenergia Brasília; conferências aritméticas (nível A); comparação com tabelas oficiais obtidas e com vigência identificada (nível B); e sinalização de situações inconclusivas com possibilidade de pedido de esclarecimentos à distribuidora (nível C). Não deve declarar ilegalidade, calcular restituição ou orientar ação judicial. As funcionalidades efetivamente implementadas devem ser confirmadas pela equipe técnica antes da apresentação.
+O Fatura Aberta é um projeto acadêmico da Residência em IA (UnB / Instituto Eldorado), Grupo 8.
 
-## 3. Pauta sugerida (40 minutos)
+Seu escopo declarado contempla a leitura de faturas residenciais do Grupo B1 da Neoenergia Brasília; conferências aritméticas (nível A); comparação com tabelas oficiais obtidas e com vigência identificada (nível B); e sinalização de situações inconclusivas com possibilidade de pedido de esclarecimentos à distribuidora (nível C).
 
-| Etapa | Tempo | Foco |
-| --- | --- | --- |
+O produto não deve declarar ilegalidade, calcular restituição ou orientar ação judicial.
+
+As funcionalidades efetivamente implementadas devem ser confirmadas pela equipe técnica.
+
+## 3. Pauta originalmente sugerida
+
+A pauta abaixo foi elaborada durante a preparação de uma possível reunião de 40 minutos. A consulta ocorreu por escrito, não havendo registro de execução dessa distribuição de tempo.
+
+| Etapa | Tempo previsto | Foco |
+|---|---|---|
 | Apresentação e autorização de registro | 4 min | Objetivo e caráter informal |
 | Limites e linguagem | 10 min | Fronteira informativa e expressões |
 | Frases A/B/C e RF-15 | 12 min | Analisar exemplos prioritários |
 | Responsabilidade, LGPD e fontes | 9 min | Erros, dados e normas |
 | Encerramento | 5 min | Resumo, pendências e autorização de divulgação |
 
-## 4. Perguntas para a reunião
+## 4. Perguntas do roteiro preparatório
 
 01. Limites da ferramenta — Em que circunstâncias uma conferência aritmética ou comparação com tarifas públicas poderia ser interpretada como aconselhamento jurídico individualizado?
 
@@ -50,75 +72,148 @@ O Fatura Aberta é um projeto acadêmico da Residência em IA (UnB / Instituto E
 
 12. Bloqueios RF-15 — A lista de expressões bloqueadas é adequada? Há termos que exigem análise contextual em vez de bloqueio automático?
 
-## 5. Frases propostas para validação
+As perguntas acima pertencem ao roteiro preparatório original. O relatório técnico-regulatório recebido apresenta uma estrutura própria de perguntas e respostas, não devendo ser interpretado como transcrição literal deste roteiro.
 
-Os níveis abaixo seguem o roteiro da equipe: A = checagem de dados da própria fatura; B = comparação com fonte oficial versionada; C = indício ou situação inconclusiva. Confirmar com F3/F5 as definições e frases vigentes. Cada exemplo permanece sujeito à avaliação do profissional.
+## 5. Frases originalmente propostas para avaliação
 
-A · Soma de itens: “A soma aritmética dos itens listados na fatura difere do total geral impresso.”
+Os exemplos abaixo representam a linguagem inicialmente submetida à discussão pela equipe.
 
-Avaliação: ☐ manter  ☐ ajustar  ☐ evitar     Observações: __________________________________
+As avaliações, ressalvas e redações recomendadas após a consulta encontram-se na seção 3 de [fronteira-juridica.md](fronteira-juridica.md).
 
-A · Leituras: “O consumo faturado não corresponde à diferença entre leitura atual e leitura anterior.”
+### 5.1. Nível A — Conferências aritméticas
 
-Avaliação: ☐ manter  ☐ ajustar  ☐ evitar     Observações: __________________________________
+**Soma de itens:**
 
-A · Multiplicação: “O produto entre consumo faturado (X kWh) e tarifa impressa (R$ Y/kWh) resulta em R$ Z, divergindo do valor cobrado na linha (R$ W).”
+“A soma aritmética dos itens listados na fatura difere do total geral impresso.”
 
-Avaliação: ☐ manter  ☐ ajustar  ☐ evitar     Observações: __________________________________
+**Leituras:**
 
-B · Tarifa oficial: “A tarifa unitária impressa diverge da tabela oficial da ANEEL vigente na data de referência que conseguimos obter (ato e vigência a conferir).”
+“O consumo faturado não corresponde à diferença entre leitura atual e leitura anterior.”
 
-Avaliação: ☐ manter  ☐ ajustar  ☐ evitar     Observações: __________________________________
+**Multiplicação:**
 
-B · Bandeira: “O valor adicional de bandeira tarifária difere do patamar publicado pela ANEEL para o mês de referência.”
+“O produto entre consumo faturado (X kWh) e tarifa impressa (R$ Y/kWh) resulta em R$ Z, divergindo do valor cobrado na linha (R$ W).”
 
-Avaliação: ☐ manter  ☐ ajustar  ☐ evitar     Observações: __________________________________
+### 5.2. Nível B — Comparação com fontes oficiais
 
-B · Fonte indisponível: “Não foi possível confrontar este item com uma tabela oficial cuja vigência tenha sido confirmada.”
+**Tarifa oficial:**
 
-Avaliação: ☐ manter  ☐ ajustar  ☐ evitar     Observações: __________________________________
+“A tarifa unitária impressa diverge da tabela oficial da ANEEL vigente na data de referência que conseguimos obter (ato e vigência a conferir).”
 
-C · Pedido de informação: “Há indício que não pode ser confirmado apenas com os dados impressos na fatura; é possível solicitar memória de cálculo à distribuidora.”
+**Bandeira:**
 
-Avaliação: ☐ manter  ☐ ajustar  ☐ evitar     Observações: __________________________________
+“O valor adicional de bandeira tarifária difere do patamar publicado pela ANEEL para o mês de referência.”
 
-C · Abstenção: “Não há evidências suficientes nas fontes consultadas para concluir a análise deste item.”
+**Fonte indisponível:**
 
-Avaliação: ☐ manter  ☐ ajustar  ☐ evitar     Observações: __________________________________
+“Não foi possível confrontar este item com uma tabela oficial cuja vigência tenha sido confirmada.”
 
-Geral · Aviso: “Esta análise é informativa, pode conter limitações e não substitui avaliação técnica ou jurídica especializada.”
+### 5.3. Nível C — Situações inconclusivas
 
-Avaliação: ☐ manter  ☐ ajustar  ☐ evitar     Observações: __________________________________
+**Pedido de informação:**
 
-## 6. Expressões a questionar e regra RF-15
+“Há indício que não pode ser confirmado apenas com os dados impressos na fatura; é possível solicitar memória de cálculo à distribuidora.”
+
+**Abstenção:**
+
+“Não há evidências suficientes nas fontes consultadas para concluir a análise deste item.”
+
+### 5.4. Aviso geral de transparência
+
+“Esta análise é informativa, pode conter limitações e não substitui avaliação técnica ou jurídica especializada.”
+
+### 5.5. Resultado da avaliação
+
+As frases foram avaliadas no relatório técnico-regulatório, considerando clareza, precisão, limitações da conferência e riscos de interpretação pelo consumidor.
+
+O catálogo consolidado de frases avaliadas, reformuladas e desaconselhadas está registrado no documento de fronteira jurídica.
+
+As frases originais preservadas nesta seção não devem ser interpretadas como redações finais aprovadas para utilização no produto.
+
+## 6. Expressões questionadas e regra RF-15
+
+As seguintes expressões foram inicialmente selecionadas para avaliação:
 
 - “Sua conta está errada.”
-
 - “A distribuidora realizou uma cobrança ilegal.”
-
 - “Você tem direito à devolução do valor.”
-
 - “A empresa está cometendo uma fraude.”
 
-No roteiro do projeto, o RF-15 bloqueia termos de qualificação jurídica conclusiva (ex.: ilegal, fraude), reparação financeira (ex.: restituição, indenização) e aconselhamento processual (ex.: petição inicial, processar). Perguntar se há falsos positivos e se o contexto deve ser considerado.
+O roteiro original previa o bloqueio de termos relacionados à qualificação jurídica conclusiva, reparação financeira e aconselhamento processual.
 
-## 7. Registro da conversa
+O relatório técnico-regulatório identificou limitações no bloqueio baseado exclusivamente em palavras isoladas e recomendou uma classificação contextual em três níveis:
 
-| Campo | Preencher durante ou após a reunião |
-| --- | --- |
-| Data, hora e formato | A preencher |
-| Participantes da equipe | A preencher |
-| Profissional e função | A preencher; publicar nome somente com autorização |
-| Autorização para anotações / gravação | A preencher; gravação somente com autorização específica |
-| Frases mantidas / ajustadas / evitadas | A preencher com identificação das frases |
-| Orientações sobre RF-15 e aviso | A preencher |
-| Responsabilidade, LGPD e fontes | A preencher |
-| Pontos sem consenso / a verificar | A preencher |
-| Decisões internas e responsáveis | A preencher; não atribuir ao profissional |
-| Autorização para publicar resumo | A preencher |
+1. Expressões permitidas em contexto informativo ou de delimitação negativa do escopo.
+2. Expressões ambíguas que exigem moderação ou revisão contextual.
+3. Conclusões jurídicas, acusações ou aconselhamentos individualizados que devem ser bloqueados.
+
+A avaliação detalhada e as alternativas de redação encontram-se nas seções 3 e 4 de [fronteira-juridica.md](fronteira-juridica.md).
+
+A implementação das recomendações é acompanhada nas issues #169 e #195, entre outras entregas relacionadas.
+
+O registro da recomendação não representa comprovação de sua implementação integral.
+
+## 7. Registro consolidado da consulta
+
+| Campo | Registro |
+|---|---|
+| Data de recebimento do relatório | 18/11/2026 |
+| Horário | Não registrado |
+| Modalidade | Consulta informal por escrito |
+| Docente consultada | Sarah Gleyce |
+| Representante da equipe | Natália, líder da Frente F1 — Produto, Pesquisa e Conformidade |
+| Material recebido | Relatório técnico-regulatório de 35 páginas |
+| Natureza da consulta | Acadêmica, informal e informativa |
+| Avaliação das frases | Registrada na seção 3 de fronteira-juridica.md |
+| Orientações sobre RF-15 | Registradas na seção 4 de fronteira-juridica.md |
+| Responsabilidade, LGPD e fontes | Recomendações e ressalvas registradas no relatório técnico-regulatório |
+| Autorização para gravação | Não registrada; consulta realizada por escrito |
+| Autorização específica para divulgação | Não documentada neste registro |
+| Pontos sujeitos a verificação | Ressalvas documentais e regulatórias da seção 6 de fronteira-juridica.md |
+| Revisão por pares | Realizada por Talita no PR #209 |
+| Integração à dev | 26/11/2026 — commit 4a00b82 |
+
+### 7.1. Evidência documental
+
+O relatório recebido encontra-se disponível no repositório:
+
+[Análise jurídico-regulatória do Fatura Aberta](../assets/analise-juridico-regulatoria-fatura-aberta.pdf).
+
+O arquivo original não apresenta assinatura ou identificação nominal de Sarah Gleyce.
+
+A vinculação do relatório à consulta informal foi registrada mediante confirmação direta da responsável pela Frente F1, conforme documentado em [fronteira-juridica.md](fronteira-juridica.md).
+
+A consulta não constitui parecer jurídico formal, certificação de conformidade legal ou manifestação oficial da ANEEL ou da Neoenergia Brasília.
 
 ## 8. Encaminhamentos e GitHub
 
-Após a conversa, registrar somente orientações efetivamente recebidas em docs/conformidade/fronteira-juridica.md; separar recomendações do profissional de decisões internas. Submeter a alteração à revisão da equipe por PR, referenciando a issue #4. Não fechar a issue antes de cumprir seus critérios de aceite.
+O registro da consulta, a identificação dos participantes, a avaliação das frases e as orientações sobre a fronteira jurídica foram consolidados em:
 
-Nota de preparação: confirmar o texto e a pertinência das referências legais (inclusive CDC, Lei nº 8.906/1994 e Recomendação CFOAB nº 001/2024) com fontes oficiais e com o profissional; este material não as valida.
+- [Fronteira jurídica e diretrizes de comunicação](fronteira-juridica.md).
+- [Issue #4](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/4).
+- [PR #209](https://github.com/grupo-8-residencia/Fatura-Aberta/pull/209).
+
+O PR #209 foi revisado e aprovado por Talita, sendo integrado à branch `dev` em 26/11/2026.
+
+As recomendações relacionadas à evolução do RF-15, à classificação dos achados e ao registro auditável são acompanhadas nas respectivas issues de implementação, especialmente #169 e #195.
+
+A revisão da fronteira jurídica da minuta de esclarecimentos foi concluída no PR #211 (integrado à branch `dev` em 28/11/2026, commit `9b384af`), com encerramento da issue #46.
+
+## 9. Situação da entrega S1-04
+
+- [x] Consulta informal realizada por escrito.
+- [x] Recebimento do relatório técnico-regulatório.
+- [x] Registro da identificação dos participantes.
+- [x] Documentação da avaliação das frases.
+- [x] Registro das recomendações sobre a fronteira jurídica.
+- [x] Revisão por pares do registro documental.
+- [x] Integração do PR #209 à branch dev.
+- [ ] Encerramento administrativo da issue #4.
+
+Em 29/11/2026, a Frente F1 registrou na issue #4 a conclusão da entrega documental.
+
+O encerramento administrativo permanece pendente de alinhamento com a equipe, considerando que o PR #209 foi integrado à branch `dev`, e não à branch padrão do repositório.
+
+Esta atualização tem finalidade exclusivamente documental e não representa uma nova consulta jurídica, aprovação adicional das recomendações ou auditoria da implementação técnica.
+
+As referências legais mencionadas no roteiro preparatório, incluindo CDC, Lei nº 8.906/1994 e Recomendação CFOAB nº 001/2024, não devem ser consideradas individualmente validadas apenas por sua inclusão neste documento.
