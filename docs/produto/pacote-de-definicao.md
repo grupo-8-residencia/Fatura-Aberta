@@ -64,4 +64,6 @@ preenchido. A transcrição visual conferiu mês em 1/7 e total em 0/7 após a r
 O PDF com texto extraiu seis campos-chave e cinco itens. A leitura completa das
 fotos e a homologação formal continuam abertas. Mesmo com nove elegíveis, faltam pelo
 menos 31 fotos e a confirmação do vínculo de consentimento no controle privado.
+O Ollama local acertou mês em 5/7 e total em 4/7, com mediana de 42,25 s nas nove
+tentativas do lote. O perfil do Render Free continua com Tesseract.
 [Medições do lote real](../avaliacao/relatorio-s5.md#homologacao-com-faturas-reais-em-02122026).
