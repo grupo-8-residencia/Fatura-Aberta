@@ -66,14 +66,14 @@ export type DadosConfirmados = {
 
 export type Resultado =
   | "Compatível"
-  | "Divergência encontrada"
+  | "Divergência identificada"
   | "Não foi possível concluir"
   | "Referência normativa"
   | "Verificação necessária"
   | "Dados insuficientes"
   | "Fora do escopo";
 
-/** Resultados que não concluem sobre a cobrança (filtro "Sem conclusão"). */
+/** Resultados que não concluem sobre a cobrança (pedem atenção e orientação no cartão). */
 export const RESULTADOS_SEM_CONCLUSAO: readonly Resultado[] = [
   "Não foi possível concluir",
   "Verificação necessária",
@@ -173,7 +173,7 @@ function resultadoDe(a: Achado): Resultado {
   const porCategoria = resultadoDaCategoria(a.categoria);
   if (porCategoria) return porCategoria;
   if (a.abstencao) return "Não foi possível concluir";
-  if (divergente(a)) return "Divergência encontrada";
+  if (divergente(a)) return "Divergência identificada";
   const semValores = a.valor_esperado == null || a.valor_cobrado == null;
   if (a.nivel !== "A" && semValores) return "Referência normativa";
   return "Compatível";
@@ -185,7 +185,7 @@ function resultadoDaCategoria(categoria: CategoriaAchado | null | undefined): Re
     case "compativel":
       return "Compatível";
     case "divergencia_identificada":
-      return "Divergência encontrada";
+      return "Divergência identificada";
     case "verificacao_necessaria":
       return "Verificação necessária";
     case "dados_insuficientes":
