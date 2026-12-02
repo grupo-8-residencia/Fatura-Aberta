@@ -25,6 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from fa_agentes import (
     Persona,
+    RespostaPergunta,
     analisar_com_agentes,
     obter_orquestrador,
     verificar_linguagem,
@@ -35,23 +36,23 @@ from fa_motor import analisar_nivel_a, analisar_nivel_b_api
 
 logger = logging.getLogger("fa_api")
 
-# Identificador da requisição para correlacionar o log com a resposta. Vem do cabeçalho
-# X-Request-ID quando ele é seguro (curto, só [A-Za-z0-9._-]); senão é gerado.
+# Somente UUIDs v4 podem ser propagados. Texto livre no cabeçalho pode conter dados pessoais.
 _REQUEST_ID: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
-_REQUEST_ID_VALIDO = re.compile(r"[A-Za-z0-9._-]{1,64}")
+_REQUEST_ID_VALIDO = re.compile(
+    r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", re.I
+)
 
 StatusAgentes = Literal["concluido", "tempo_esgotado", "indisponivel", "nao_executado"]
 
 
-def _registrar_falha(contexto: str, erro: BaseException) -> None:
-    """Loga tipo, request-id e a pilha da falha, sem a mensagem da exceção.
-
-    A mensagem pode repetir dados da fatura ou da pergunta; a pilha (``format_tb``) só traz
-    arquivo, linha e código-fonte, então serve para diagnosticar sem levar dado pessoal ao log.
-    """
-    pilha = "".join(traceback.format_tb(erro.__traceback__))
-    logger.error(
-        "%s: %s (request_id=%s)\n%s", contexto, type(erro).__name__, _REQUEST_ID.get(), pilha
+def _registrar_falha(contexto: str, erro: BaseException, nivel: int = logging.ERROR) -> None:
+    """Registra os quadros da pilha sem caminhos pessoais, valores locais ou texto-fonte."""
+    pilha = "\n".join(
+        f"{os.path.basename(quadro.f_code.co_filename)}:{linha} em {quadro.f_code.co_name}"
+        for quadro, linha in traceback.walk_tb(erro.__traceback__)
+    )
+    logger.log(
+        nivel, "%s: %s (request_id=%s)\n%s", contexto, type(erro).__name__, _REQUEST_ID.get(), pilha
     )
 
 
@@ -305,7 +306,9 @@ metricas = MetricasAnalise()
 
 
 @app.middleware("http")
-async def _com_request_id(request: Request, call_next: Callable[[Request], Awaitable[Any]]) -> Any:
+async def _com_request_id(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
     """Põe o request-id no contexto, no log e no cabeçalho da resposta.
 
     É também a última barreira: um erro não previsto vira 500 com corpo e request-id, nunca 500
@@ -313,7 +316,7 @@ async def _com_request_id(request: Request, call_next: Callable[[Request], Await
     middleware e já não enxerga o request-id.
     """
     recebido = request.headers.get("x-request-id", "")
-    rid = recebido if _REQUEST_ID_VALIDO.fullmatch(recebido) else uuid.uuid4().hex
+    rid = recebido if _REQUEST_ID_VALIDO.fullmatch(recebido) else str(uuid.uuid4())
     token = _REQUEST_ID.set(rid)
     try:
         resposta = await call_next(request)
@@ -367,8 +370,8 @@ async def _executar_agentes(
     try:
         adicionais = await _com_vaga(lambda: executar(fatura), TEMPO_MAXIMO_AGENTES_SEGUNDOS)
         return adicionais, None, "concluido"
-    except TimeoutError:
-        logger.warning("agentes excederam o tempo limite (request_id=%s)", _REQUEST_ID.get())
+    except TimeoutError as erro:
+        _registrar_falha("agentes excederam o tempo limite em /analisar", erro, logging.WARNING)
         return [], MSG_ANALISE_TEMPO_ESGOTADO, "tempo_esgotado"
     except Exception as erro:
         _registrar_falha("agentes indisponíveis em /analisar", erro)
@@ -713,25 +716,20 @@ async def perguntar(pedido: PedidoPergunta, response: Response) -> RespostaPergu
 def _classificar_falha(contexto: str, erro: Exception) -> tuple[str, str]:
     """Mesma regra nos dois modos do /perguntar: tempo esgotado ou agentes indisponíveis."""
     if isinstance(erro, TimeoutError):
-        logger.warning(
-            "agentes excederam o tempo limite em %s (request_id=%s)", contexto, _REQUEST_ID.get()
-        )
+        _registrar_falha(f"agentes excederam o tempo limite em {contexto}", erro, logging.WARNING)
         return MSG_AGENTES_TEMPO_ESGOTADO, "agentes_tempo_esgotado"
     _registrar_falha(f"agentes indisponíveis em {contexto}", erro)
     return MSG_AGENTES_INDISPONIVEIS, "agentes_indisponiveis"
 
 
 async def _perguntar_texto(pedido: PedidoPergunta) -> RespostaPerguntaAPI:
-    try:
-        r = await _com_vaga(
-            lambda: asyncio.to_thread(
-                obter_orquestrador().responder_pergunta,
-                pedido.pergunta,
-                data_referencia=pedido.data_referencia,
-                persona=pedido.persona,
-            ),
-            TEMPO_MAXIMO_AGENTES_SEGUNDOS,
+    def responder() -> RespostaPergunta:
+        return obter_orquestrador().responder_pergunta(
+            pedido.pergunta, data_referencia=pedido.data_referencia, persona=pedido.persona
         )
+
+    try:
+        r = await _com_vaga(lambda: asyncio.to_thread(responder), TEMPO_MAXIMO_AGENTES_SEGUNDOS)
     except Exception as erro:
         mensagem, origem = _classificar_falha("/perguntar", erro)
         return _falha(pedido, "texto", mensagem, origem, origem)

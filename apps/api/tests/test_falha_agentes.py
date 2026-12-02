@@ -4,9 +4,11 @@ Nenhuma exceção dos agentes vira HTTP 500; a resposta distingue falha de ausê
 traz tipo, request-id e a pilha, mas nunca a mensagem da exceção (que pode repetir dados da fatura).
 """
 
+import asyncio
 import logging
 import time
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -17,6 +19,7 @@ from fa_contratos import Achado, Fatura
 
 # Dado pessoal fictício posto na mensagem da exceção: não pode chegar ao log nem à resposta.
 PII = "CPF 123.456.789-00 de Maria Fictícia"
+ID_VALIDO = "55b2898f-0748-48db-8531-42aa2f6bb7fd"
 
 FATURA = {
     "distribuidora": "Distribuidora Sintética",
@@ -49,7 +52,7 @@ def test_analisar_com_agentes_falhando_devolve_nivel_a_e_status_indisponivel(
     monkeypatch.setattr(api_main, "analisar_com_agentes", falhar)
     with caplog.at_level(logging.WARNING, logger="fa_api"):
         resposta = _cliente().post(
-            "/analisar", json=FATURA, headers={"X-Request-ID": "teste-189-a"}
+            "/analisar", json=FATURA, headers={"X-Request-ID": "123.456.789-00"}
         )
 
     assert resposta.status_code == 200
@@ -60,9 +63,10 @@ def test_analisar_com_agentes_falhando_devolve_nivel_a_e_status_indisponivel(
     assert PII not in resposta.text
     log = _log_sem_pii(caplog)
     assert "RuntimeError" in log
-    assert "request_id=teste-189-a" in log
+    rid = resposta.headers["X-Request-ID"]
+    assert UUID(rid).version == 4
+    assert f"request_id={rid}" in log
     assert "falhar" in log  # a pilha mostra onde a falha aconteceu
-    assert resposta.headers["X-Request-ID"] == "teste-189-a"
 
 
 def test_analisar_com_agentes_sem_achados_e_concluido_e_nao_falha(
@@ -79,11 +83,9 @@ def test_analisar_com_agentes_sem_achados_e_concluido_e_nao_falha(
 
 
 def test_analisar_com_agentes_lentos_tem_status_tempo_esgotado(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     async def demorar(_: Fatura, __: Any = None) -> list[Achado]:
-        import asyncio
-
         await asyncio.sleep(0.2)
         return []
 
@@ -93,6 +95,8 @@ def test_analisar_com_agentes_lentos_tem_status_tempo_esgotado(
 
     assert corpo["agentes"] == "tempo_esgotado"
     assert corpo["aviso"] == api_main.MSG_ANALISE_TEMPO_ESGOTADO
+    log = _log_sem_pii(caplog)
+    assert "TimeoutError" in log and "_com_vaga" in log
 
 
 class _OrquestradorQuebrado:
@@ -104,6 +108,22 @@ class _OrquestradorLento:
     def responder_pergunta(self, *_: Any, **__: Any) -> Any:
         time.sleep(0.2)
         raise AssertionError("não deveria ser lido: o tempo já tinha esgotado")
+
+
+def test_falha_ao_inicializar_orquestrador_devolve_a_vaga(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def indisponivel() -> None:
+        raise RuntimeError("índice indisponível")
+
+    monkeypatch.setattr(api_main, "obter_orquestrador", indisponivel)
+    monkeypatch.setattr(api_main, "_VAGAS_AGENTES", asyncio.Semaphore(1))
+    monkeypatch.setattr(api_main, "TEMPO_MAXIMO_AGENTES_SEGUNDOS", 1.0)
+    with _cliente() as cliente:
+        for _ in range(2):
+            resposta = cliente.post("/perguntar", json={"pergunta": "Como funciona a bandeira?"})
+            assert resposta.status_code == 200
+            assert resposta.json()["origem"] == "agentes_indisponiveis"
 
 
 def test_perguntar_sem_fatura_com_agentes_falhando_abstem_sem_500(
@@ -159,6 +179,22 @@ def test_perguntar_com_fatura_e_agentes_falhando_preserva_o_motor(
     assert "KeyError" in _log_sem_pii(caplog)
 
 
+def test_perguntar_com_fatura_e_sem_vaga_abstem_por_tempo_e_preserva_o_motor(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(api_main, "_VAGAS_AGENTES", asyncio.Semaphore(0))
+    monkeypatch.setattr(api_main, "TEMPO_MAXIMO_AGENTES_SEGUNDOS", 0.01)
+    resposta = _cliente().post(
+        "/perguntar", json={"pergunta": "O consumo confere?", "fatura": FATURA}
+    )
+    corpo = resposta.json()
+    assert resposta.status_code == 200 and corpo["abstencao"]
+    assert corpo["origem"] == corpo["motivo_abstencao"] == "agentes_tempo_esgotado"
+    assert any(a["nivel"] == "A" for a in corpo["achados_motor"])
+    log = _log_sem_pii(caplog)
+    assert "TimeoutError" in log and "_com_vaga" in log
+
+
 def test_erro_inesperado_vira_500_com_corpo_e_request_id(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
@@ -179,14 +215,14 @@ def test_erro_inesperado_vira_500_com_corpo_e_request_id(
 
 @pytest.mark.parametrize(
     ("recebido", "ecoa"),
-    [("abc-123_X.9", True), ("tem espaco", False), ("x" * 65, False), ("<script>", False)],
+    [(ID_VALIDO, True), ("123.456.789-00", False), ("tem espaco", False), ("x" * 65, False)],
 )
 def test_request_id_so_e_aceito_quando_seguro(recebido: str, ecoa: bool) -> None:
     resposta = _cliente().get("/saude", headers={"X-Request-ID": recebido})
 
     devolvido = resposta.headers["X-Request-ID"]
     assert (devolvido == recebido) is ecoa
-    assert 1 <= len(devolvido) <= 64
+    assert UUID(devolvido).version == 4
 
 
 def test_erro_inesperado_com_origem_permitida_tem_cabecalhos_de_cors(
@@ -200,14 +236,14 @@ def test_erro_inesperado_com_origem_permitida_tem_cabecalhos_de_cors(
     monkeypatch.setattr(api_main, "analisar_nivel_a", quebrar)
     origem = "http://localhost:3000"
     resposta = _cliente().post(
-        "/analisar", json=FATURA, headers={"Origin": origem, "X-Request-ID": "cors-500"}
+        "/analisar", json=FATURA, headers={"Origin": origem, "X-Request-ID": ID_VALIDO}
     )
 
     assert resposta.status_code == 500
     assert resposta.headers["access-control-allow-origin"] == origem
     assert "x-request-id" in resposta.headers["access-control-expose-headers"].lower()
-    assert resposta.headers["X-Request-ID"] == "cors-500"
-    assert resposta.json()["request_id"] == "cors-500"
+    assert resposta.headers["X-Request-ID"] == ID_VALIDO
+    assert resposta.json()["request_id"] == ID_VALIDO
 
 
 def test_resposta_normal_com_origem_permitida_expoe_o_request_id() -> None:
