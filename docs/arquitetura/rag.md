@@ -60,6 +60,42 @@ dos atos está em `dados/normas/manifesto_atos.json`.
 
 Para ver tudo funcionando: `.venv/bin/python scripts/demonstrar_rag.py`.
 
+### Geração opcional em produção (02/12/2026)
+
+No Render Free, a conferência usa o motor determinístico e o OCR usa Tesseract.
+As perguntas regulatórias usam a busca híbrida local. Na linha de base operacional
+extrativa, as nove consultas avulsas ao serviço ativo retornaram HTTP 200 com
+citações. A mediana de ponta a ponta foi de 363 ms (312 a 719 ms). O gate de
+recuperação usa o conjunto histórico da S2.
+
+O perfil OpenRouter é opcional para perguntas avulsas. O índice continua em
+`EmbedderHash`. O provedor pode resumir um trecho público recuperado e a API
+submete a sugestão à auditoria de evidência. A pergunta original e os dados e
+arquivos de faturas ficam no serviço.
+
+No ensaio inicial após a ativação, às 16h34 BRT da mesma data, as três perguntas
+avulsas retornaram HTTP 200, cada uma com três citações e sem abstenção. Todas
+usaram a resposta extrativa. A duração de ponta a ponta foi de 332 a 747 ms, com
+mediana de 382 ms. O painel de atividade do OpenRouter, filtrado pela chave do
+projeto, apresentou zero registros nesse intervalo.
+
+Às 16h38 BRT, após a correção da configuração, as três consultas avulsas
+retornaram HTTP 200. Cada uma trouxe três citações e usou a resposta extrativa.
+A latência de ponta a ponta teve mediana de 1.941 ms (1.347 a 2.975 ms). O painel
+da chave exclusiva registrou duas chamadas autenticadas ao modelo gratuito
+ERNIE-5.5-Flash-Preview, atendidas pela Baidu Qianfan, com custo exibido de
+US$ 0,00 cada. Elas usaram 178 e 206 tokens de entrada, respectivamente. Ambas
+atingiram o limite de 220 tokens de saída e terminaram com o motivo `length`.
+O painel não registrou nova geração para a terceira consulta.
+
+No reteste das 16h53 BRT com o deploy `5b75ac2`, as três perguntas tiveram
+resumo aprovado pelo Auditor e uma citação cada. A mediana foi de 1,86 s
+(1,40 a 2,32 s) de ponta a ponta. O painel confirmou três gerações gratuitas
+com o mesmo modelo e provedor, 611 tokens de entrada e 549 de saída, e
+US$ 0,00 no total. A amostra comprova a integração autenticada com o
+auditor e a citação. As métricas históricas de recuperação permanecem na
+respectiva rodada. [Evidências do ensaio no Render](../operacao/deploy-observabilidade-carga.md#ensaio-apos-configurar-o-openrouter).
+
 ## Estratégia de chunking
 
 O chunk é o **dispositivo**, não uma janela de caracteres. Uma janela de 400 caracteres cortaria um

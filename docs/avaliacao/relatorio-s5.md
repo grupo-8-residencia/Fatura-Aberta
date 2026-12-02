@@ -143,3 +143,28 @@ golden set passaram, porque a política de fim de linha do PR #192 resolveu a ca
    10/2026 se abstêm. A #178 segue aberta na S6.
 6. **Demonstração ao vivo**: o cenário de divergência já está no roteiro (`00-base.pdf`, verificado em
    `/extrair` e `/perguntar`). Falta ensaiar o roteiro com foto, que depende do item 1. Ver [demo-s5.md](../operacao/demo-s5.md).
+
+## Adendo de publicação (02/12/2026)
+
+A [versão pública](https://fatura-aberta.onrender.com/) roda em um único serviço Render Free. O PDF
+com texto segue pelo parser determinístico. Foto e PDF digitalizado passam pelo Tesseract em português
+no contêiner. A leitura continua sujeita à confirmação de quem enviou a fatura.
+
+| Verificação | Resultado |
+|---|---|
+| Testes da publicação | 644 testes Python e 26 Vitest no código da entrega. 10 Playwright na versão pública (Chromium e WebKit). |
+| Extração em produção, com amostras sintéticas | PDF com texto: 0,62 s. PDF digitalizado: 8,59 s. Foto: 4,89 s. |
+| Memória no ensaio local do contêiner | Pico de 142 MiB sob limites de 0,1 CPU e 512 MiB. |
+| Lighthouse móvel na página pública | LCP de 2,07 s antes e 0,97 s depois, com uma medição por versão. |
+
+No ensaio sintético com Tesseract, o avaliador comparou as leituras ao gabarito antes da confirmação.
+Houve 40 acertos em 40 fotos em cada um dos seis campos-chave e 76 de 124 linhas corretas (61,3%).
+Os números da seção 4 registram a rodada histórica com os modelos de visão no Ollama.
+
+A homologação de precisão com faturas reais da Neoenergia Brasília B1 aguarda amostras autorizadas.
+No reteste autenticado após o ajuste do cliente do OpenRouter, as três perguntas avulsas
+receberam um resumo auditado e uma citação cada. O painel registrou custo total de US$ 0,00
+e a latência mediana de ponta a ponta medida na API foi de 1,86 s. A medição do OpenRouter
+usou perguntas sem fatura. [Verificação no relatório da S4](relatorio-s4.md#verificacao-do-openrouter-em-producao).
+O `qwen2.5:1.5b` foi verificado como opção local de geração de texto. A configuração do perfil
+gratuito está no [guia de operação](../operacao/deploy-observabilidade-carga.md#publicacao-no-render-free-com-ocr).

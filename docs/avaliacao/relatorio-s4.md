@@ -277,3 +277,38 @@ uv run python avaliacao/rodada_s4.py --etapa metricas                       # re
 A rodada grava depois de cada pergunta (escrita atômica), usa trava por PID, reaproveita o cache em disco
 do cliente e **recusa retomar** se mudarem o modelo, o digest, o golden set, o prompt do Analista, o limiar
 ou o top-k. Os testes (`tests/avaliacao/test_rodada_s4.py`) usam o cliente falso e gravam só em `tmp_path`.
+
+## Adendo de publicação (02/12/2026)
+
+O serviço gratuito publicado usa por padrão a resposta extrativa do Pesquisador para as consultas
+normativas. O motor continua responsável pelo veredito. A geração de texto é opcional e o Auditor
+continua verificando os resumos antes da entrega. Em perguntas avulsas, a integração com o
+`openrouter/free` foi verificada em simulação. Ela envia ao provedor um trecho público da norma e
+as instruções do resumo. O modelo
+`qwen2.5:1.5b` foi verificado no Ollama local como opção de geração de texto.
+
+A rodada de publicação passou em 644 testes Python e 26 testes Vitest. A versão pública passou em
+10 testes Playwright. Esses testes verificam a integração. Os 93,3% de acerto do T5 continuam
+vinculados à rodada de 18/11/2026 com `gpt-oss:20b`. As medições operacionais e a situação da homologação constam no
+[adendo da S5](relatorio-s5.md#adendo-de-publicacao-02122026).
+
+### Verificação do OpenRouter em produção
+
+Às 16h34 BRT, após o redeploy `70bbfb3`, três perguntas avulsas retornaram HTTP 200 e três citações
+cada, sem abstenção. As três usaram a resposta extrativa, com latência mediana de 382 ms (332 a 747 ms).
+O painel do OpenRouter não mostrou chamadas para a chave nessa janela.
+
+Às 16h38 BRT, após ajustar a configuração da chave, outra rodada de três perguntas retornou HTTP 200
+e três citações em cada resposta, todas extrativas. A mediana ponta a ponta foi de 1.941 ms (1.347 a
+2.975 ms). O painel registrou duas chamadas autenticadas ao `ERNIE-5.5-Flash-Preview (free)` pela Baidu
+Qianfan, ambas com custo de US$ 0,00. O provedor registrou 178 e 206 tokens de entrada e 220 de saída
+em cada chamada, com encerramento por limite (`length`). A terceira pergunta não gerou nova chamada.
+Nessa rodada, a API manteve as citações do corpus local.
+
+No reteste das 16h53 BRT, com o deploy `5b75ac2` e orçamento de até 768 tokens de geração,
+as três perguntas retornaram HTTP 200 com um resumo aprovado pelo Auditor e uma citação cada.
+A mediana de ponta a ponta foi de 1,86 s (1,40 a 2,32 s). O painel registrou três gerações do
+mesmo modelo e provedor, com 611 tokens de entrada, 549 de saída, encerramento normal e custo
+total de US$ 0,00. O tempo até o primeiro token teve mediana de 0,59 s. O tamanho da amostra
+permite confirmar a integração em produção. O percentual de acerto do T5 continua vinculado ao
+golden set de novembro. [Evidências da produção](../operacao/deploy-observabilidade-carga.md#ensaio-apos-configurar-o-openrouter).
