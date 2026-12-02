@@ -168,3 +168,40 @@ e a latência mediana de ponta a ponta medida na API foi de 1,86 s. A medição 
 usou perguntas sem fatura. [Verificação no relatório da S4](relatorio-s4.md#verificacao-do-openrouter-em-producao).
 O `qwen2.5:1.5b` foi verificado como opção local de geração de texto. A configuração do perfil
 gratuito está no [guia de operação](../operacao/deploy-observabilidade-carga.md#publicacao-no-render-free-com-ocr).
+
+## Homologação com faturas reais em 02/12/2026
+
+O ZIP continha 16 arquivos distintos por hash, com 13 JPEGs, uma imagem HEIC e dois PDFs
+(um com texto e um digitalizado). A triagem excluiu três contas de outra distribuidora, uma
+conta de grupo B3 e uma captura de tela. Restaram até nove fotos candidatas, incluindo uma
+conversão local de HEIC para JPEG. Os dois PDFs seguem em uma trilha exploratória própria.
+O total de faturas distintas e o vínculo individual com o consentimento precisam ser
+confirmados no controle privado da F1.
+
+As fotos e os PDFs foram processados localmente. A comparação do Tesseract reutilizou
+as mesmas imagens preparadas com orientação aplicada, metadados removidos e até 3.200
+pixels no maior lado. Os relatórios contêm só agregados. O estudo é exploratório porque
+o lote tem menos de 40 fotos avaliáveis e também serviu para orientar os ajustes.
+
+| Resultado medido | Versão inicial | Versão revisada |
+| --- | ---: | ---: |
+| Fotos com ao menos um dos seis campos-chave recuperado | 1/9 | 5/9 |
+| Fotos com leitura completa | 0/9 | 0/9 |
+| Mês correto, no recorte com transcrição visual | 0/7 | 1/7 |
+| Total correto, no mesmo recorte | 0/7 | 0/7 |
+| PDF com texto | 6 campos-chave e 5 itens | 6 campos-chave e 5 itens |
+| PDF digitalizado | Sem leitura útil | Sem leitura útil |
+
+O ensaio manual anotou mês e total em sete fotos. Nenhuma delas forneceu estimativa
+de acurácia para os seis campos combinados. A cobertura de 5/9 significa que saiu pelo
+menos um campo, sem afirmar que cada valor preenchido estava correto. A revisão aplica
+realce local de contraste e segmentação para texto esparso só quando o cabeçalho fica
+incompleto. A passagem adicional continua com um único subprocesso por vez e
+compartilha o limite de tempo. No lote sintético, manteve 40/40 em cada campo-chave e
+76/124 linhas corretas. A leitura da fatura permanece local ao serviço quando um usuário
+usa a interface. As amostras reais deste ensaio ficaram no contêiner local sem rede.
+
+O gate continua aberto. Mesmo se todas as nove candidatas forem elegíveis, faltam pelo menos
+31 fotos avaliáveis para o mínimo. A validação exige pelo menos 90% em cada um dos seis
+campos-chave. A seleção e o local dos arquivos estão no
+[protocolo de acurácia](acuracia-fotos.md#como-rodar-local-fora-do-git).
