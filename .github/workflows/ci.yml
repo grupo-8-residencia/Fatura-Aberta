@@ -495,9 +495,9 @@ jobs:
       - name: Trava de rodada e saída da demonstração
         shell: bash
         run: |
-          uv run pytest -v \
-            tests/avaliacao/test_rodada_s3.py -k "trava or processo" \
-            tests/scripts/test_demonstrar_multiagentes.py
+          # Duas chamadas: o -k da trava não pode filtrar os testes da demonstração.
+          uv run pytest -v tests/avaliacao/test_rodada_s3.py -k "trava or processo"
+          uv run pytest -v tests/scripts/test_demonstrar_multiagentes.py
           {
             echo "### Portabilidade (${{ matrix.os }})"
             echo "- **Trava de rodada:** sonda de processo sem encerrar o processo vivo"
