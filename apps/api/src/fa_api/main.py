@@ -771,7 +771,7 @@ def _resposta_da_foto(dados: bytes) -> RespostaExtracao:
 
 def _ler_imagem(dados: bytes, *, digitalizado: bool) -> RespostaExtracao:
     if digitalizado:
-        dados = primeira_pagina(dados, min(TEMPO_MAXIMO_FOTO_SEGUNDOS, 15.0))
+        dados = primeira_pagina(dados, min(TEMPO_MAXIMO_FOTO_SEGUNDOS, 30.0))
     else:
         try:
             max_pixels = MAX_PIXELS_TESSERACT if LEITOR_IMAGEM == "tesseract" else MAX_PIXELS

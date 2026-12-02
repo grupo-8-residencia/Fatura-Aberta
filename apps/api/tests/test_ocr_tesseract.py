@@ -63,9 +63,11 @@ def test_releitura_local_complementa_sem_substituir_campos(
         )
     )
     imagens: list[tuple[int, int]] = []
+    modos: list[str] = []
     prazos: list[float] = []
 
     def executar(comando: list[str], **opcoes: Any) -> subprocess.CompletedProcess[bytes]:
+        modos.append(comando[-1])
         with Image.open(BytesIO(opcoes["input"])) as imagem:
             imagens.append(imagem.size)
         prazos.append(opcoes["timeout"])
@@ -74,6 +76,7 @@ def test_releitura_local_complementa_sem_substituir_campos(
     monkeypatch.setattr(subprocess, "run", executar)
     campos = documentos.ExtratorTesseract(15).extrair(arquivo.getvalue())
     assert imagens == [(600, 1000), (960, 1600)]
+    assert modos == ["6", "11"]
     assert 0 < prazos[1] <= prazos[0] <= 15
     assert campos["distribuidora"] == "Neoenergia Brasília"
     assert campos["grupo_tarifario"] == "b1"

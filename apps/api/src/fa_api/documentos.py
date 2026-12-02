@@ -8,7 +8,7 @@ from collections.abc import Mapping
 from io import BytesIO
 from typing import Any
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 from fa_extracao import ErroExtracao, VlmIndisponivel, formato_da_imagem
 from fa_extracao.ocr import SemCamposOCR, campos_lidos_por_ocr
@@ -123,18 +123,20 @@ class ExtratorTesseract:
             if realcar:
                 escala = min(1.6, lado / max(cinza.size))
                 dimensoes = tuple(max(1, round(eixo * escala)) for eixo in cinza.size)
-                cinza = ImageOps.autocontrast(cinza, cutoff=1).resize(
-                    dimensoes, Image.Resampling.BICUBIC
+                cinza = cinza.resize(dimensoes, Image.Resampling.BICUBIC)
+                fundo = cinza.filter(ImageFilter.BoxBlur(18))
+                cinza = ImageOps.autocontrast(
+                    ImageChops.subtract(cinza, fundo, offset=232), cutoff=1
                 )
             entrada = BytesIO()
-            cinza.save(entrada, "PNG")
+            cinza.save(entrada, "PNG", **({"dpi": (300, 300)} if realcar else {}))
 
         restante = limite - time.monotonic()
         if restante <= 0:
             raise TimeoutError("A leitura OCR excedeu o prazo.")
         try:
             resultado = subprocess.run(  # noqa: S603
-                [executavel, "stdin", "stdout", "-l", "por", "--psm", "6"],
+                [executavel, "stdin", "stdout", "-l", "por", "--psm", "11" if realcar else "6"],
                 input=entrada.getvalue(),
                 stdout=subprocess.PIPE,
                 stderr=subprocess.DEVNULL,
