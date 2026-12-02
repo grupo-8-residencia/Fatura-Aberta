@@ -729,7 +729,7 @@ def processo_existe(pid: int) -> bool:
     qualquer sinal fora de ``CTRL_C_EVENT``/``CTRL_BREAK_EVENT`` chama ``TerminateProcess`` e
     encerra o processo; e, para um PID inexistente, ``OpenProcess`` falha com
     ``ERROR_INVALID_PARAMETER`` (``OSError: [WinError 87]``), que era a falha do teste (#187).
-    Lá a sonda usa ``OpenProcess`` + ``GetExitCodeProcess`` via ``ctypes``.
+    Lá a sonda consulta se o processo foi sinalizado, sem esperar nem usar o código de saída.
 
     Erro que não diz nada sobre o processo (ambiente) vira ``OSError`` para quem chama decidir;
     nunca é tratado como "processo morto".
@@ -753,13 +753,18 @@ if sys.platform == "win32":
 
     _ERRO_PARAMETRO_INVALIDO = 87  # PID que não existe
     _ERRO_ACESSO_NEGADO = 5  # existe, mas sem permissão para abrir
-    _AINDA_ATIVO = 259  # STILL_ACTIVE
-    _CONSULTA_LIMITADA = 0x1000  # PROCESS_QUERY_LIMITED_INFORMATION
+    _SINCRONIZAR = 0x00100000  # SYNCHRONIZE
+    _AGUARDOU = 258  # WAIT_TIMEOUT: ainda não terminou
 
     def _processo_existe_windows(pid: int) -> bool:
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
         kernel32.OpenProcess.restype = wintypes.HANDLE
-        alca = kernel32.OpenProcess(_CONSULTA_LIMITADA, False, pid)
+        kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+        kernel32.WaitForSingleObject.restype = wintypes.DWORD
+        kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        kernel32.CloseHandle.restype = wintypes.BOOL
+        alca = kernel32.OpenProcess(_SINCRONIZAR, False, pid)
         if not alca:
             erro = ctypes.get_last_error()
             if erro == _ERRO_PARAMETRO_INVALIDO:
@@ -768,10 +773,12 @@ if sys.platform == "win32":
                 return True
             raise ctypes.WinError(erro)
         try:
-            codigo = wintypes.DWORD()
-            if not kernel32.GetExitCodeProcess(alca, ctypes.byref(codigo)):
-                raise ctypes.WinError(ctypes.get_last_error())
-            return codigo.value == _AINDA_ATIVO
+            estado = kernel32.WaitForSingleObject(alca, 0)
+            if estado == 0:  # WAIT_OBJECT_0: processo encerrado
+                return False
+            if estado == _AGUARDOU:
+                return True
+            raise ctypes.WinError(ctypes.get_last_error())
         finally:
             kernel32.CloseHandle(alca)
 

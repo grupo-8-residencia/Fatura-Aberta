@@ -343,6 +343,13 @@ def test_trava_com_pid_inexistente_e_descartada(tmp_path: Any) -> None:
         assert trava.read_text() == str(os.getpid())
 
 
+def test_processo_encerrado_com_codigo_259_nao_parece_ativo() -> None:
+    # No Windows o handle do Popen mantém o PID consultável mesmo após o término.
+    with subprocess.Popen([sys.executable, "-c", "raise SystemExit(259)"]) as filho:
+        filho.wait(timeout=30)
+        assert not rs.processo_existe(filho.pid)
+
+
 def test_trava_de_processo_vivo_bloqueia_e_nao_o_encerra(tmp_path: Any) -> None:
     filho = _filho(60)
     try:

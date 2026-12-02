@@ -27,7 +27,8 @@ está vivo.
   dizer que o processo não existe; `PermissionError` quer dizer que existe, mas é de outro usuário.
 - **Windows:** `os.kill` não pode ser usado. Para qualquer sinal diferente de `CTRL_C_EVENT` e
   `CTRL_BREAK_EVENT`, ele chama `TerminateProcess` e **encerra o processo**. A sonda usa
-  `OpenProcess` e `GetExitCodeProcess` (via `ctypes`).
+  `OpenProcess` e `WaitForSingleObject` com espera zero (via `ctypes`). A consulta distingue um
+  processo vivo de um processo encerrado mesmo quando o código de saída é 259 (`STILL_ACTIVE`).
 - **Erro do ambiente** (qualquer outro `OSError`) não é tratado como "processo morto": a rodada para
   com uma mensagem clara e a trava não é apagada.
 
