@@ -9,27 +9,27 @@ o plano de contingência é OCR mais formulário de confirmação.
 
 ## O que é medido
 
-A leitura que o produto faz: foto → `ExtratorOllama` (modelo de visão local, `fa_extracao.vlm`) →
-`extrair_candidata` (descarta e anonimiza dados pessoais). A medição compara a candidata com um
+Na rodada S5, a imagem passou pelo `ExtratorOllama` (modelo de visão local, `fa_extracao.vlm`) e
+por `extrair_candidata` (descarta e anonimiza dados pessoais). A medição compara a candidata com um
 gabarito conferido à mão, **antes** da confirmação do usuário. Ou seja, mede quanto o usuário vai
 precisar corrigir, não o resultado depois da correção.
 
 | Campo | Campo-chave? | Como conta acerto |
 |---|---|---|
-| `distribuidora` | sim | Texto igual (`neoenergia`, sem diferença de caixa) |
+| `distribuidora` | sim | Nome da distribuidora conforme o gabarito, com a normalização do avaliador |
 | `mes_referencia` | sim | Mês e ano iguais |
 | `consumo_kwh` | sim | Número igual |
 | `total` | sim | Número igual |
 | `aliquota_icms` | sim | Número igual (12,00 = 12) |
 | `bandeira` | sim | Texto igual, sem diferença de caixa |
 | `leitura_anterior`, `leitura_atual`, `grupo_tarifario` | não | Igualdade, como acima |
-| `itens` | não | Linhas com descrição e valor corretos; soma dos itens igual ao total previsto pelo modelo (± R$ 0,01) |
+| `itens` | não | Descrição e valor corretos na rodada original. A versão do avaliador define os campos adicionais comparados. A soma é comparada ao total previsto pelo extrator (± R$ 0,01). |
 
 **Campos-chave (F4 + F5):** os seis campos escalares obrigatórios (`distribuidora`, `mes_referencia`,
 `consumo_kwh`, `total`, `bandeira`, `aliquota_icms`) definidos em [métricas](metricas.md) (§ 7) e
 em `CAMPOS_CHAVE` de `scripts/acuracia_por_campo.py`, com meta de **≥ 90% em cada campo** para o
-gate da S5 (podendo ser sobrescrita com `--campos-chave`). A F4 mantém na [página da frente](../frentes/f4.md#metricas)
-metas internas mais estritas para referência futura.
+gate da S5. Use `--campos-chave` apenas para análises exploratórias com outra seleção de campos.
+A F4 mantém metas internas mais estritas para referência futura. [Métricas da F4](../frentes/f4.md#metricas)
 
 **Regra para a bandeira no gabarito:** usar a cor **cobrada** no item `Acrés. Band.`, não a frase
 "bandeira em vigor" de `INFORMAÇÕES IMPORTANTES`, que em várias fotos diverge (ver o mapa do layout
@@ -79,7 +79,8 @@ roda em tempo útil em notebook sem GPU.
 
 - As fotos, o `previsto.json`, o gabarito e o relatório bruto ficam em `faturas-reais/`, ignorada
   pelo Git; o hook `bloquear-binarios` também recusa imagens fora das pastas liberadas.
-- A imagem vai só ao Ollama local e não é gravada em disco pelo extrator; não há cache de respostas.
+- Na rodada com Ollama, a imagem foi enviada ao processo local. O extrator não grava a imagem
+  em disco nem mantém um cache de respostas.
 - O esquema pedido ao modelo não tem campos para nome, endereço, CPF ou instalação, e a candidata
   descarta e anonimiza qualquer coisa fora da lista.
 - O `metadados.json` tem só contagens, mensagens de erro escritas pelo projeto e latências.
@@ -106,12 +107,12 @@ Itens (não entram no gate):
 
 | Métrica | qwen2.5vl:3b | qwen2.5vl:7b |
 |---|---|---|
-| Linhas corretas (descrição e valor) | 79 de 124 (64%) | 72 de 124 (58%) |
+| Linhas corretas (comparador da rodada original) | 79 de 124 (64%) | 72 de 124 (58%) |
 | Soma das linhas igual ao total lido | 34 de 40 (85%) | 8 de 40 (20%) |
 
-Nota: o script `scripts/acuracia_por_campo.py` compara os pares `(descricao, valor)` esperados; a
-precisão, cobertura e $\text{F1}_{\text{itens}}$ sobre a quádrupla completa `(descricao, quantidade, tarifa, valor)`
-descrita em [métricas](metricas.md) (§ 7) não foram computadas nesta rodada.
+O avaliador da rodada original comparou os pares `(descricao, valor)`. A precisão, a cobertura
+e o F1 dos itens completos não foram calculados nessa rodada. Para reproduzir a tabela,
+consulte a versão do script usada na medição. [Métricas de itens](metricas.md)
 
 Modelo e digest: `qwen2.5vl:3b` (`fb90415cde1e`) e `qwen2.5vl:7b` (`5ced39dfa4ba`). Rodadas de
 27/11/2026, sem falhas de extração (40 de 40 em cada). Latência por foto, na GPU de 6 GB:
