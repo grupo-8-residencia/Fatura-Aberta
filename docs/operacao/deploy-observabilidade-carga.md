@@ -193,22 +193,63 @@ com texto e conferência com dados sintéticos. Avalie a precisão da extração
 ambiente real conforme o [protocolo de acurácia](../avaliacao/acuracia-fotos.md)
 antes de declarar concluída a homologação com faturas reais.
 
-### Geração de texto opcional
+### Ativar OpenRouter gratuito no Render
 
 Mantenha `FA_LLM_PROVEDOR=falso` ou deixe a variável ausente para usar as citações
 extraídas do corpus local. O motor de conferência, a leitura de fotos e os PDFs
 funcionam com este perfil. Ele é o padrão do serviço Render Free.
 
-Para acrescentar um resumo normativo em perguntas avulsas, configure
-`FA_LLM_PROVEDOR=openrouter` e `OPENROUTER_API_KEY` no ambiente privado da API.
+1. Abra [API Keys no OpenRouter](https://openrouter.ai/settings/keys) e crie uma
+   chave exclusiva para o Fatura Aberta. Use a conta gratuita sem adicionar
+   créditos nem ativar recarga automática. A cota anunciada para o perfil
+   gratuito é de 50 requisições por dia. [Cotas e modelos gratuitos](https://openrouter.ai/collections/free-models/)
+2. Abra [Environment do serviço fatura-aberta](https://dashboard.render.com/web/srv-dc86lcs0916s73aqr43g/env).
+   Em **Environment Variables**, adicione `FA_LLM_PROVEDOR` com valor `openrouter`
+   e `OPENROUTER_API_KEY` com a chave na coluna **Value**. Guarde a chave apenas
+   no ambiente do servidor. Evite incluí-la no Git, nas variáveis `NEXT_PUBLIC_*`,
+   no chat ou em capturas de tela.
+3. Selecione **Save and deploy** para aplicar as variáveis ao build existente.
+   Aguarde o estado **Live**. Para retornar ao perfil extrativo, defina
+   `FA_LLM_PROVEDOR=falso`, remova a chave do ambiente e aplique as mudanças.
+   [Segredos e tipos de deploy no Render](https://render.com/docs/configure-environment-variables)
+
 O cliente usa [`openrouter/free`](https://openrouter.ai/openrouter/free) e
 restringe [preço e coleta de dados](https://openrouter.ai/docs/guides/routing/provider-selection)
-na seleção do provedor. A busca usa o índice local. A consulta remota inclui um
-trecho público selecionado pela busca e instruções fixas. A pergunta, a data
-informada e os dados e arquivos da fatura ficam no fluxo local. Sem chave,
-modelo gratuito compatível, cota, disponibilidade ou aprovação do auditor,
-a resposta usa as citações extraídas do corpus. O cache guarda resumos do
-corpus em memória e há uma chamada remota por vez em cada processo.
+na seleção do provedor. A API oferece esse resumo em perguntas avulsas, sem
+fatura. Ela busca no índice local e envia um trecho público e instruções
+fixas. A pergunta, a data informada e os dados e arquivos da fatura ficam no
+serviço. Se faltar chave, modelo compatível, cota, disponibilidade ou aprovação
+do auditor, a API responde com as citações extraídas do corpus. O cache guarda
+resumos do corpus em memória e há uma chamada remota por vez em cada processo.
+
+### Confirmar a ativação sem expor a chave
+
+Com o serviço **Live**, confirme `GET /api/ready` e envie uma pergunta sintética
+sem fatura. O comando chama apenas o serviço público e dispensa a chave.
+
+```bash
+curl -fsS --max-time 120 https://fatura-aberta.onrender.com/api/ready
+
+curl -fsS --max-time 30 https://fatura-aberta.onrender.com/api/perguntar \
+  -H 'Content-Type: application/json' \
+  -w '%{stderr}HTTP %{http_code} | %{time_total}s\n' \
+  -d '{"pergunta":"A diferença resultante da aplicação do custo de disponibilidade pode ser compensada no futuro?","data_referencia":"2025-03-01","persona":"marcia"}' \
+  | jq '{modo, origem, abstencao, citacoes: (.citacoes | length), rastro}'
+```
+
+Registre a hora, a duração, a origem da resposta, o resultado da auditoria e as
+citações. Uma resposta HTTP 200 com `origem=pesquisador_extrativo` confirma o
+fallback. Com o perfil ativo, `origem=analista_auditado` identifica um resumo
+aprovado pelo auditor. Para comprovar a chamada autenticada, confirme também
+a atividade da chave exclusiva no mesmo horário. Anote modelo, tokens, latência
+e custo exibido quando disponíveis. Uma chamada ao provedor com custo **US$ 0**
+e um resumo aceito são duas verificações. Uma consulta atendida pelo cache pode
+não gerar nova atividade. Para testar dispositivos diferentes, faça perguntas
+sobre bandeira tarifária em unidade com medição apropriada e antecedência do
+aviso de reprogramação do calendário de leitura, usando a mesma data de referência.
+[Atividade do OpenRouter](https://openrouter.ai/activity)
+
+### Geração local com Ollama
 
 Para gerar texto no próprio computador, instale o
 [Qwen 2.5 de 1,5 bilhão de parâmetros](https://ollama.com/library/qwen2.5:1.5b)
@@ -218,6 +259,71 @@ estiver no host. O perfil da API usa contexto de 4.096 tokens, limita a geraçã
 a 220 e pede ao [Ollama](https://docs.ollama.com/api/chat) que descarregue o
 modelo após 30 segundos ociosos. Use este perfil em um host com memória para o
 modelo. Os scripts de avaliação continuam com os respectivos modelos históricos.
+
+### Evidências da publicação de 02/12/2026
+
+| Verificação | Resultado | Condições |
+| --- | --- | --- |
+| Suítes do repositório | 644 Python e 26 Vitest aprovados | Testes locais da versão integrada |
+| Navegadores | 10 testes aprovados | Chromium e WebKit contra o serviço público |
+| PDF com texto | 0,62 s e 5 itens extraídos | Um documento sintético no serviço ativo |
+| PDF digitalizado | 8,59 s e 5 itens extraídos | Um documento sintético no serviço ativo |
+| Foto | 4,89 s e 3 itens extraídos | Uma foto sintética no serviço ativo |
+| Acurácia do Tesseract | 40/40 em cada campo-chave e 76/124 linhas corretas (61,3%) | Lote local de 40 fotos sintéticas, antes da confirmação |
+| LCP móvel | 2,07 s antes e 0,97 s depois | Uma execução Lighthouse 13.6.0 por versão |
+| Memória do contêiner | Pico de 142 MiB | Cgroup local com 0,1 CPU e 512 MiB durante o smoke de OCR |
+| Perguntas avulsas no perfil extrativo | 9/9 HTTP 200, com citações e sem abstenção | Serviço ativo, mediana de 363 ms (312 a 719 ms); amostra de funcionamento |
+
+O ensaio mede o fluxo com exemplos sintéticos e tem um caso por modalidade.
+A precisão em faturas reais depende de amostras autorizadas.
+
+### Ensaio após configurar o OpenRouter
+
+Em 02/12/2026, o Render marcou como **Live** o deploy `70bbfb3`, acionado pela
+alteração do ambiente. `/api/ready` respondeu com tarifas, corpus, foto e PDF
+digitalizado disponíveis. As três consultas avulsas foram executadas em
+sequência a partir das 16h34 BRT, com data de referência de 01/03/2025.
+
+| Consulta sintética | Dispositivo mais bem classificado | HTTP | Duração | Origem |
+| --- | --- | --- | ---: | --- |
+| Compensação do custo de disponibilidade | REN ANEEL 1.000/2021, art. 290, § 2º | 200 | 747 ms | Extrativa |
+| Bandeira tarifária e medição apropriada | REN ANEEL 1.000/2021, art. 307, § 1º | 200 | 332 ms | Extrativa |
+| Aviso de reprogramação da leitura | REN ANEEL 1.000/2021, art. 260, § 2º | 200 | 382 ms | Extrativa |
+
+Mediana de ponta a ponta de 382 ms. Cada resposta teve três citações e
+nenhuma se absteve. O Analista produziu zero rascunhos. O painel OpenRouter
+Logs, filtrado pela chave do serviço, não mostrou gerações nessa janela.
+Esta rodada confirma o caminho extrativo. O roteador está configurado para
+gratuito, com preço máximo de zero por prompt, conclusão e requisição.
+[Tarifa publicada do roteador](https://openrouter.ai/openrouter/free)
+
+Após a correção da configuração, a rodada das 16h38 BRT retornou 3/3 HTTP 200,
+cada resposta extrativa com três citações e sem abstenção. A mediana foi de
+1.941 ms (1.347 a 2.975 ms). O painel da chave registrou duas chamadas ao
+**ERNIE-5.5-Flash-Preview (free)**, no provedor Baidu Qianfan, a **US$ 0,00** cada.
+Elas usaram 178 e 206 tokens de entrada e 220 tokens de saída em cada chamada.
+Ambas encerraram com `length`, e nenhuma produziu um resumo entregue. A
+terceira consulta usou a resposta extrativa sem uma nova geração registrada.
+[Painel de registros do OpenRouter](https://openrouter.ai/logs)
+
+Após o deploy `5b75ac2`, o cliente passou a reservar até 768 tokens para
+geração, solicitando esforço leve de raciocínio. O tamanho máximo do resumo
+continuou em 360 caracteres. O roteiro e o teto de preço zero foram mantidos.
+
+| Reteste das 16h53 BRT | HTTP | Duração de ponta a ponta | Resultado |
+| --- | ---: | ---: | --- |
+| Compensação do custo de disponibilidade | 200 | 2.324 ms | Resumo aprovado, art. 290, § 2º |
+| Bandeira tarifária e medição apropriada | 200 | 1.396 ms | Resumo aprovado, art. 307, § 1º |
+| Aviso de reprogramação da leitura | 200 | 1.860 ms | Resumo aprovado, art. 260, § 2º |
+
+As três consultas trouxeram uma citação cada, sem abstenções nem uso da
+resposta extrativa. A mediana de ponta a ponta foi de 1.860 ms. O painel da
+chave registrou três chamadas ao ERNIE-5.5-Flash-Preview (free), da Baidu
+Qianfan, todas encerradas com `stop` e **custo total de US$ 0,00**. Foram
+611 tokens de entrada e 549 de saída. O tempo até o primeiro token no
+provedor teve mediana de 0,59 s (0,44 a 0,65 s). Somadas às duas gerações da
+rodada anterior, foram cinco chamadas observadas a US$ 0,00. Cada ensaio
+usou três perguntas sintéticas e mede o funcionamento do caminho autenticado.
 
 ## Demonstração anterior no Render com dois serviços
 

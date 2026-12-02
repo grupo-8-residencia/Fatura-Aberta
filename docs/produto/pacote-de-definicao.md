@@ -25,3 +25,32 @@
 --8<-- "docs/produto/definicao/guiding-questions.md"
 
 --8<-- "docs/produto/definicao/essential-question.md"
+
+## 11. Atualização de implementação em 2 de dezembro de 2026
+
+O serviço público opera no Render Free. O perfil de publicação reúne interface, API, Tesseract em
+português e Poppler em uma instância. A aplicação recebe PDF com texto, PDF digitalizado e foto.
+A interface apresenta os campos extraídos, sinaliza os dados pendentes e pede confirmação ou
+correção antes das checagens. [Aplicação](https://fatura-aberta.onrender.com/) e
+[documentação da publicação](../operacao/deploy-observabilidade-carga.md#publicacao-no-render-free-com-ocr).
+
+| Verificação | Resultado observado | Condição da medição |
+| --- | --- | --- |
+| Testes Python (pytest) e Vitest | 644 e 26 testes aprovados, respectivamente | Suítes locais da versão integrada |
+| Testes Playwright | 10 testes aprovados | Chromium e WebKit contra o serviço público |
+| Memória do OCR | Pico de 142 MiB no contêiner | Teste local com limite de 0,1 CPU e 512 MiB |
+| LCP móvel | De 2,07 s para 0,97 s | Uma execução do Lighthouse por versão |
+
+As verificações dos três formatos usaram exemplos sintéticos. A medição de acurácia em faturas reais
+autorizadas continua pendente. As metas de extração por campo e de latência p95 seguem como critérios
+de avaliação. [Protocolo de acurácia](../avaliacao/acuracia-fotos.md) e
+[condições das medições](../operacao/deploy-observabilidade-carga.md#publicacao-no-render-free-com-ocr).
+
+O motor determinístico faz a conferência e o RAG extrativo fundamenta as respostas normativas em
+fontes vigentes. A integração opcional com o OpenRouter pode redigir um resumo a partir de um
+trecho público do corpus em perguntas sem fatura. No reteste de 02/12, após o ajuste de tokens,
+as três consultas sintéticas responderam com um resumo aprovado pelo Auditor e uma citação cada.
+O painel confirmou três gerações a US$ 0,00 no total. A mediana de ponta a ponta foi de 1,86 s.
+As medidas de RAG e LLM permanecem documentadas com as amostras e condições das rodadas históricas.
+[Arquitetura e ensaio do RAG](../arquitetura/rag.md) e
+[relatório da S3](../avaliacao/relatorio-s3-final.md).

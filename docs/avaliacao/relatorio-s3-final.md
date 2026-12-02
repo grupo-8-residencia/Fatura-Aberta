@@ -228,6 +228,35 @@ contra o T1: 18 × 11, sem diferença significativa (p = 0,265). O T4 contra o T
 | Medir modelos alternativos para o produto (ADR-003), na S4 | Pedro | muda a escolha do modelo, não a do método |
 | Respostas inválidas do T3/T4 | Pedro | **Diagnosticadas** (conteúdo vazio do modelo; ver limite 5) |
 
+## Adendo de 2 de dezembro de 2026
+
+### Proveniência dos resultados
+
+As tabelas deste relatório descrevem a rodada de novembro com 120 perguntas, 200 faturas sintéticas
+e o corpus congelado de 28 dispositivos. Os registros de 18/11 confirmam o T1 em 151 de 200
+faturas (75,5%), a reprovação do juiz e as respostas de conteúdo vazio no T3 e no T4. O percentual
+do motor mede a consistência no conjunto sintético. A avaliação da acurácia em faturas reais
+autorizadas permanece pendente. [Resultados da recuperação](resultados.md) e
+[protocolo de acurácia da extração](acuracia-fotos.md).
+
+### Validação da versão publicada
+
+A versão integrada passou em 644 testes Python (pytest) e 26 testes Vitest executados localmente.
+Contra o serviço público, passaram os 10 testes Playwright em Chromium e WebKit. O Render Free
+executa o OCR com Tesseract em português para fotos e PDFs digitalizados. O pico de memória registrado
+foi de 142 MiB em um teste local de OCR com limite de 0,1 CPU e 512 MiB. Em uma execução móvel do
+Lighthouse por versão, o LCP passou de 2,07 s para 0,97 s.
+[Evidências da publicação](../operacao/deploy-observabilidade-carga.md#publicacao-no-render-free-com-ocr).
+
+A resposta extrativa com filtro de vigência e o motor determinístico continuam como base da aplicação.
+O código integra o OpenRouter como opção de redação para perguntas avulsas sem fatura. O provedor
+recebe um trecho público recuperado e instruções fixas. No reteste em produção de 02/12, depois do
+ajuste de tokens, o Auditor aprovou três de três resumos, com uma citação por resposta. A mediana
+de ponta a ponta foi de 1,86 s (1,40 a 2,32 s). O painel do OpenRouter registrou US$ 0,00 pelas três
+chamadas ao ERNIE-5.5-Flash-Preview (free), da Baidu Qianfan.
+As métricas da S3 continuam referidas à rodada original e às atualizações de 18/11.
+[Arquitetura e ensaio do RAG](../arquitetura/rag.md).
+
 ## Reproduzir
 
 ```bash
