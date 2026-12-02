@@ -32,7 +32,16 @@ import {
 
 type Tema = "light" | "dark";
 type Destino = "fatura" | "conferencia" | "historico" | "ajuda";
-type Filtro = "todos" | "confere" | "divergencia" | "sem_conclusao" | "A" | "B" | "C";
+type Filtro =
+  | "todos"
+  | "confere"
+  | "divergencia"
+  | "verificacao"
+  | "dados_insuficientes"
+  | "fora_do_escopo"
+  | "A"
+  | "B"
+  | "C";
 type Visao = "compacta" | "detalhada";
 type Estado = "editando" | "conferindo" | "pronto" | "erro";
 
@@ -460,17 +469,22 @@ function Guia() {
   );
 }
 
+/** Um desenho por resultado, para a categoria não depender só do texto nem da cor. */
+const MARCA_DO_RESULTADO: Record<Resultado, string> = {
+  Compatível: "m6.5 10 2.25 2.25 4.75-4.75", // ✓
+  "Divergência identificada": "M10 6.5v4M10 13.5v.25", // !
+  "Verificação necessária": "M8 8.2a2 2 0 1 1 2.6 1.9c-.4.15-.6.5-.6.9v.7M10 13.6v.2", // ?
+  "Dados insuficientes": "M6.5 10h.01M10 10h.01M13.5 10h.01", // …
+  "Fora do escopo": "m6 14 8-8", // ⊘
+  "Não foi possível concluir": "M6.5 10h7", // –
+  "Referência normativa": "M10 9v4.5M10 6.5v.25", // i
+};
+
 function IconeResultado({ resultado }: { resultado: Resultado }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
       <circle cx="10" cy="10" r="7.5" stroke="currentColor" />
-      {resultado === "Compatível" ? (
-        <path d="m6.5 10 2.25 2.25 4.75-4.75" stroke="currentColor" />
-      ) : resultado === "Referência normativa" ? (
-        <path d="M10 9v4.5M10 6.5v.25" stroke="currentColor" />
-      ) : (
-        <path d="M10 6.5v4M10 13.5v.25" stroke="currentColor" />
-      )}
+      <path d={MARCA_DO_RESULTADO[resultado]} stroke="currentColor" />
     </svg>
   );
 }
@@ -498,13 +512,22 @@ function ListaFontes({ decisao }: { decisao: Decisao }) {
   );
 }
 
+/** Uma cor por categoria (cada uma com contraste AA nos dois temas). */
 function classeResultado(resultado: Resultado): string {
-  if (RESULTADOS_SEM_CONCLUSAO.includes(resultado)) {
-    return resultado === "Verificação necessária" ? "decision-result--norma" : "decision-result--inconclusive";
+  switch (resultado) {
+    case "Divergência identificada":
+      return "decision-result--divergence";
+    case "Verificação necessária":
+    case "Referência normativa":
+      return "decision-result--norma";
+    case "Dados insuficientes":
+    case "Não foi possível concluir":
+      return "decision-result--inconclusive";
+    case "Fora do escopo":
+      return "decision-result--fora-escopo";
+    default:
+      return "";
   }
-  if (resultado === "Divergência encontrada") return "decision-result--divergence";
-  if (resultado === "Referência normativa") return "decision-result--norma";
-  return "";
 }
 
 function RegistroDoAchado({ registro }: { registro: RegistroAuditavel }) {
@@ -552,7 +575,7 @@ function CartaoDecisao({
   aoRevisar: () => void;
 }) {
   const semConclusao = RESULTADOS_SEM_CONCLUSAO.includes(decisao.resultado);
-  const diverge = decisao.resultado === "Divergência encontrada";
+  const diverge = decisao.resultado === "Divergência identificada";
   return (
     <article className={`decision-card ${revisado ? "decision-card--reviewed" : ""}`}>
       <div className="decision-card-heading">
@@ -1010,7 +1033,9 @@ const FILTROS: { id: Filtro; rotulo: string }[] = [
   { id: "todos", rotulo: "Todos" },
   { id: "confere", rotulo: "Compatível" },
   { id: "divergencia", rotulo: "Divergência" },
-  { id: "sem_conclusao", rotulo: "Sem conclusão" },
+  { id: "verificacao", rotulo: "Verificação necessária" },
+  { id: "dados_insuficientes", rotulo: "Dados insuficientes" },
+  { id: "fora_do_escopo", rotulo: "Fora do escopo" },
   { id: "A", rotulo: "Nível A" },
   { id: "B", rotulo: "Nível B" },
   { id: "C", rotulo: "Nível C" },
@@ -1019,8 +1044,12 @@ const FILTROS: { id: Filtro; rotulo: string }[] = [
 function passaFiltro(d: Decisao, filtro: Filtro): boolean {
   if (filtro === "todos") return true;
   if (filtro === "confere") return d.resultado === "Compatível";
-  if (filtro === "divergencia") return d.resultado === "Divergência encontrada";
-  if (filtro === "sem_conclusao") return RESULTADOS_SEM_CONCLUSAO.includes(d.resultado);
+  if (filtro === "divergencia") return d.resultado === "Divergência identificada";
+  if (filtro === "verificacao") return d.resultado === "Verificação necessária";
+  // Achado antigo, sem categoria, que se absteve: entra em "Dados insuficientes".
+  if (filtro === "dados_insuficientes")
+    return d.resultado === "Dados insuficientes" || d.resultado === "Não foi possível concluir";
+  if (filtro === "fora_do_escopo") return d.resultado === "Fora do escopo";
   return d.nivel === filtro || d.explicacoes.some((e) => e.nivel === filtro);
 }
 
@@ -1032,7 +1061,7 @@ function textoBusca(d: Decisao): string {
 }
 
 function pedeAtencao(d: Decisao): boolean {
-  return d.resultado === "Divergência encontrada" || d.resultado === "Não foi possível concluir";
+  return d.resultado === "Divergência identificada" || RESULTADOS_SEM_CONCLUSAO.includes(d.resultado);
 }
 
 const ROTULO_CAMPO_LIDO: Readonly<Record<string, string>> = {

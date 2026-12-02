@@ -196,7 +196,7 @@ describe("cartões de decisão", () => {
     ];
     const cartoes = montarDecisoes(achados);
     expect(cartoes.map((c) => c.resultado)).toEqual([
-      "Divergência encontrada", "Compatível", "Não foi possível concluir", "Referência normativa",
+      "Divergência identificada", "Compatível", "Não foi possível concluir", "Referência normativa",
     ]);
     expect(cartoes[3].fontes).toEqual([citacao]);
   });
