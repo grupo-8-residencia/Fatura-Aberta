@@ -62,6 +62,33 @@ def test_tributos_e_medidores_nao_viram_itens(pdf_fatura: bytes) -> None:
     assert not any("energia ativa" in d for d in descricoes)
 
 
+@pytest.mark.parametrize(
+    ("cobrancas", "esperada"),
+    [
+        (["Acrés. Band. AMARELA 3,00"], "Amarela"),
+        (["Acrés. Band. VERMELHA PATAMAR 2 3,00"], "Vermelha 2"),
+        (["Acrés. Band. VERMELHA 1,00 3,00"], "Vermelha"),
+        (["Acrés. Band. ESCASSEZ HÍDRICA 3,00"], "Escassez Hídrica"),
+        (["Acrés. Band. VERMELHA P1 3,00", "Acrés. Band. VERMELHA 1 4,00"], "Vermelha 1"),
+        (["Acrés. Band. VERMELHA P1 3,00", "Acrés. Band. AMARELA 4,00"], None),
+        (["Acrés. Band. 3,00", "Acrés. Band. AMARELA 4,00"], None),
+        (["Acrés. Band. 3,00"], None),
+        ([], "Verde"),
+    ],
+)
+def test_bandeira_prefere_cobranca_explicita_ao_aviso_vigente(
+    linhas_fatura: LinhasFatura, cobrancas: list[str], esperada: str | None
+) -> None:
+    linhas = [
+        linha
+        for linha in linhas_fatura("06/2026")
+        if not linha.startswith("Acrés.") and "bandeira em vigor" not in linha
+    ]
+    linhas += cobrancas + ["Na data da leitura a bandeira em vigor é a Verde."]
+
+    assert parse_texto("\n".join(linhas)).bandeira == esperada
+
+
 def test_consumo_soma_as_linhas_do_medidor(linhas_fatura: LinhasFatura) -> None:
     linhas = [
         "1234567890 Energia Ativa Único 1.000,00 1.050,00 1,00000 50,00"
