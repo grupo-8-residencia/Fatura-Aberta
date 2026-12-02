@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import io
 import json
+import logging
 from datetime import date
 from decimal import Decimal
 from email.message import Message
@@ -132,8 +133,15 @@ def test_rascunho_aprovado_pelo_auditor_e_entregue() -> None:
     assert "art. 318" in r.mensagem.texto
 
 
-def test_openrouter_envia_trecho_publico_e_usa_cache(monkeypatch: pytest.MonkeyPatch) -> None:
+class _RespostaOpenRouter(io.BytesIO):
+    status = 200
+
+
+def test_openrouter_envia_trecho_publico_e_usa_cache(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
     corpos: list[dict[str, object]] = []
+    caplog.set_level(logging.INFO, logger="uvicorn.error")
 
     def abrir(req: request.Request, timeout: float) -> io.BytesIO:
         assert req.full_url == "https://openrouter.ai/api/v1/chat/completions"
@@ -142,7 +150,12 @@ def test_openrouter_envia_trecho_publico_e_usa_cache(monkeypatch: pytest.MonkeyP
         assert isinstance(req.data, bytes)
         corpos.append(json.loads(req.data))
         conteudo = json.dumps({"resumo": TEXTO_OK})
-        return io.BytesIO(json.dumps({"choices": [{"message": {"content": conteudo}}]}).encode())
+        envelope = {
+            "model": "GOOGLE/GEMMA-4-31B-IT:FREE",
+            "usage": {"prompt_tokens": 50, "completion_tokens": 15, "cost": 0},
+            "choices": [{"message": {"content": conteudo}}],
+        }
+        return _RespostaOpenRouter(json.dumps(envelope).encode())
 
     monkeypatch.setattr(request, "build_opener", lambda _: SimpleNamespace(open=abrir))
     redator = openrouter.RedatorCorpusOpenRouter("chave-de-teste", [PRAZO, TOTAL])
@@ -170,6 +183,49 @@ def test_openrouter_envia_trecho_publico_e_usa_cache(monkeypatch: pytest.MonkeyP
         {"role": "user", "content": PRAZO.texto},
     ]
     assert "MarcadorPrivado" not in str(corpo) and DATA.isoformat() not in str(corpo)
+    assert caplog.text.count("status=200 categoria=rascunho_recebido") == 1
+    assert "perfil_ativo" in caplog.text and "modelo=google/gemma-4-31b-it:free" in caplog.text
+    assert "custo_usd=0 tokens_entrada=50 tokens_saida=15" in caplog.text
+    assert "MarcadorPrivado" not in caplog.text and "chave-de-teste" not in caplog.text
+
+
+def test_openrouter_registra_categoria_http_sem_corpo(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    mensagem = "No endpoints matching your data policy. IdentificadorPrivado"
+
+    def abrir(req: request.Request, timeout: float) -> io.BytesIO:
+        corpo = io.BytesIO(json.dumps({"error": {"message": mensagem}}).encode())
+        raise error.HTTPError(req.full_url, 404, mensagem, Message(), corpo)
+
+    monkeypatch.setattr(request, "build_opener", lambda _: SimpleNamespace(open=abrir))
+    redator = openrouter.RedatorCorpusOpenRouter("chave-de-teste", [PRAZO])
+    assert redator.resumir(PRAZO.id) == ""
+    assert "status=404 categoria=politica_de_dados" in caplog.text
+    assert "IdentificadorPrivado" not in caplog.text and "chave-de-teste" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    "conteudo,categoria", [('{"resumo": ""}', "rascunho_vazio"), ("privado", "schema_invalido")]
+)
+def test_openrouter_registra_resposta_sem_rascunho(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, conteudo: str, categoria: str
+) -> None:
+    envelope = {
+        "model": "provedor/modelo-privado:free",
+        "usage": {"prompt_tokens": 50, "completion_tokens": 3, "cost": 0},
+        "choices": [{"message": {"content": conteudo}}],
+    }
+
+    def abrir(req: request.Request, timeout: float) -> io.BytesIO:
+        return _RespostaOpenRouter(json.dumps(envelope).encode())
+
+    monkeypatch.setattr(request, "build_opener", lambda _: SimpleNamespace(open=abrir))
+    redator = openrouter.RedatorCorpusOpenRouter("chave-de-teste", [PRAZO])
+    assert redator.resumir(PRAZO.id) == ""
+    assert f"status=200 categoria={categoria}" in caplog.text
+    assert "custo_usd=0 tokens_entrada=50 tokens_saida=3" in caplog.text
+    assert "privado" not in caplog.text and "chave-de-teste" not in caplog.text
 
 
 @pytest.mark.parametrize("falha", [429, 404, None])
