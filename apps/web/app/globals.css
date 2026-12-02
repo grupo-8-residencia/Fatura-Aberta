@@ -895,6 +895,10 @@ a {
   color: var(--color-text);
 }
 
+.decision-result--fora-escopo {
+  color: var(--color-text-secondary);
+}
+
 .agent-explanations {
   display: grid;
   gap: 12px;
