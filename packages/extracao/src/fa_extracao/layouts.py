@@ -21,6 +21,11 @@ from datetime import date
 CORTE_NOVO_LAYOUT = date(2026, 5, 1)
 
 _NUM = r"[\d.]+,\d+"
+_COR_BANDEIRA = (
+    r"(?:verde|amarela|escassez[ \t]+h[íi]drica|"
+    r"vermelha(?:[ \t]+(?:patamar[ \t]+|p[ \t]*)?[12](?![.,]?\d))?"
+    r"(?![ \t]+(?:patamar\b|p[ \t]*\d)))\b"
+)
 
 # O mês de referência é lido antes de escolher o layout, então o padrão é comum.
 MES_REFERENCIA = re.compile(r"(?i)REF:?\s*M[ÊE]S\s*/\s*ANO\s*(\d{1,2})/(\d{4})")
@@ -47,8 +52,12 @@ LAYOUT_NEOENERGIA_B1 = Layout(
         rf"(?im)^[ \t]*\d+[ \t]+Energia[ \t]+Ativa\b[^\n\d]*?({_NUM})[ \t]+({_NUM})"
         rf"[ \t]+(\d+(?:,\d+)?)[ \t]+({_NUM})[ \t]*$"
     ),
-    bandeira=re.compile(r"(?i)bandeira\s+em\s+vigor\s+[ée]\s+a\s+(\w+)"),
-    bandeira_item=re.compile(r"(?i)Acr[ée]s\.?\s*Band\.?\s*(\w+)"),
+    bandeira=re.compile(rf"(?i)bandeira\s+em\s+vigor\s+[ée]\s+a\s+({_COR_BANDEIRA})"),
+    # O grupo pode ficar vazio se a cobrança existir, mas a modalidade estiver ilegível.
+    bandeira_item=re.compile(
+        rf"(?im)^[ \t]*Acr[ée]s(?:cimo)?\.?[ \t]*(?:de[ \t]+)?Band(?:eira)?\b\.?"
+        rf"(?:[ \t]+({_COR_BANDEIRA}))?"
+    ),
     # Linha da tabela de tributos: "ICMS  <base>  <alíquota %>  <valor>".
     icms=re.compile(rf"(?m)^[ \t]*ICMS[ \t]+({_NUM})[ \t]+(\d+,\d+)[ \t]+({_NUM})[ \t]*$"),
     total=re.compile(rf"(?i)TOTAL\s+A\s+PAGAR\s*R?\$?\s*({_NUM})"),

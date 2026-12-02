@@ -54,3 +54,14 @@ O painel confirmou três gerações a US$ 0,00 no total. A mediana de ponta a po
 As medidas de RAG e LLM permanecem documentadas com as amostras e condições das rodadas históricas.
 [Arquitetura e ensaio do RAG](../arquitetura/rag.md) e
 [relatório da S3](../avaliacao/relatorio-s3-final.md).
+
+### Homologação exploratória com faturas reais
+
+Em 02/12/2026, o lote recebido produziu até nove fotos candidatas ao recorte Neoenergia
+Brasília B1, depois de excluir contas de outra distribuidora, uma fatura B3 e uma captura
+de tela. A revisão do Tesseract elevou de 1/9 para 5/9 as fotos com pelo menos um campo-chave
+preenchido. A transcrição visual conferiu mês em 1/7 e total em 0/7 após a revisão.
+O PDF com texto extraiu seis campos-chave e cinco itens. A leitura completa das
+fotos e a homologação formal continuam abertas. Mesmo com nove elegíveis, faltam pelo
+menos 31 fotos e a confirmação do vínculo de consentimento no controle privado.
+[Medições do lote real](../avaliacao/relatorio-s5.md#homologacao-com-faturas-reais-em-02122026).
