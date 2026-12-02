@@ -201,6 +201,12 @@ compartilha o limite de tempo. No lote sintético, manteve 40/40 em cada campo-c
 76/124 linhas corretas. A leitura da fatura permanece local ao serviço quando um usuário
 usa a interface. As amostras reais deste ensaio ficaram no contêiner local sem rede.
 
+Para comparação, o `qwen2.5vl:3b` via Ollama local retornou campos em 5/9 fotos e
+falhou nas outras quatro. No mesmo gabarito visual parcial, acertou o mês em 5/7 e
+o total em 4/7. A mediana das nove tentativas foi de 42,25 s, com o modelo exibindo
+cerca de 3,2 GB e uso integral de GPU no Mac. Esse perfil permanece disponível como
+experimento local. O Render Free mantém o Tesseract com revisão dos campos na tela.
+
 O gate continua aberto. Mesmo se todas as nove candidatas forem elegíveis, faltam pelo menos
 31 fotos avaliáveis para o mínimo. A validação exige pelo menos 90% em cada um dos seis
 campos-chave. A seleção e o local dos arquivos estão no
