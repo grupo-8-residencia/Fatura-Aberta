@@ -1,0 +1,189 @@
+"""Falhas dos agentes em /analisar e /perguntar (#189).
+
+Nenhuma exceção dos agentes vira HTTP 500; a resposta distingue falha de ausência de achados; o log
+traz tipo, request-id e a pilha, mas nunca a mensagem da exceção (que pode repetir dados da fatura).
+"""
+
+import logging
+import time
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+import fa_api.main as api_main
+from fa_api.main import app
+from fa_contratos import Achado, Fatura
+
+# Dado pessoal fictício posto na mensagem da exceção: não pode chegar ao log nem à resposta.
+PII = "CPF 123.456.789-00 de Maria Fictícia"
+
+FATURA = {
+    "distribuidora": "Distribuidora Sintética",
+    "mes_referencia": "2026-03-01",
+    "leitura_anterior": "100",
+    "leitura_atual": "150",
+    "consumo_kwh": "50",
+    "itens": [{"descricao": "Energia", "valor": "50"}],
+    "total": "50",
+}
+
+
+def _cliente() -> TestClient:
+    return TestClient(app, raise_server_exceptions=False)
+
+
+def _log_sem_pii(caplog: pytest.LogCaptureFixture) -> str:
+    texto = "\n".join(r.getMessage() for r in caplog.records if r.name == "fa_api")
+    assert PII not in texto
+    assert "123.456.789-00" not in texto
+    return texto
+
+
+def test_analisar_com_agentes_falhando_devolve_nivel_a_e_status_indisponivel(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    async def falhar(_: Fatura, __: Any = None) -> list[Achado]:
+        raise RuntimeError(PII)
+
+    monkeypatch.setattr(api_main, "analisar_com_agentes", falhar)
+    with caplog.at_level(logging.WARNING, logger="fa_api"):
+        resposta = _cliente().post(
+            "/analisar", json=FATURA, headers={"X-Request-ID": "teste-189-a"}
+        )
+
+    assert resposta.status_code == 200
+    corpo = resposta.json()
+    assert corpo["agentes"] == "indisponivel"
+    assert corpo["aviso"] == api_main.MSG_ANALISE_INDISPONIVEL
+    assert any(a["nivel"] == "A" for a in corpo["achados"])
+    assert PII not in resposta.text
+    log = _log_sem_pii(caplog)
+    assert "RuntimeError" in log
+    assert "request_id=teste-189-a" in log
+    assert "falhar" in log  # a pilha mostra onde a falha aconteceu
+    assert resposta.headers["X-Request-ID"] == "teste-189-a"
+
+
+def test_analisar_com_agentes_sem_achados_e_concluido_e_nao_falha(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def nada(_: Fatura, __: Any = None) -> list[Achado]:
+        return []
+
+    monkeypatch.setattr(api_main, "analisar_com_agentes", nada)
+    corpo = _cliente().post("/analisar", json=FATURA).json()
+
+    assert corpo["agentes"] == "concluido"
+    assert corpo["aviso"] is None
+
+
+def test_analisar_com_agentes_lentos_tem_status_tempo_esgotado(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def demorar(_: Fatura, __: Any = None) -> list[Achado]:
+        import asyncio
+
+        await asyncio.sleep(0.2)
+        return []
+
+    monkeypatch.setattr(api_main, "analisar_com_agentes", demorar)
+    monkeypatch.setattr(api_main, "TEMPO_MAXIMO_AGENTES_SEGUNDOS", 0.01)
+    corpo = _cliente().post("/analisar", json=FATURA).json()
+
+    assert corpo["agentes"] == "tempo_esgotado"
+    assert corpo["aviso"] == api_main.MSG_ANALISE_TEMPO_ESGOTADO
+
+
+class _OrquestradorQuebrado:
+    def responder_pergunta(self, *_: Any, **__: Any) -> Any:
+        raise ValueError(PII)
+
+
+class _OrquestradorLento:
+    def responder_pergunta(self, *_: Any, **__: Any) -> Any:
+        time.sleep(0.2)
+        raise AssertionError("não deveria ser lido: o tempo já tinha esgotado")
+
+
+def test_perguntar_sem_fatura_com_agentes_falhando_abstem_sem_500(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setattr(api_main, "obter_orquestrador", _OrquestradorQuebrado)
+    with caplog.at_level(logging.WARNING, logger="fa_api"):
+        resposta = _cliente().post("/perguntar", json={"pergunta": "Como funciona a bandeira?"})
+
+    assert resposta.status_code == 200
+    corpo = resposta.json()
+    assert corpo["abstencao"] is True
+    assert corpo["origem"] == "agentes_indisponiveis"
+    assert corpo["aviso"] == api_main.MSG_AGENTES_INDISPONIVEIS
+    assert PII not in resposta.text
+    log = _log_sem_pii(caplog)
+    assert "ValueError" in log
+    assert "responder_pergunta" in log
+
+
+def test_perguntar_sem_fatura_com_agentes_lentos_abstem_com_tempo_esgotado(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(api_main, "obter_orquestrador", _OrquestradorLento)
+    monkeypatch.setattr(api_main, "TEMPO_MAXIMO_AGENTES_SEGUNDOS", 0.01)
+    resposta = _cliente().post("/perguntar", json={"pergunta": "Como funciona a bandeira?"})
+
+    assert resposta.status_code == 200
+    corpo = resposta.json()
+    assert corpo["abstencao"] is True
+    assert corpo["origem"] == "agentes_tempo_esgotado"
+    assert corpo["aviso"] == api_main.MSG_AGENTES_TEMPO_ESGOTADO
+
+
+def test_perguntar_com_fatura_e_agentes_falhando_preserva_o_motor(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def falhar(*_: Any, **__: Any) -> Any:
+        raise KeyError(PII)
+
+    monkeypatch.setattr(api_main, "_resposta_da_fatura", falhar)
+    with caplog.at_level(logging.WARNING, logger="fa_api"):
+        resposta = _cliente().post(
+            "/perguntar", json={"pergunta": "O consumo confere?", "fatura": FATURA}
+        )
+
+    assert resposta.status_code == 200
+    corpo = resposta.json()
+    assert corpo["abstencao"] is True
+    assert corpo["origem"] == "agentes_indisponiveis"
+    assert any(a["nivel"] == "A" for a in corpo["achados_motor"])
+    assert PII not in resposta.text
+    assert "KeyError" in _log_sem_pii(caplog)
+
+
+def test_erro_inesperado_vira_500_com_corpo_e_request_id(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def quebrar(_: Fatura) -> list[Achado]:
+        raise ZeroDivisionError(PII)
+
+    monkeypatch.setattr(api_main, "analisar_nivel_a", quebrar)
+    with caplog.at_level(logging.WARNING, logger="fa_api"):
+        resposta = _cliente().post("/analisar", json=FATURA)
+
+    assert resposta.status_code == 500
+    corpo = resposta.json()
+    assert corpo["detail"] == api_main.MSG_ERRO_INTERNO
+    assert corpo["request_id"] == resposta.headers["X-Request-ID"]
+    assert PII not in resposta.text
+    assert "ZeroDivisionError" in _log_sem_pii(caplog)
+
+
+@pytest.mark.parametrize(
+    ("recebido", "ecoa"),
+    [("abc-123_X.9", True), ("tem espaco", False), ("x" * 65, False), ("<script>", False)],
+)
+def test_request_id_so_e_aceito_quando_seguro(recebido: str, ecoa: bool) -> None:
+    resposta = _cliente().get("/saude", headers={"X-Request-ID": recebido})
+
+    devolvido = resposta.headers["X-Request-ID"]
+    assert (devolvido == recebido) is ecoa
+    assert 1 <= len(devolvido) <= 64
