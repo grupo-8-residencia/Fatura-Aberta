@@ -9,7 +9,9 @@ import tempfile
 from collections.abc import Mapping
 from io import BytesIO
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
+from unittest.mock import Mock
 
 import pytest
 from fastapi.testclient import TestClient
@@ -79,17 +81,27 @@ def _foto(dados: bytes) -> dict[str, str]:
     return {"imagem_base64": base64.b64encode(dados).decode()}
 
 
+@pytest.fixture
+def decodificador(monkeypatch: pytest.MonkeyPatch) -> Mock:
+    decodificar = Mock(wraps=base64.b64decode)
+    monkeypatch.setattr(api_main, "base64", SimpleNamespace(b64decode=decodificar))
+    return decodificar
+
+
 def test_foto_valida_devolve_fatura_para_o_usuario_conferir(
     monkeypatch: pytest.MonkeyPatch,
+    decodificador: Mock,
 ) -> None:
     extrator = _instalar(monkeypatch, ExtratorFalso())
-    resposta = TestClient(app).post("/extrair-foto", json=_foto(PNG))
+    arquivo = _foto(PNG)
+    resposta = TestClient(app).post("/extrair-foto", json=arquivo)
     assert resposta.status_code == 200, resposta.text
     corpo = resposta.json()
     assert corpo["motivo"] is None and corpo["pendentes"] == []
     assert corpo["fatura"]["distribuidora"] == "Neoenergia Brasília"  # vocabulário fechado
     assert corpo["fatura"]["total"] in ("81.95", "81,95")
     assert extrator.chamadas == 1
+    decodificador.assert_called_once_with(arquivo["imagem_base64"], validate=True)
 
 
 def test_bandeira_e_icms_chegam_a_fatura(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -159,6 +171,7 @@ def test_assinatura_valida_sem_pixels_nao_chama_o_modelo(monkeypatch: pytest.Mon
 
 def test_pdf_sem_texto_passa_a_imagem_para_o_leitor_quando_configurado(
     monkeypatch: pytest.MonkeyPatch,
+    decodificador: Mock,
 ) -> None:
     extrator = _instalar(monkeypatch, ExtratorFalso())
     monkeypatch.setattr(api_main, "OCR_PDF", True)
@@ -167,12 +180,12 @@ def test_pdf_sem_texto_passa_a_imagem_para_o_leitor_quando_configurado(
     leitor = PdfWriter()
     leitor.add_blank_page(width=200, height=200)
     leitor.write(pdf)
-    corpo = TestClient(app).post(
-        "/extrair", json={"pdf_base64": base64.b64encode(pdf.getvalue()).decode()}
-    )
+    arquivo = base64.b64encode(pdf.getvalue()).decode()
+    corpo = TestClient(app).post("/extrair", json={"pdf_base64": arquivo})
     assert corpo.status_code == 200
     assert corpo.json()["fatura"]["distribuidora"] == "Neoenergia Brasília"
     assert extrator.chamadas == 1
+    decodificador.assert_called_once_with(arquivo, validate=True)
 
 
 def test_leitor_indisponivel_vira_503_sem_detalhes_do_servidor(

@@ -31,6 +31,7 @@ from fa_agentes.auditor import Auditor, Problema, divergente
 from fa_agentes.comunicador import Comunicador, Mensagem, Persona, texto_so_referencias
 from fa_agentes.linguagem import verificar_linguagem
 from fa_agentes.llm import ClienteLLM
+from fa_agentes.openrouter import RedatorCorpusOpenRouter
 from fa_agentes.pesquisador import Evidencias, Pesquisador
 from fa_contratos import Achado, Citacao, Fatura, Nivel
 from fa_rag import IndiceHibrido
@@ -207,9 +208,12 @@ class Orquestrador:
         motor: Motor | None = None,
         limiar: float = LIMIAR_PADRAO,
         top_k: int = 5,
+        redator_publico: RedatorCorpusOpenRouter | None = None,
     ) -> None:
         self.pesquisador = Pesquisador(indice, limiar=limiar, top_k=top_k)
-        self.analista = AnalistaNormativo(indice, gerador, limiar=limiar, top_k=top_k)
+        self.analista = AnalistaNormativo(
+            indice, gerador, limiar=limiar, top_k=top_k, redator_publico=redator_publico
+        )
         self.auditor = Auditor(juiz)
         self.comunicador = Comunicador()
         self.motor = motor
@@ -222,6 +226,8 @@ class Orquestrador:
         data_referencia: date,
         rastro: Rastro,
         achado: Achado | None = None,
+        *,
+        resumir_norma_publica: bool = False,
     ) -> tuple[
         Resposta, str, tuple[tuple[str, tuple[Citacao, ...]], ...], tuple[Problema, ...], Evidencias
     ]:
@@ -239,7 +245,9 @@ class Orquestrador:
         if ev.abstencao:
             return ev.resposta_extrativa, Origem.ABSTENCAO, (), (), ev
         with rastro.passo("Analista", "redigir") as d:
-            relatorio = self.analista.redigir(ev, achado=achado)
+            relatorio = self.analista.redigir(
+                ev, achado=achado, resumir_norma_publica=resumir_norma_publica
+            )
             d.append(f"{len(relatorio.afirmacoes)} afirmação(ões) proposta(s)")
         with rastro.passo("Auditor", "auditar") as d:
             auditoria = self.auditor.auditar(relatorio, achado=achado)
@@ -282,7 +290,9 @@ class Orquestrador:
         self, pergunta: str, *, data_referencia: date, persona: Persona | str = Persona.MARCIA
     ) -> RespostaPergunta:
         rastro = Rastro()
-        resposta, origem, afirm, problemas, ev = self._resolver(pergunta, data_referencia, rastro)
+        resposta, origem, afirm, problemas, ev = self._resolver(
+            pergunta, data_referencia, rastro, resumir_norma_publica=True
+        )
         with rastro.passo("Comunicador", f"adaptar para {Persona(persona).value}") as d:
             msg = self.comunicador.comunicar_resposta(
                 persona,

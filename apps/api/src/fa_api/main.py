@@ -25,7 +25,7 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 
 from fa_agentes import (
     Persona,
@@ -72,14 +72,18 @@ def _registrar_falha(contexto: str, erro: BaseException, nivel: int = logging.ER
     )
 
 
-# Com LLM local cada chamada leva ~25 s; sem LLM (padrão) os agentes respondem em milissegundos.
-LLM_REAL = os.getenv("FA_LLM_PROVEDOR", "falso").lower() == "ollama"
-TEMPO_MAXIMO_AGENTES_SEGUNDOS = float(os.getenv("FA_AGENTES_TIMEOUT_S", "60" if LLM_REAL else "15"))
+# O Ollama ganha tempo para carregar o modelo e usa uma vaga por padrão.
+USA_OLLAMA = os.getenv("FA_LLM_PROVEDOR", "falso").lower() == "ollama"
+TEMPO_MAXIMO_AGENTES_SEGUNDOS = float(
+    os.getenv("FA_AGENTES_TIMEOUT_S", "60" if USA_OLLAMA else "15")
+)
 # Thread não se cancela: quem estoura o tempo continua rodando até o fim. A vaga do semáforo só é
 # devolvida quando o trabalho real termina (mesmo depois de a resposta já ter saído por timeout),
 # então nunca há mais de FA_AGENTES_CONCORRENCIA análises dos agentes rodando ao mesmo tempo. Quem
 # espera vaga gasta o próprio prazo na fila e, se ele acabar, recebe timeout sem abrir thread nova.
-_VAGAS_AGENTES = asyncio.Semaphore(int(os.getenv("FA_AGENTES_CONCORRENCIA", "2")))
+_VAGAS_AGENTES = asyncio.Semaphore(
+    int(os.getenv("FA_AGENTES_CONCORRENCIA", "1" if USA_OLLAMA else "2"))
+)
 
 
 def _devolver_vaga(vagas: asyncio.Semaphore, tarefa: "asyncio.Future[Any]") -> None:
@@ -271,10 +275,11 @@ class PedidoExtracao(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     pdf_base64: str = Field(min_length=1, max_length=TAMANHO_MAXIMO_BASE64)
+    _dados: bytes = PrivateAttr()
 
     @model_validator(mode="after")
     def _pdf_valido(self) -> "PedidoExtracao":
-        _validar_pdf_base64(self.pdf_base64)
+        self._dados = _validar_pdf_base64(self.pdf_base64)
         return self
 
 
@@ -686,12 +691,9 @@ def _resposta_da_fatura(
 
 @app.post("/extrair", response_model=RespostaExtracao)
 async def extrair(pedido: PedidoExtracao, response: Response) -> RespostaExtracao:
-    """Lê o PDF e devolve os campos para confirmação; não roda motor nem agentes.
-
-    O base64 já foi validado em ``PedidoExtracao``, então a decodificação aqui não falha.
-    """
+    """Lê o PDF e devolve os campos para confirmação; não roda motor nem agentes."""
     response.headers["Cache-Control"] = "no-store"
-    dados = base64.b64decode(pedido.pdf_base64, validate=True)
+    dados = pedido._dados
     try:
         fatura = await _com_vaga(
             lambda: asyncio.to_thread(_extrair_fatura, dados),
@@ -716,11 +718,12 @@ class PedidoFoto(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     imagem_base64: str = Field(min_length=1, max_length=TAMANHO_MAXIMO_FOTO_BASE64)
+    _dados: bytes = PrivateAttr()
 
     @model_validator(mode="after")
     def _base64_valido(self) -> "PedidoFoto":
         try:
-            base64.b64decode(self.imagem_base64, validate=True)
+            self._dados = base64.b64decode(self.imagem_base64, validate=True)
         except (binascii.Error, ValueError) as erro:
             raise ValueError("imagem_base64 não é base64 válido.") from erro
         return self
@@ -810,8 +813,7 @@ async def extrair_foto(pedido: PedidoFoto, response: Response) -> RespostaExtrac
     esgotado vira 504; em nenhum caso a resposta traz a imagem, o texto lido ou um traceback.
     """
     response.headers["Cache-Control"] = "no-store"
-    dados = base64.b64decode(pedido.imagem_base64, validate=True)
-    return await _ler_por_visao(dados)
+    return await _ler_por_visao(pedido._dados)
 
 
 def _fatura_hostil(fatura: Fatura) -> bool:

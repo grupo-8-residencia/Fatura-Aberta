@@ -169,6 +169,10 @@ processo da API escuta apenas no loopback do contêiner. O OCR extrai texto sem
 chamar serviços externos. A interface pede revisão dos campos lidos e permite
 preencher os que ficaram pendentes.
 
+A [interface em produção](https://fatura-aberta.onrender.com/) e a
+[verificação de prontidão](https://fatura-aberta.onrender.com/api/ready) usam
+o mesmo subdomínio do Render.
+
 No Render, crie um **Web Service** a partir do repositório público com runtime
 **Docker**, diretório raiz do repositório, caminho `infra/Dockerfile.render` e
 plano **Free**. Configure `/api/ready` como health check. Use o subdomínio HTTPS
@@ -189,7 +193,33 @@ com texto e conferência com dados sintéticos. Avalie a precisão da extração
 ambiente real conforme o [protocolo de acurácia](../avaliacao/acuracia-fotos.md)
 antes de declarar concluída a homologação com faturas reais.
 
-## Publicação externa (Render)
+### Geração de texto opcional
+
+Mantenha `FA_LLM_PROVEDOR=falso` ou deixe a variável ausente para usar as citações
+extraídas do corpus local. O motor de conferência, a leitura de fotos e os PDFs
+funcionam com este perfil. Ele é o padrão do serviço Render Free.
+
+Para acrescentar um resumo normativo em perguntas avulsas, configure
+`FA_LLM_PROVEDOR=openrouter` e `OPENROUTER_API_KEY` no ambiente privado da API.
+O cliente usa [`openrouter/free`](https://openrouter.ai/openrouter/free) e
+restringe [preço e coleta de dados](https://openrouter.ai/docs/guides/routing/provider-selection)
+na seleção do provedor. A busca usa o índice local. A consulta remota inclui um
+trecho público selecionado pela busca e instruções fixas. A pergunta, a data
+informada e os dados e arquivos da fatura ficam no fluxo local. Sem chave,
+modelo gratuito compatível, cota, disponibilidade ou aprovação do auditor,
+a resposta usa as citações extraídas do corpus. O cache guarda resumos do
+corpus em memória e há uma chamada remota por vez em cada processo.
+
+Para gerar texto no próprio computador, instale o
+[Qwen 2.5 de 1,5 bilhão de parâmetros](https://ollama.com/library/qwen2.5:1.5b)
+com `ollama pull qwen2.5:1.5b` e configure `FA_LLM_PROVEDOR=ollama` na API.
+No Compose, use `FA_LLM_URL=http://host.docker.internal:11434` quando o Ollama
+estiver no host. O perfil da API usa contexto de 4.096 tokens, limita a geração
+a 220 e pede ao [Ollama](https://docs.ollama.com/api/chat) que descarregue o
+modelo após 30 segundos ociosos. Use este perfil em um host com memória para o
+modelo. Os scripts de avaliação continuam com os respectivos modelos históricos.
+
+## Demonstração anterior no Render com dois serviços
 
 1. A partir da `dev` atual, crie um **Web Service Docker** para a API com
    `infra/Dockerfile.api` e contexto de build `.` (raiz do repositório).
@@ -214,16 +244,15 @@ antes de ativar a prontidão estrita.
 Configure segredos somente no painel do provedor, nunca em `NEXT_PUBLIC_*`
 nem no Git.
 
-**URLs públicas:** [interface](https://fatura-aberta-web-s6.onrender.com/) e
-[API](https://fatura-aberta-api-s6.onrender.com/saude). Os dois serviços estão
-no plano gratuito e podem hibernar após inatividade, atrasando a primeira
-requisição. Em 11/11/2026, os dois serviços passaram a usar a branch `dev`,
-com deploy manual do commit `f9e4135`; ambos ficaram com status **Live** no
-Render. O deploy automático permanece desligado.
+A [interface da demonstração](https://fatura-aberta-web-s6.onrender.com/) e a
+[API da demonstração](https://fatura-aberta-api-s6.onrender.com/saude) foram
+publicadas no plano gratuito. Em 11/11/2026, o deploy manual do commit `f9e4135`
+da branch `dev` deixou os dois serviços com status **Live**.
 
-### Rollback
+## Rollback no Render
 
 Se o deploy apresentar falhas, no painel do Render abra o serviço afetado,
 vá a **Deploys** e use **Rollback** em uma versão anterior aprovada. Confirme
-`/saude` e o fluxo sintético depois da reversão. O rollback pelo painel
-desativa o deploy automático; reative-o depois de corrigir o problema.
+`/api/ready` e o fluxo sintético depois da reversão no serviço único. O rollback
+pelo painel desativa o deploy automático. Reative-o se ele fazia parte do fluxo
+de publicação.
