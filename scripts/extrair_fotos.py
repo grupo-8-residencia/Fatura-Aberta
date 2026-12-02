@@ -24,6 +24,7 @@ Uso:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import statistics
 import sys
@@ -33,8 +34,8 @@ from pathlib import Path
 from typing import Any
 
 from fa_extracao import ErroExtracao, ExtratorDeFoto, extrair_candidata
-from fa_extracao.candidata import CAMPOS, CAMPOS_ITEM
-from fa_extracao.vlm import criar_extrator
+from fa_extracao.candidata import CAMPOS, CAMPOS_ITEM, CAMPOS_MEDIDOR
+from fa_extracao.vlm import ESQUEMA, PEDIDO, SISTEMA, criar_extrator
 
 EXTENSOES = {".jpg", ".jpeg", ".png", ".webp"}
 
@@ -84,7 +85,15 @@ def extrair_todas(
 
 def gabarito_modelo(ids: list[str]) -> dict[str, dict[str, Any]]:
     vazio_item = {campo: None for campo in CAMPOS_ITEM}
-    return {i: {**{campo: None for campo in CAMPOS}, "itens": [dict(vazio_item)]} for i in ids}
+    vazio_medidor = {campo: None for campo in CAMPOS_MEDIDOR}
+    return {
+        i: {
+            **{campo: None for campo in CAMPOS},
+            "itens": [dict(vazio_item)],
+            "medidores": [dict(vazio_medidor)],
+        }
+        for i in ids
+    }
 
 
 def _gravar(caminho: Path, dados: object) -> None:
@@ -123,6 +132,9 @@ def main(argv: list[str]) -> int:
         "data_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "modelo": extrator.modelo,
         "digest": digest,
+        "esquema_prompt_sha256": hashlib.sha256(
+            json.dumps((ESQUEMA, SISTEMA, PEDIDO), sort_keys=True).encode()
+        ).hexdigest(),
         **metadados,
     }
     _gravar(args.saida / "previsto.json", previsto)

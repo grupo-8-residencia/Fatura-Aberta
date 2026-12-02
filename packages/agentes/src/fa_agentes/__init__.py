@@ -1,6 +1,7 @@
 """Sistema multiagentes do Fatura Aberta (F5): Pesquisador, Analista, Auditor e Comunicador."""
 
 import asyncio
+import os
 from collections.abc import Sequence
 from functools import lru_cache
 
@@ -27,8 +28,10 @@ from fa_agentes.llm import (
     ClienteOllama,
     RespostaLLM,
     criar_cliente,
+    criar_cliente_servico,
     metadados_rodada,
 )
+from fa_agentes.openrouter import RedatorCorpusOpenRouter
 from fa_agentes.orquestrador import (
     Origem,
     Orquestrador,
@@ -40,7 +43,7 @@ from fa_agentes.orquestrador import (
 from fa_agentes.pesquisador import Evidencias, MotivoAbstencao, Pesquisador
 from fa_agentes.pipeline import responder_com_auditoria
 from fa_contratos import Achado, Fatura
-from fa_rag import IndiceHibrido
+from fa_rag import EmbedderHash, IndiceHibrido
 
 __version__ = "0.1.0"
 FRENTE = "F5"
@@ -48,12 +51,15 @@ FRENTE = "F5"
 
 @lru_cache(maxsize=1)
 def obter_orquestrador() -> Orquestrador:
-    """Orquestrador único do processo: índice do corpus e LLM escolhidos por ambiente.
+    """Inicializa o corpus e o perfil de geração uma vez por processo."""
+    if os.environ.get("FA_LLM_PROVEDOR", "falso").lower() == "openrouter":
+        # A recuperação fica local mesmo com configuração antiga de embeddings via Ollama.
+        indice = IndiceHibrido.do_corpus(embedder=EmbedderHash())
+        chave = os.environ.get("OPENROUTER_API_KEY", "").strip()
+        redator = RedatorCorpusOpenRouter(chave, indice.documentos) if chave else None
+        return Orquestrador(indice, ClienteFalso(registrar_chamadas=False), redator_publico=redator)
 
-    Sem ``FA_LLM_PROVEDOR`` o gerador é o cliente falso: o Analista não redige nada, o Auditor
-    barra e o fluxo entrega a resposta extrativa do Pesquisador (modo offline, sem LLM).
-    """
-    return Orquestrador(IndiceHibrido.do_corpus(), criar_cliente("gerador"))
+    return Orquestrador(IndiceHibrido.do_corpus(), criar_cliente_servico(os.environ))
 
 
 async def analisar_com_agentes(

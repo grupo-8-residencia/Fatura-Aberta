@@ -72,9 +72,21 @@ def test_previsto_alimenta_a_acuracia_por_campo(tmp_path: Path) -> None:
 def test_gabarito_modelo_tem_todos_os_campos_vazios() -> None:
     modelo = ef.gabarito_modelo(["foto-01"])
     assert modelo["foto-01"]["total"] is None
+    assert modelo["foto-01"]["base_icms"] is None
+    assert modelo["foto-01"]["valor_icms"] is None
     assert modelo["foto-01"]["itens"][0] == {
-        "descricao": None, "quantidade": None, "unidade": None, "tarifa": None, "valor": None
-    }  # fmt: skip
+        "descricao": None,
+        "quantidade": None,
+        "unidade": None,
+        "tarifa": None,
+        "tarifa_sem_tributos": None,
+        "valor": None,
+    }
+    assert modelo["foto-01"]["medidores"][0] == {
+        "leitura_anterior": None,
+        "leitura_atual": None,
+        "constante": None,
+    }
 
 
 def test_pii_em_campos_permitidos_nao_chega_a_previsto_nem_logs(

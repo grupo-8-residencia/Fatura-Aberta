@@ -31,18 +31,16 @@ class Layout:
     """Expressões que localizam cada campo do contrato `Fatura`. Nenhuma captura dado pessoal."""
 
     nome: str
-    distribuidora: re.Pattern[str]
     grupo: re.Pattern[str]
     medidor: re.Pattern[str]
     bandeira: re.Pattern[str]
     bandeira_item: re.Pattern[str]
-    aliquota_icms: re.Pattern[str]
+    icms: re.Pattern[str]
     total: re.Pattern[str]
 
 
 LAYOUT_NEOENERGIA_B1 = Layout(
     nome="neoenergia-b1",
-    distribuidora=re.compile(r"(?i)(NEOENERGIA\s+DISTRIBUI[ÇC][ÃA]O\s+BRAS[ÍI]LIA)"),
     grupo=re.compile(r"(?i)CLASSIFICA[ÇC][ÃA]O:\s*(B\d)\b"),
     # Grupos: leitura anterior, leitura atual, constante do medidor, consumo (kWh).
     medidor=re.compile(
@@ -52,7 +50,7 @@ LAYOUT_NEOENERGIA_B1 = Layout(
     bandeira=re.compile(r"(?i)bandeira\s+em\s+vigor\s+[ée]\s+a\s+(\w+)"),
     bandeira_item=re.compile(r"(?i)Acr[ée]s\.?\s*Band\.?\s*(\w+)"),
     # Linha da tabela de tributos: "ICMS  <base>  <alíquota %>  <valor>".
-    aliquota_icms=re.compile(rf"(?m)^[ \t]*ICMS[ \t]+{_NUM}[ \t]+(\d+,\d+)[ \t]+{_NUM}[ \t]*$"),
+    icms=re.compile(rf"(?m)^[ \t]*ICMS[ \t]+({_NUM})[ \t]+(\d+,\d+)[ \t]+({_NUM})[ \t]*$"),
     total=re.compile(rf"(?i)TOTAL\s+A\s+PAGAR\s*R?\$?\s*({_NUM})"),
 )
 

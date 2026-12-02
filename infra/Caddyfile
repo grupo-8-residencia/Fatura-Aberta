@@ -1,0 +1,29 @@
+{$FA_DOMINIO:localhost} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+	@revalidar path / /manifest.webmanifest /sw.js /pwa-build.js /offline.html /offline.css
+	header @revalidar >Cache-Control "no-cache, must-revalidate"
+	handle_path /api/* {
+		header >Cache-Control "no-store"
+		request_body {
+			max_size 14MiB
+		}
+		reverse_proxy fa-api-borda:8000 {
+			transport http {
+				response_header_timeout 350s
+			}
+		}
+	}
+	handle {
+		reverse_proxy web:3000
+	}
+	handle_errors {
+		header Cache-Control "no-store"
+		respond "{http.error.status_text}" {http.error.status_code}
+	}
+}

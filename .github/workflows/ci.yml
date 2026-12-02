@@ -163,16 +163,11 @@ jobs:
         if: matrix.check == 'security'
         working-directory: apps/web
         run: |
-          # Bloqueia em dependências de produção. Exceção documentada: o picomatch
-          # (GHSA-fc5q-39xc-vjpf, ReDoS) não tem versão corrigida (afeta <= 4.0.7, a última) e só
-          # chega pelo ferramental de lint (eslint-config-next, typescript-eslint). Reavaliar
-          # quando houver versão corrigida (issue #159).
           npm audit --omit=dev --audit-level=high
-          npm audit --audit-level=high || echo "::warning::npm audit (dev): picomatch sem correção no ferramental de lint (issue #159)"
+          npm audit --audit-level=high
           {
             echo "### Frontend (security) summary"
-            echo "- **npm audit (produção, \`--omit=dev --audit-level=high\`):** 0 vulnerabilidades"
-            echo "- **npm audit (ferramental de dev):** informativo; picomatch sem correção, exceção documentada"
+            echo "- **npm audit:** nenhum alerta alto ou crítico em produção e no ferramental"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Build de produção Next.js (standalone)
@@ -469,6 +464,42 @@ jobs:
         run: echo "Matriz Infra aprovada com sucesso."
 
   # ==================================================================
+  # PORTABILIDADE — testes sensíveis ao sistema operacional (#187)
+  # Linux já roda a suíte inteira no Backend; aqui só o que muda de um sistema para outro:
+  # sonda de processo da trava de rodada e codificação da saída da demonstração.
+  # Matriz de sistemas suportados: docs/operacao/sistemas-suportados.md
+  # ==================================================================
+  Portabilidade:
+    name: Portabilidade (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+
+      - name: Instala o workspace Python
+        run: uv sync --all-packages --locked
+
+      - name: Trava de rodada e saída da demonstração
+        shell: bash
+        run: |
+          # Duas chamadas: o -k da trava não pode filtrar os testes da demonstração.
+          uv run pytest -v tests/avaliacao/test_rodada_s3.py -k "trava or processo"
+          uv run pytest -v tests/scripts/test_demonstrar_multiagentes.py
+          {
+            echo "### Portabilidade (${{ matrix.os }})"
+            echo "- **Trava de rodada:** sonda de processo sem encerrar o processo vivo"
+            echo "- **Demonstração:** roda em console cp1252 sem PYTHONUTF8=1"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ==================================================================
   # ESTÁGIO 3 — MATRIX: RUNTIME & SMOKE (Containers, Segurança e E2E)
   # ==================================================================
   Runtime:
@@ -496,6 +527,14 @@ jobs:
           version: ${{ env.UV_VERSION }}
           enable-cache: true
 
+      - name: Configura Node para os testes no navegador
+        if: matrix.suite == 'pipeline-e2e'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
       - name: Smoke test e validação non-root do container API
         if: matrix.suite == 'api-container-smoke'
         run: |
@@ -514,6 +553,7 @@ jobs:
             docker logs fa-api-ci
             exit 1
           fi
+          curl -fsS http://127.0.0.1:8000/ready | jq -e '.capacidades.tarifas and .capacidades.corpus'
           docker exec fa-api-ci python -c "import fa_extracao"
           docker exec fa-api-ci test -f /app/dados/normas/corpus_b1.json
           docker exec fa-api-ci test -f /app/dados/tarifas/proveniencia.json
@@ -528,21 +568,49 @@ jobs:
           docker run -d --name fa-web-ci -p 127.0.0.1:3000:3000 fatura-aberta-web:ci
           trap 'docker rm -f fa-web-ci >/dev/null 2>&1 || true' EXIT
           docker exec fa-web-ci id | grep -q "uid=1001(nextjs)"
+          origem=http://127.0.0.1:3000
           for _ in $(seq 1 15); do
-            if curl -fsS http://127.0.0.1:3000/ | grep -q "Fatura Aberta"; then
-              echo "Container fatura-aberta-web:ci respondeu HTTP 200 com conteudo esperado."
-              exit 0
+            if curl -fsS "$origem/" -o /tmp/fa-web-home.html; then
+              break
             fi
             sleep 1
           done
-          docker logs fa-web-ci
-          exit 1
+          grep -q 'Fatura Aberta' /tmp/fa-web-home.html
+          curl -fsS "$origem/manifest.webmanifest" | jq -e '.display == "standalone" and any(.icons[]; .purpose == "maskable")'
+          curl -fsS "$origem/sw.js" | grep -q 'addEventListener'
+          curl -fsS "$origem/pwa-build.js" -o /dev/null
+          curl -fsS "$origem/offline.html" -o /dev/null
+          for recurso in / /manifest.webmanifest /sw.js /pwa-build.js /offline.html /offline.css; do
+            curl -fsS "$origem$recurso" -D /tmp/fa-cache-headers -o /dev/null
+            grep -qi '^cache-control: no-cache, must-revalidate' /tmp/fa-cache-headers
+          done
+          for recurso in icones/192.png icones/512.png; do
+            test "$(curl -fsS "$origem/$recurso" -o /dev/null -w '%{content_type}')" = image/png
+          done
 
       - name: Pipeline E2E (Extração PDF sintético -> Contrato Fatura -> API)
         if: matrix.suite == 'pipeline-e2e'
         run: |
           uv sync --all-packages --locked
           uv run pytest packages/extracao/tests/test_parser.py apps/api/tests/test_api.py tests/e2e/test_fluxo_minimo.py -v
+
+      - name: Sobe o pacote final com API na mesma origem
+        if: matrix.suite == 'pipeline-e2e'
+        run: docker compose -f infra/docker-compose.yml up -d --build --wait api web
+
+      - name: Playwright em Chromium e WebKit
+        if: matrix.suite == 'pipeline-e2e'
+        working-directory: apps/web
+        env:
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:3000
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium webkit
+          npm run test:e2e
+
+      - name: Encerra o ambiente E2E
+        if: always() && matrix.suite == 'pipeline-e2e'
+        run: docker compose -f infra/docker-compose.yml down
 
   # ==================================================================
   # GOVERNANÇA DE BRANCH E DE CONTRATOS (Requeridos pelos Rulesets)
@@ -698,6 +766,7 @@ jobs:
       - mlops-approved
       - infra-approved
       - Runtime
+      - Portabilidade
       - origem-main
     runs-on: ubuntu-latest
     steps:
@@ -719,6 +788,7 @@ jobs:
               "mlops-approved",
               "infra-approved",
               "Runtime",
+              "Portabilidade",
               "origem-main",
           ]
 

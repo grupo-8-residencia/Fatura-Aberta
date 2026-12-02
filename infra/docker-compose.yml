@@ -6,26 +6,91 @@ services:
       context: ..
       dockerfile: infra/Dockerfile.api
     ports:
-      # Só a própria máquina acessa a API; troque para "8000:8000" se precisar expor na rede.
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${FA_PORTA_API_LOCAL:-8000}:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     env_file:
       - path: ../.env
         required: false
+    environment:
+      FA_API_PORT: 8000
+      FA_VLM_URL: ${FA_VLM_URL:-http://host.docker.internal:11434}
+      FA_VLM_TIMEOUT_S: ${FA_VLM_TIMEOUT_S:-295}
+      FA_LLM_URL: ${FA_LLM_URL:-http://host.docker.internal:11434}
+      FA_LLM_TIMEOUT_S: ${FA_LLM_TIMEOUT_S:-55}
+      FA_RAG_OLLAMA_URL: ${FA_RAG_OLLAMA_URL:-http://host.docker.internal:11434}
+      FA_AMBIENTE: ${FA_AMBIENTE:-local}
+      FA_RATE_POR_MINUTO: ${FA_RATE_POR_MINUTO:-120}
+      FA_OCR_PDF: ${FA_OCR_PDF:-1}
+      FA_PRONTIDAO_EXIGE_VISAO: ${FA_PRONTIDAO_EXIGE_VISAO:-0}
+      FORWARDED_ALLOW_IPS: ${FA_IP_DA_BORDA_INTERNA:-172.29.18.6}
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/saude')"]
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/ready')"]
       interval: 15s
-      timeout: 3s
+      start_period: 15s
+      timeout: 5s
       retries: 3
+    init: true
+    mem_limit: ${FA_API_MEMORIA:-1g}
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    networks:
+      default:
+      borda-api:
+        aliases: [fa-api-borda]
   web:
     build:
       context: ../apps/web
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
+        FA_PROXY_API_URL: http://api:8000
+        NEXT_PUBLIC_API_URL: /api
     environment:
-      NEXT_PUBLIC_API_URL: http://127.0.0.1:8000
+      FA_URL_PUBLICA: ${FA_URL_PUBLICA:-}
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${FA_PORTA_WEB_LOCAL:-3000}:3000"
     depends_on:
       api:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/manifest.webmanifest').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      start_period: 10s
+      timeout: 5s
+      retries: 3
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+  borda:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    profiles: ["https"]
+    ports:
+      - "${FA_ENDERECO_HTTPS:-127.0.0.1}:${FA_PORTA_HTTP:-80}:80"
+      - "${FA_ENDERECO_HTTPS:-127.0.0.1}:${FA_PORTA_HTTPS:-443}:443"
+    environment:
+      FA_DOMINIO: ${FA_DOMINIO:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificados:/data
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      default:
+      borda-api:
+        ipv4_address: ${FA_IP_DA_BORDA_INTERNA:-172.29.18.6}
+  ollama:
+    image: ollama/ollama:0.32.5
+    profiles: ["visao"]
+    volumes:
+      - modelos:/root/.ollama
+    restart: unless-stopped
+volumes:
+  modelos:
+  certificados:
+networks:
+  borda-api:
+    internal: true
+    ipam:
+      config:
+        - subnet: ${FA_SUBREDE_BORDA:-172.29.18.0/24}

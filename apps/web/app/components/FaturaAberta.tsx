@@ -1,11 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { Faisca, type EstadoFaisca } from "./Faisca";
 import { Botao, SeloNivel } from "./ui";
+import Instalacao from "./Instalacao";
+import { baixarRelatorio, imprimirRelatorio, textoRelatorio } from "../lib/relatorio";
+import "./fluxo.css";
 import {
   analisarFatura,
+  ACEITAR_FOTO,
+  candidataParaDados,
+  DADOS_VAZIOS,
+  ITEM_VAZIO,
+  numeroParaApi,
   extrairFoto,
   extrairPdf,
   faturaParaDados,
@@ -24,7 +32,16 @@ import {
 
 type Tema = "light" | "dark";
 type Destino = "fatura" | "conferencia" | "historico" | "ajuda";
-type Filtro = "todos" | "confere" | "divergencia" | "sem_conclusao" | "A" | "B" | "C";
+type Filtro =
+  | "todos"
+  | "confere"
+  | "divergencia"
+  | "verificacao"
+  | "dados_insuficientes"
+  | "fora_do_escopo"
+  | "A"
+  | "B"
+  | "C";
 type Visao = "compacta" | "detalhada";
 type Estado = "editando" | "conferindo" | "pronto" | "erro";
 
@@ -47,10 +64,20 @@ function gravar(chave: string, valor: string): void {
   }
 }
 
-function temaInicial(): Tema {
+function temaDoNavegador(): Tema {
   const salvo = ler(CHAVE_TEMA);
   if (salvo === "light" || salvo === "dark") return salvo;
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function assinarPreferencias(aviso: () => void) {
+  const cor = window.matchMedia("(prefers-color-scheme: dark)");
+  cor.addEventListener("change", aviso);
+  window.addEventListener("storage", aviso);
+  return () => {
+    cor.removeEventListener("change", aviso);
+    window.removeEventListener("storage", aviso);
+  };
 }
 
 function assinarConexao(aviso: () => void) {
@@ -77,23 +104,32 @@ const DESTINOS: { id: Destino; rotulo: string }[] = [
   { id: "ajuda", rotulo: "Ajuda" },
 ];
 
-type CampoSimples = Exclude<keyof DadosConfirmados, "itens">;
+type CampoSimples = Exclude<keyof DadosConfirmados, "itens" | "medidores">;
+type MedidorDigitado = DadosConfirmados["medidores"][number];
+type EntradaArquivo = { arquivo: File; tipo: "pdf" | "foto" };
+type LeituraArquivo = {
+  estado: "ocioso" | "lendo" | "ok" | "erro";
+  mensagem: string;
+};
+const LEITURA_OCIOSA: LeituraArquivo = { estado: "ocioso", mensagem: "" };
 type CampoItem = Exclude<keyof ItemDigitado, "id">;
 type Erros = Record<string, string>;
 
 const ITENS_EXEMPLO: ItemDigitado[] = [
-  { id: 1, descricao: "Energia elétrica", quantidade: "262", tarifa: "0,78000", valor: "204,36" },
+  { ...ITEM_VAZIO, descricao: "Energia elétrica", quantidade: "262", unidade: "kWh", tarifa: "0,78000", valor: "204,36" },
   {
-    id: 2,
+    ...ITEM_VAZIO, id: 2, unidade: "kWh",
     descricao: "Adicional de bandeira amarela",
     quantidade: "262",
     tarifa: "0,01885",
     valor: "4,94",
   },
-  { id: 3, descricao: "Contribuição de iluminação pública", quantidade: "", tarifa: "", valor: "18,70" },
+  { ...ITEM_VAZIO, id: 3, descricao: "Contribuição de iluminação pública", valor: "18,70" },
 ];
 
 const DADOS_EXEMPLO: DadosConfirmados = {
+  ...DADOS_VAZIOS,
+  grupoTarifario: "B1",
   distribuidora: "Neoenergia Brasília",
   mesReferencia: "10/2026",
   leituraAnterior: "14.250",
@@ -112,22 +148,27 @@ const CAMPOS: Record<CampoSimples, { rotulo: string; ajuda: string; modo: "text"
       ajuda: "Confira o nome impresso no topo da fatura.",
       modo: "text",
     },
+    grupoTarifario: {
+      rotulo: "Grupo tarifário",
+      ajuda: "Informe o grupo impresso na fatura. Esta conferência atende ao grupo B1.",
+      modo: "text",
+    },
     mesReferencia: {
       rotulo: "Mês de referência",
       ajuda: "Use o formato MM/AAAA, como 10/2026.",
-      modo: "numeric",
+      modo: "text",
     },
     leituraAnterior: {
-      rotulo: "Leitura anterior",
-      ajuda: "Só números; o ponto de milhar é opcional.",
-      modo: "numeric",
+      rotulo: "Leitura anterior (opcional)",
+      ajuda: "Use vírgula em leituras com casas decimais.",
+      modo: "decimal",
     },
     leituraAtual: {
-      rotulo: "Leitura atual",
-      ajuda: "Só números; o ponto de milhar é opcional.",
-      modo: "numeric",
+      rotulo: "Leitura atual (opcional)",
+      ajuda: "Use vírgula em leituras com casas decimais.",
+      modo: "decimal",
     },
-    consumo: { rotulo: "Consumo (kWh)", ajuda: "O consumo total impresso na fatura.", modo: "numeric" },
+    consumo: { rotulo: "Consumo (kWh)", ajuda: "O consumo total impresso na fatura.", modo: "decimal" },
     bandeira: {
       rotulo: "Bandeira tarifária (opcional)",
       ajuda: "Como aparece na fatura, por exemplo Amarela. Deixe em branco se a fatura não informar.",
@@ -138,6 +179,8 @@ const CAMPOS: Record<CampoSimples, { rotulo: string; ajuda: string; modo: "text"
       ajuda: "Como impressa na fatura, por exemplo 12,00. Sem ela, a conferência de ICMS não roda.",
       modo: "decimal",
     },
+    baseIcms: { rotulo: "Base de cálculo do ICMS (opcional)", ajuda: "Informe a base em reais se ela estiver na fatura.", modo: "decimal" },
+    valorIcms: { rotulo: "Valor do ICMS (opcional)", ajuda: "Informe o valor em reais sem adicioná-lo novamente aos itens cobrados.", modo: "decimal" },
     total: {
       rotulo: "Total da fatura (R$)",
       ajuda: "Use vírgula para os centavos, como 228,00.",
@@ -147,39 +190,54 @@ const CAMPOS: Record<CampoSimples, { rotulo: string; ajuda: string; modo: "text"
 
 const CAMPOS_ITEM: Record<CampoItem, { rotulo: string; modo: "text" | "numeric" | "decimal" }> = {
   descricao: { rotulo: "Descrição", modo: "text" },
-  quantidade: { rotulo: "Quantidade (kWh, opcional)", modo: "decimal" },
-  tarifa: { rotulo: "Tarifa (R$, opcional)", modo: "decimal" },
+  quantidade: { rotulo: "Quantidade (opcional)", modo: "decimal" },
+  unidade: { rotulo: "Unidade (opcional)", modo: "text" },
+  tarifa: { rotulo: "Preço unitário com tributos (opcional)", modo: "decimal" },
+  tarifaSemTributos: { rotulo: "Tarifa sem tributos (opcional)", modo: "decimal" },
   valor: { rotulo: "Valor (R$)", modo: "decimal" },
 };
 
-const LEITURA = /^(?:\d+|\d{1,3}(?:\.\d{3})+)$/;
-const MOEDA = /^(?:\d+|\d{1,3}(?:\.\d{3})+),\d{2}$/;
-// Itens podem ser créditos (valor negativo, como "-1,00"); o total da fatura não.
-const MOEDA_ITEM = /^-?(?:\d+|\d{1,3}(?:\.\d{3})+),\d{2}$/;
-const DECIMAL = /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,6})?$/;
+const DECIMAL = /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d+)?$/;
+const MOEDA = /^-?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d+)?$/;
+const DISTRIBUIDORA = /^neoenergia(?:\s+distribuicao)?\s+(?:brasilia|df)(?:\s+s\.?\/?a\.?)?(?:\s*-?\s*df)?$/i;
 
-function validar(d: DadosConfirmados): Erros {
+export function validar(d: DadosConfirmados): Erros {
   const erros: Erros = {};
-  if (!d.distribuidora.trim()) erros.distribuidora = "Informe o nome da distribuidora.";
-  if (!/^(0[1-9]|1[0-2])\/\d{4}$/.test(d.mesReferencia))
-    erros.mesReferencia = "Informe o mês com números, como 10/2026.";
-  if (!LEITURA.test(d.leituraAnterior))
-    erros.leituraAnterior = "Informe a leitura anterior com números, como 14.250.";
-  if (!LEITURA.test(d.leituraAtual))
-    erros.leituraAtual = "Informe a leitura atual com números, como 14.512.";
-  if (!LEITURA.test(d.consumo)) erros.consumo = "Informe o consumo em números, como 262.";
-  if (d.aliquotaIcms.trim() && !DECIMAL.test(d.aliquotaIcms))
-    erros.aliquotaIcms = "Informe a alíquota com vírgula, como 12,00, ou deixe em branco.";
+  const distribuidora = d.distribuidora.trim().normalize("NFKD").replace(/\p{M}/gu, "");
+  if (!DISTRIBUIDORA.test(distribuidora))
+    erros.distribuidora = "Confira a distribuidora. A ferramenta atende à Neoenergia Brasília.";
+  if (d.grupoTarifario.trim().toUpperCase() !== "B1")
+    erros.grupoTarifario = "Confira a classificação na fatura. A ferramenta atende ao grupo B1.";
+  if (!/^(0[1-9]|1[0-2])\/\d{4}$/.test(d.mesReferencia) || d.mesReferencia.endsWith("/0000"))
+    erros.mesReferencia = "Informe o mês e o ano, como 10/2026.";
+  for (const nome of ["leituraAnterior", "leituraAtual"] as const) {
+    if (d[nome] && !DECIMAL.test(d[nome])) erros[nome] = "Use números e vírgula para os decimais.";
+  }
+  for (const nome of ["baseIcms", "valorIcms"] as const) {
+    if (d[nome] && !MOEDA.test(d[nome])) erros[nome] = "Use números e vírgula para os decimais.";
+  }
+  if (!DECIMAL.test(d.consumo)) erros.consumo = "Informe o consumo em kWh, como 262 ou 262,5.";
+  if (d.aliquotaIcms && (!DECIMAL.test(d.aliquotaIcms) || Number(numeroParaApi(d.aliquotaIcms)) > 100))
+    erros.aliquotaIcms = "Informe a alíquota entre 0% e 100% ou deixe em branco.";
   if (!MOEDA.test(d.total)) erros.total = "Informe o total, como 228,00.";
-  if (d.itens.length === 0) erros.itens = "Informe pelo menos um item cobrado.";
+  d.medidores.forEach((m, indice) => {
+    const campos = {
+      ...m,
+      ...(indice === 0 && { leituraAnterior: d.leituraAnterior, leituraAtual: d.leituraAtual }),
+    };
+    for (const campo of ["leituraAnterior", "leituraAtual", "constante"] as const) {
+      if (!DECIMAL.test(campos[campo]) || (campo === "constante" && !/[1-9]/.test(campos[campo])))
+        erros[`medidor-${indice}-${campo}`] = "Informe o número como está na fatura ou remova o medidor incompleto.";
+    }
+  });
   d.itens.forEach((item, i) => {
     const n = i + 1;
     if (!item.descricao.trim()) erros[`item-${item.id}-descricao`] = `Informe a descrição do item ${n}.`;
-    if (item.quantidade.trim() && !DECIMAL.test(item.quantidade))
-      erros[`item-${item.id}-quantidade`] = `Use só números na quantidade do item ${n}, como 262.`;
-    if (item.tarifa.trim() && !DECIMAL.test(item.tarifa))
-      erros[`item-${item.id}-tarifa`] = `Use vírgula na tarifa do item ${n}, como 0,78000.`;
-    if (!MOEDA_ITEM.test(item.valor)) erros[`item-${item.id}-valor`] = `Informe o valor do item ${n}, como 204,36.`;
+    for (const campo of ["quantidade", "tarifa", "tarifaSemTributos"] as const) {
+      if (item[campo] && !MOEDA.test(item[campo]))
+        erros[`item-${item.id}-${campo}`] = `Use números e vírgula para os decimais do item ${n}.`;
+    }
+    if (!MOEDA.test(item.valor)) erros[`item-${item.id}-valor`] = `Informe o valor do item ${n}, como 204,36.`;
   });
   return erros;
 }
@@ -229,16 +287,17 @@ function useFocoPreso(
       if (evento.key !== "Tab") return;
       const focaveis = Array.from(
         ref.current?.querySelectorAll<HTMLElement>(
-          'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+          'button:not([disabled]), a[href], input:not([disabled]), textarea:not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])',
         ) ?? [],
       );
       if (focaveis.length === 0) return;
       const primeiro = focaveis[0];
       const ultimo = focaveis[focaveis.length - 1];
-      if (evento.shiftKey && document.activeElement === primeiro) {
+      const foraDaJanela = !ref.current?.contains(document.activeElement);
+      if (evento.shiftKey && (foraDaJanela || document.activeElement === primeiro)) {
         evento.preventDefault();
         ultimo.focus();
-      } else if (!evento.shiftKey && document.activeElement === ultimo) {
+      } else if (!evento.shiftKey && (foraDaJanela || document.activeElement === ultimo)) {
         evento.preventDefault();
         primeiro.focus();
       }
@@ -343,7 +402,7 @@ function Onboarding({ aoConcluir }: { aoConcluir: () => void }) {
         <div className="onboarding-heading">
           <p className="section-kicker">Boas-vindas</p>
           <h1 id="onboarding-titulo">Entenda sua fatura</h1>
-          <p>Três passos simples. Nesta demonstração, use apenas dados fictícios.</p>
+          <p>Envie um arquivo ou digite os dados para conferir sua conta.</p>
         </div>
         <ol className="onboarding-steps">
           {passos.map((p, i) => (
@@ -410,17 +469,22 @@ function Guia() {
   );
 }
 
+/** Um desenho por resultado, para a categoria não depender só do texto nem da cor. */
+const MARCA_DO_RESULTADO: Record<Resultado, string> = {
+  Compatível: "m6.5 10 2.25 2.25 4.75-4.75", // ✓
+  "Divergência identificada": "M10 6.5v4M10 13.5v.25", // !
+  "Verificação necessária": "M8 8.2a2 2 0 1 1 2.6 1.9c-.4.15-.6.5-.6.9v.7M10 13.6v.2", // ?
+  "Dados insuficientes": "M6.5 10h.01M10 10h.01M13.5 10h.01", // …
+  "Fora do escopo": "m6 14 8-8", // ⊘
+  "Não foi possível concluir": "M6.5 10h7", // –
+  "Referência normativa": "M10 9v4.5M10 6.5v.25", // i
+};
+
 function IconeResultado({ resultado }: { resultado: Resultado }) {
   return (
     <svg aria-hidden="true" viewBox="0 0 20 20" fill="none">
       <circle cx="10" cy="10" r="7.5" stroke="currentColor" />
-      {resultado === "Compatível" ? (
-        <path d="m6.5 10 2.25 2.25 4.75-4.75" stroke="currentColor" />
-      ) : resultado === "Referência normativa" ? (
-        <path d="M10 9v4.5M10 6.5v.25" stroke="currentColor" />
-      ) : (
-        <path d="M10 6.5v4M10 13.5v.25" stroke="currentColor" />
-      )}
+      <path d={MARCA_DO_RESULTADO[resultado]} stroke="currentColor" />
     </svg>
   );
 }
@@ -448,13 +512,22 @@ function ListaFontes({ decisao }: { decisao: Decisao }) {
   );
 }
 
+/** Uma cor por categoria (cada uma com contraste AA nos dois temas). */
 function classeResultado(resultado: Resultado): string {
-  if (RESULTADOS_SEM_CONCLUSAO.includes(resultado)) {
-    return resultado === "Verificação necessária" ? "decision-result--norma" : "decision-result--inconclusive";
+  switch (resultado) {
+    case "Divergência identificada":
+      return "decision-result--divergence";
+    case "Verificação necessária":
+    case "Referência normativa":
+      return "decision-result--norma";
+    case "Dados insuficientes":
+    case "Não foi possível concluir":
+      return "decision-result--inconclusive";
+    case "Fora do escopo":
+      return "decision-result--fora-escopo";
+    default:
+      return "";
   }
-  if (resultado === "Divergência encontrada") return "decision-result--divergence";
-  if (resultado === "Referência normativa") return "decision-result--norma";
-  return "";
 }
 
 function RegistroDoAchado({ registro }: { registro: RegistroAuditavel }) {
@@ -502,7 +575,7 @@ function CartaoDecisao({
   aoRevisar: () => void;
 }) {
   const semConclusao = RESULTADOS_SEM_CONCLUSAO.includes(decisao.resultado);
-  const diverge = decisao.resultado === "Divergência encontrada";
+  const diverge = decisao.resultado === "Divergência identificada";
   return (
     <article className={`decision-card ${revisado ? "decision-card--reviewed" : ""}`}>
       <div className="decision-card-heading">
@@ -547,7 +620,10 @@ function CartaoDecisao({
       )}
       <div className="decision-actions">
         {(diverge || semConclusao) && (
-          <Botao variante="secondary" onClick={aoPedir}>
+          <Botao variante="secondary" onClick={(evento) => {
+            evento.currentTarget.focus({ preventScroll: true });
+            aoPedir();
+          }}>
             Pedir esclarecimento
           </Botao>
         )}
@@ -608,35 +684,65 @@ function FormularioConfirmacao({
   dados,
   online,
   conferindo,
+  consentimento,
+  aoConsentir,
+  exemplo,
+  aoCarregarExemplo,
+  aoLimpar,
   aoMudar,
   aoMudarItem,
   aoAdicionarItem,
   aoRemoverItem,
+  aoMudarMedidor,
+  aoAdicionarMedidor,
+  aoRemoverMedidor,
   aoConfirmar,
   pergunta,
   aoMudarPergunta,
-  aoEnviarPdf,
-  aoEnviarFoto,
-  envioPdf,
+  arquivo,
+  aoSelecionar,
+  aoEnviar,
+  aoCancelarEnvio,
+  leitura,
 }: {
   pergunta: string;
   aoMudarPergunta: (valor: string) => void;
-  aoEnviarPdf: (arquivo: File) => void;
-  aoEnviarFoto: (arquivo: File) => void;
-  envioPdf: { estado: "ocioso" | "lendo" | "ok" | "erro"; mensagem: string };
+  arquivo: EntradaArquivo | null;
+  aoSelecionar: (entrada: EntradaArquivo) => void;
+  aoEnviar: () => void;
+  aoCancelarEnvio: () => void;
+  leitura: LeituraArquivo;
   dados: DadosConfirmados;
   online: boolean;
   conferindo: boolean;
+  consentimento: boolean;
+  aoConsentir: (valor: boolean) => void;
+  exemplo: boolean;
+  aoCarregarExemplo: () => void;
+  aoLimpar: () => void;
   aoMudar: (campo: CampoSimples, valor: string) => void;
   aoMudarItem: (id: number, campo: CampoItem, valor: string) => void;
   aoAdicionarItem: () => void;
   aoRemoverItem: (id: number) => void;
+  aoMudarMedidor: (indice: number, campo: keyof MedidorDigitado, valor: string) => void;
+  aoAdicionarMedidor: () => void;
+  aoRemoverMedidor: (indice: number) => void;
   aoConfirmar: () => void;
 }) {
+  const [validarAgora, setValidarAgora] = useState(false);
   const erros = validar(dados);
-  const perguntaCurta = pergunta.trim().length > 0 && pergunta.trim().length < 3;
-  if (perguntaCurta) erros.pergunta = "Escreva a pergunta com pelo menos 3 caracteres.";
-  const valido = Object.keys(erros).length === 0;
+  const tamanhoPergunta = Array.from(pergunta.trim()).length;
+  if (tamanhoPergunta !== 0 && (tamanhoPergunta < 3 || tamanhoPergunta > 500))
+    erros.pergunta = "Escreva a pergunta com 3 a 500 caracteres ou deixe o campo em branco.";
+  const enviando = leitura.estado === "lendo";
+  const ocupado = enviando || conferindo;
+  const autorizado = consentimento || exemplo;
+  const errosVisiveis = validarAgora ? erros : {};
+  const seletores = [
+    { id: "pdf-fatura", rotulo: "Selecionar PDF da fatura", tipo: "pdf", formatos: "application/pdf,.pdf" },
+    { id: "foto-fatura", rotulo: "Escolher foto da galeria", tipo: "foto", formatos: ACEITAR_FOTO },
+    { id: "camera-fatura", rotulo: "Tirar foto da fatura", tipo: "foto", formatos: ACEITAR_FOTO, camera: true },
+  ] as const;
   const campo = (nome: CampoSimples) => (
     <Campo
       key={nome}
@@ -645,98 +751,160 @@ function FormularioConfirmacao({
       ajuda={CAMPOS[nome].ajuda}
       modo={CAMPOS[nome].modo}
       valor={dados[nome]}
-      erro={erros[nome]}
+      erro={errosVisiveis[nome]}
       aoMudar={(valor) => aoMudar(nome, valor)}
     />
   );
   return (
     <section className="content-card confirmation-card" aria-labelledby="confirmacao-titulo">
       <div className="confirmation-intro">
-        <span className="step-marker" aria-hidden="true">
-          1
-        </span>
         <div>
-          <p className="section-kicker">Antes da conferência</p>
           <h2 id="confirmacao-titulo">Confirme os dados da fatura</h2>
-          <p>Nenhuma conta é feita antes da confirmação. Os campos começam com um exemplo fictício, que você troca pelos seus dados.</p>
-          {dados === DADOS_EXEMPLO && (
-            <p className="field-hint" role="note">
-              <strong>Exemplo fictício.</strong> Substitua pelos dados da sua fatura, ou envie o PDF
-              ou a foto abaixo.
-            </p>
-          )}
+          <p>Envie um PDF ou uma foto para preencher os campos. Você também pode digitar os valores e conferir a fatura sem enviar o documento.</p>
           <p className="aviso-conformidade">{AVISO_GERAL}</p>
         </div>
       </div>
-      <div className="field pdf-upload">
-        <label htmlFor="pdf-fatura">Enviar o PDF da fatura (opcional)</label>
-        <input
-          id="pdf-fatura"
-          className="input"
-          type="file"
-          accept="application/pdf"
-          aria-describedby="pdf-fatura-ajuda"
-          disabled={envioPdf.estado === "lendo"}
-          onChange={(e) => {
-            const arquivo = e.target.files?.[0];
-            if (arquivo) aoEnviarPdf(arquivo);
-            e.target.value = "";
-          }}
-        />
-        <span className="field-hint" id="pdf-fatura-ajuda">
-          Só PDF digital (com texto selecionável), até 5 MB e 5 páginas. Os campos lidos aparecem
-          abaixo para você conferir e corrigir; nada é analisado antes da sua confirmação.
-        </span>
-        {envioPdf.mensagem && (
+
+      <section className="fluxo-arquivos" aria-labelledby="envio-titulo">
+        <h3 id="envio-titulo">Enviar um arquivo</h3>
+        <p id="aviso-tratamento">
+          A equipe acadêmica do Fatura Aberta (UnB/FGA) usa a API do projeto para extrair os
+          valores e conferir a conta. A foto ou página digitalizada é processada pelo leitor de
+          imagens do serviço. O documento original é processado durante a solicitação e o app
+          mantém os dados da conferência na sessão até você limpar ou fechar.
+          Para dúvidas e pedidos de privacidade, escreva para{" "}
+          <a href="mailto:faturaaberta@gmail.com">faturaaberta@gmail.com</a>.
+        </p>
+        <label className="fluxo-consentimento">
+          <input
+            type="checkbox"
+            checked={consentimento}
+            aria-describedby="aviso-tratamento"
+            onChange={(e) => aoConsentir(e.target.checked)}
+          />
+          Concordo com o processamento dos dados para conferir esta fatura
+        </label>
+        <p id="envio-formatos" className="field-hint">
+          PDF de até 5 MB e 5 páginas ou imagem JPG, PNG ou WEBP de até 10 MB.
+          A leitura de páginas digitalizadas depende do leitor de imagens.
+          Fotos HEIC são convertidas para JPG quando o navegador consegue abri-las.
+        </p>
+        {seletores.map((seletor) => (
+          <div className="field" key={seletor.id}>
+            <label htmlFor={seletor.id}>{seletor.rotulo}</label>
+            <input
+              id={seletor.id}
+              className="input"
+              type="file"
+              accept={seletor.formatos}
+              capture={"camera" in seletor ? "environment" : undefined}
+              aria-describedby="envio-formatos"
+              disabled={ocupado}
+              onChange={(e) => {
+                const selecionado = e.target.files?.[0];
+                if (selecionado) {
+                  setValidarAgora(false);
+                  aoSelecionar({ arquivo: selecionado, tipo: seletor.tipo });
+                }
+                e.target.value = "";
+              }}
+            />
+          </div>
+        ))}
+        {(arquivo || enviando) && (
+          <div className="fluxo-acoes">
+            {arquivo && <strong>{arquivo.arquivo.name}</strong>}
+            <Botao disabled={!consentimento || !online || ocupado || !arquivo} onClick={aoEnviar}>
+              Enviar arquivo para leitura
+            </Botao>
+            <Botao variante="secondary" onClick={aoCancelarEnvio}>
+              {enviando ? "Cancelar leitura" : "Remover arquivo selecionado"}
+            </Botao>
+          </div>
+        )}
+        {leitura.mensagem && (
           <p
-            className={envioPdf.estado === "erro" ? "field-error" : "field-hint"}
-            role={envioPdf.estado === "erro" ? "alert" : "status"}
+            className={leitura.estado === "erro" ? "field-error" : "field-hint"}
+            role={leitura.estado === "erro" ? "alert" : "status"}
           >
-            {envioPdf.mensagem}
+            {leitura.mensagem}
           </p>
         )}
+      </section>
+
+      <div className="fluxo-acoes">
+        <Botao variante="secondary" disabled={ocupado} onClick={() => {
+          setValidarAgora(false);
+          aoCarregarExemplo();
+        }}>
+          Usar exemplo fictício
+        </Botao>
+        <Botao variante="secondary" onClick={(evento) => {
+          evento.currentTarget.focus({ preventScroll: true });
+          aoLimpar();
+        }}>
+          Limpar dados
+        </Botao>
+        {exemplo && <p className="field-hint" role="status">Exemplo fictício preenchido.</p>}
       </div>
-      <div className="field pdf-upload">
-        <label htmlFor="foto-fatura">Enviar uma foto da fatura (opcional)</label>
-        <input
-          id="foto-fatura"
-          className="input"
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          capture="environment"
-          aria-describedby="foto-fatura-ajuda"
-          disabled={envioPdf.estado === "lendo"}
-          onChange={(e) => {
-            const arquivo = e.target.files?.[0];
-            if (arquivo) aoEnviarFoto(arquivo);
-            e.target.value = "";
-          }}
-        />
-        <span className="field-hint" id="foto-fatura-ajuda">
-          JPG, PNG ou WEBP, até 10 MB, com a fatura inteira e legível. A leitura acontece no
-          modelo de visão local da API; os campos aparecem abaixo para você conferir. Fotos HEIC
-          do iPhone não são aceitas.
-        </span>
-      </div>
+
       <form
         className="confirmation-form"
         noValidate
+        aria-busy={ocupado}
+        inert={enviando}
         onSubmit={(evento) => {
           evento.preventDefault();
-          if (valido && online && !conferindo) aoConfirmar();
+          if (!online || ocupado || !autorizado) return;
+          const primeiro = Object.keys(erros)[0];
+          if (primeiro) {
+            setValidarAgora(true);
+            window.requestAnimationFrame(() => document.getElementById(primeiro)?.focus());
+            return;
+          }
+          aoConfirmar();
         }}
       >
         {(
           [
             "distribuidora",
+            "grupoTarifario",
             "mesReferencia",
             "leituraAnterior",
             "leituraAtual",
             "consumo",
             "bandeira",
             "aliquotaIcms",
+            "baseIcms",
+            "valorIcms",
           ] as const
         ).map(campo)}
+
+        <fieldset className="fluxo-medidores">
+          <legend>Medidores e constantes</legend>
+          <p className="field-hint">Adicione os medidores se a fatura trouxer mais de um ou indicar uma constante de medição. Sem dados suficientes, o consumo pode ficar sem conclusão.</p>
+          {dados.medidores.map((medidor, indice) => (
+            <div key={indice}>
+              <strong>Medidor {indice + 1}</strong>
+              {(indice === 0 ? ["constante"] as const : ["leituraAnterior", "leituraAtual", "constante"] as const)
+                .map((nome) => {
+                  const id = `medidor-${indice}-${nome}`;
+                  const rotulo = nome === "constante" ? "Constante de medição" : CAMPOS[nome].rotulo.replace(" (opcional)", "");
+                  return (
+                    <Campo key={id} id={id} rotulo={rotulo} modo="decimal"
+                      valor={medidor[nome]} erro={errosVisiveis[id]} aoMudar={(valor) => aoMudarMedidor(indice, nome, valor)}
+                    />
+                  );
+                })}
+              <div className="fluxo-acoes">
+                <Botao variante="secondary" onClick={() => aoRemoverMedidor(indice)}>Remover medidor {indice + 1}</Botao>
+              </div>
+            </div>
+          ))}
+          <div className="fluxo-acoes">
+            <Botao variante="secondary" onClick={aoAdicionarMedidor}>Adicionar medidor</Botao>
+          </div>
+        </fieldset>
 
         <fieldset className="items-fieldset">
           <legend>Itens cobrados</legend>
@@ -751,7 +919,6 @@ function FormularioConfirmacao({
                 <Botao
                   variante="secondary"
                   onClick={() => aoRemoverItem(item.id)}
-                  disabled={dados.itens.length === 1}
                   aria-label={`Remover o item ${i + 1}${item.descricao ? `, ${item.descricao}` : ""}`}
                 >
                   Remover
@@ -765,14 +932,13 @@ function FormularioConfirmacao({
                     rotulo={CAMPOS_ITEM[nome].rotulo}
                     modo={CAMPOS_ITEM[nome].modo}
                     valor={item[nome]}
-                    erro={erros[`item-${item.id}-${nome}`]}
+                    erro={errosVisiveis[`item-${item.id}-${nome}`]}
                     aoMudar={(valor) => aoMudarItem(item.id, nome, valor)}
                   />
                 ))}
               </div>
             </div>
           ))}
-          {erros.itens && <p className="field-error">{erros.itens}</p>}
           <div className="items-footer">
             <Botao variante="secondary" onClick={aoAdicionarItem}>
               Adicionar item
@@ -791,24 +957,26 @@ function FormularioConfirmacao({
           ajuda="Ex.: O consumo informado confere com as leituras do medidor?"
           modo="text"
           valor={pergunta}
-          erro={erros.pergunta}
+          erro={errosVisiveis.pergunta}
           aoMudar={aoMudarPergunta}
         />
 
         <p className="privacy-note">
           <span aria-hidden="true">i</span>
-          Nome, endereço, CPF e número da instalação não são pedidos nem guardados.
+          Digite somente informações de cobrança. Evite incluir nome, CPF, endereço ou número da instalação em campos livres.
         </p>
         <div className="confirmation-actions">
-          <Botao type="submit" disabled={!valido || !online || conferindo}>
+          <Botao type="submit" disabled={!autorizado || !online || ocupado}>
             {conferindo ? "Conferindo os dados…" : "Confirmar e conferir"}
           </Botao>
           <p aria-live="polite">
             {!online
-              ? "Sem conexão: a conferência precisa da internet."
-              : valido
-                ? "Campos prontos para a conferência."
-                : "Revise os campos indicados antes de continuar."}
+              ? "A conferência volta a funcionar quando houver conexão."
+              : !autorizado
+                ? "Leia o aviso de privacidade e confirme o processamento para enviar seus dados."
+                : validarAgora && Object.keys(erros).length > 0
+                  ? "Revise os campos indicados antes de continuar."
+                  : ""}
           </p>
         </div>
       </form>
@@ -827,74 +995,6 @@ function IconeDestino({ destino }: { destino: Destino }) {
     <svg className="navigation-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none">
       <path d={caminhos[destino]} stroke="currentColor" />
     </svg>
-  );
-}
-
-type EventoInstalacao = Event & {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-};
-
-const CHAVE_INSTALACAO = "fatura-aberta-instalacao-dispensada";
-
-function CartaoInstalacao() {
-  const [evento, setEvento] = useState<EventoInstalacao | null>(null);
-  const [dispensado, setDispensado] = useState(() => ler(CHAVE_INSTALACAO) === "1");
-  const [retorno, setRetorno] = useState("");
-
-  useEffect(() => {
-    const guardar = (e: Event) => {
-      e.preventDefault();
-      setEvento(e as EventoInstalacao);
-    };
-    const instalado = () => {
-      setEvento(null);
-      setRetorno("Aplicativo instalado neste aparelho.");
-    };
-    window.addEventListener("beforeinstallprompt", guardar);
-    window.addEventListener("appinstalled", instalado);
-    return () => {
-      window.removeEventListener("beforeinstallprompt", guardar);
-      window.removeEventListener("appinstalled", instalado);
-    };
-  }, []);
-
-  // Só aparece quando o navegador oferece a instalação e a pessoa não dispensou.
-  if (dispensado || (!evento && !retorno)) return null;
-
-  return (
-    <section className="pwa-card" aria-labelledby="instalar-titulo">
-      <h2 id="instalar-titulo">Instalar aplicativo (PWA)</h2>
-      <p>Use o Fatura Aberta como aplicativo neste aparelho.</p>
-      {evento && (
-        <div className="pwa-actions">
-          <Botao
-            onClick={() => {
-              void evento.prompt().then(() =>
-                evento.userChoice.then(({ outcome }) => {
-                  setRetorno(outcome === "accepted" ? "Instalação iniciada." : "Instalação adiada.");
-                  setEvento(null);
-                }),
-              );
-            }}
-          >
-            Instalar
-          </Botao>
-          <Botao
-            variante="secondary"
-            onClick={() => {
-              gravar(CHAVE_INSTALACAO, "1");
-              setDispensado(true);
-            }}
-          >
-            Agora não
-          </Botao>
-        </div>
-      )}
-      <p className="pwa-feedback" role="status">
-        {retorno}
-      </p>
-    </section>
   );
 }
 
@@ -933,7 +1033,9 @@ const FILTROS: { id: Filtro; rotulo: string }[] = [
   { id: "todos", rotulo: "Todos" },
   { id: "confere", rotulo: "Compatível" },
   { id: "divergencia", rotulo: "Divergência" },
-  { id: "sem_conclusao", rotulo: "Sem conclusão" },
+  { id: "verificacao", rotulo: "Verificação necessária" },
+  { id: "dados_insuficientes", rotulo: "Dados insuficientes" },
+  { id: "fora_do_escopo", rotulo: "Fora do escopo" },
   { id: "A", rotulo: "Nível A" },
   { id: "B", rotulo: "Nível B" },
   { id: "C", rotulo: "Nível C" },
@@ -942,8 +1044,12 @@ const FILTROS: { id: Filtro; rotulo: string }[] = [
 function passaFiltro(d: Decisao, filtro: Filtro): boolean {
   if (filtro === "todos") return true;
   if (filtro === "confere") return d.resultado === "Compatível";
-  if (filtro === "divergencia") return d.resultado === "Divergência encontrada";
-  if (filtro === "sem_conclusao") return RESULTADOS_SEM_CONCLUSAO.includes(d.resultado);
+  if (filtro === "divergencia") return d.resultado === "Divergência identificada";
+  if (filtro === "verificacao") return d.resultado === "Verificação necessária";
+  // Achado antigo, sem categoria, que se absteve: entra em "Dados insuficientes".
+  if (filtro === "dados_insuficientes")
+    return d.resultado === "Dados insuficientes" || d.resultado === "Não foi possível concluir";
+  if (filtro === "fora_do_escopo") return d.resultado === "Fora do escopo";
   return d.nivel === filtro || d.explicacoes.some((e) => e.nivel === filtro);
 }
 
@@ -955,30 +1061,55 @@ function textoBusca(d: Decisao): string {
 }
 
 function pedeAtencao(d: Decisao): boolean {
-  return d.resultado === "Divergência encontrada" || d.resultado === "Não foi possível concluir";
+  return d.resultado === "Divergência identificada" || RESULTADOS_SEM_CONCLUSAO.includes(d.resultado);
+}
+
+const ROTULO_CAMPO_LIDO: Readonly<Record<string, string>> = {
+  distribuidora: "distribuidora",
+  grupo_tarifario: "grupo tarifário",
+  mes_referencia: "mês de referência",
+  consumo_kwh: "consumo",
+  total: "total da fatura",
+};
+
+function mensagemFalha(erro: unknown, alternativa: string): string {
+  if (erro instanceof DOMException && erro.name === "TimeoutError") {
+    return "O serviço demorou para responder. Tente novamente em instantes.";
+  }
+  return erro instanceof Error && !(erro instanceof TypeError || erro instanceof SyntaxError)
+    ? erro.message
+    : alternativa;
 }
 
 export default function FaturaAberta() {
-  const [tema, setTema] = useState<Tema>(temaInicial);
+  const temaPadrao = useSyncExternalStore(assinarPreferencias, temaDoNavegador, () => "light" as Tema);
+  const onboardingPendente = useSyncExternalStore(
+    assinarPreferencias,
+    () => ler(CHAVE_ONBOARDING) !== "1",
+    () => false,
+  );
+  const [temaEscolhido, setTema] = useState<Tema | null>(null);
+  const tema = temaEscolhido ?? temaPadrao;
   const [destino, setDestino] = useState<Destino>("fatura");
   const online = useOnline();
-  const [mostrarOnboarding, setMostrarOnboarding] = useState(() => ler(CHAVE_ONBOARDING) !== "1");
-  const [dados, setDados] = useState<DadosConfirmados>(DADOS_EXEMPLO);
+  const [onboardingConcluido, setOnboardingConcluido] = useState(false);
+  const [dados, setDados] = useState<DadosConfirmados>(DADOS_VAZIOS);
+  const [exemplo, setExemplo] = useState(false);
+  const [consentimento, setConsentimento] = useState(false);
+  const [arquivo, setArquivo] = useState<EntradaArquivo | null>(null);
+  const [leitura, setLeitura] = useState<LeituraArquivo>(LEITURA_OCIOSA);
   const [estado, setEstado] = useState<Estado>("editando");
+  const [erroConferencia, setErroConferencia] = useState("");
   const [decisoes, setDecisoes] = useState<Decisao[]>([]);
-  // Dados que geraram os cartões: o resumo e o pedido de esclarecimento usam esta cópia.
-  const [conferidos, setConferidos] = useState<DadosConfirmados>(DADOS_EXEMPLO);
-  // Sobe a cada edição e a cada nova conferência: uma resposta que chega depois de uma edição
-  // pertence a dados antigos e é descartada.
-  const versaoRef = useRef(0);
+  const [conferidos, setConferidos] = useState<DadosConfirmados>(DADOS_VAZIOS);
+  const extracaoRef = useRef<AbortController | null>(null);
+  const analiseRef = useRef<AbortController | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [pergunta, setPergunta] = useState("");
+  const [perguntaConferida, setPerguntaConferida] = useState("");
+  const [perguntando, setPerguntando] = useState(false);
   const [respostaPergunta, setRespostaPergunta] = useState<RespostaPergunta | null>(null);
   const [erroPergunta, setErroPergunta] = useState<string | null>(null);
-  const [envioPdf, setEnvioPdf] = useState<{
-    estado: "ocioso" | "lendo" | "ok" | "erro";
-    mensagem: string;
-  }>({ estado: "ocioso", mensagem: "" });
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [visao, setVisao] = useState<Visao>("detalhada");
@@ -988,19 +1119,23 @@ export default function FaturaAberta() {
   const [pedido, setPedido] = useState<Decisao | null>(null);
   const [copiado, setCopiado] = useState("");
   const [minuta, setMinuta] = useState("");
+  const [retornoCompartilhamento, setRetornoCompartilhamento] = useState("");
   const [modalLimpar, setModalLimpar] = useState(false);
-  const buscaRef = useRef<HTMLInputElement>(null);
   const tituloConferenciaRef = useRef<HTMLHeadingElement>(null);
 
   const fecharGuia = useCallback(() => setGuiaAberto(false), []);
-  const fecharPedido = useCallback(() => setPedido(null), []);
+  const fecharPedido = useCallback(() => {
+    setPedido(null);
+    setMinuta("");
+    setCopiado("");
+  }, []);
   const fecharModal = useCallback(() => setModalLimpar(false), []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = tema;
     document.documentElement.style.colorScheme = tema;
-    gravar(CHAVE_TEMA, tema);
-  }, [tema]);
+    if (temaEscolhido) gravar(CHAVE_TEMA, temaEscolhido);
+  }, [tema, temaEscolhido]);
 
   useEffect(() => {
     if (!toast) return;
@@ -1008,130 +1143,226 @@ export default function FaturaAberta() {
     return () => window.clearTimeout(id);
   }, [toast]);
 
-  useEffect(() => {
-    const atalho = (evento: KeyboardEvent) => {
-      const alvo = evento.target as HTMLElement;
-      const digitando = ["INPUT", "TEXTAREA", "SELECT"].includes(alvo.tagName);
-      if (evento.key === "/" && !digitando && destino === "conferencia" && buscaRef.current) {
-        evento.preventDefault();
-        buscaRef.current.focus();
+  useEffect(() => () => {
+    extracaoRef.current?.abort();
+    analiseRef.current?.abort();
+  }, []);
+
+  async function consultarPergunta(enviados: DadosConfirmados, texto: string, controle: AbortController) {
+    setPerguntando(true);
+    setErroPergunta(null);
+    try {
+      const resposta = await perguntar(enviados, texto, controle.signal);
+      if (!controle.signal.aborted) setRespostaPergunta(resposta);
+    } catch (erro) {
+      if (!controle.signal.aborted) {
+        setErroPergunta(mensagemFalha(erro, "Não consegui responder agora. Você pode tentar novamente."));
       }
-    };
-    window.addEventListener("keydown", atalho);
-    return () => window.removeEventListener("keydown", atalho);
-  }, [destino]);
+    } finally {
+      if (!controle.signal.aborted) setPerguntando(false);
+    }
+  }
 
   async function conferir() {
-    const versao = ++versaoRef.current;
+    if ((!consentimento && !exemplo) || !online || extracaoRef.current) return;
+    analiseRef.current?.abort();
+    const controle = new AbortController();
+    analiseRef.current = controle;
     const enviados = dados;
+    const texto = pergunta.trim();
     setEstado("conferindo");
+    setDestino("conferencia");
     setAviso(null);
+    setErroConferencia("");
+    setRetornoCompartilhamento("");
+    setPerguntando(false);
+    setRespostaPergunta(null);
+    setErroPergunta(null);
+    setPerguntaConferida("");
+    window.requestAnimationFrame(() => tituloConferenciaRef.current?.focus());
+
     try {
-      const resposta = await analisarFatura(enviados);
-      if (versao !== versaoRef.current) return;
+      const resposta = await analisarFatura(enviados, controle.signal);
+      if (controle.signal.aborted) return;
       setDecisoes(montarDecisoes(resposta.achados));
       setConferidos(enviados);
       setAviso(resposta.aviso ?? null);
-      setRespostaPergunta(null);
-      setErroPergunta(null);
-      if (pergunta.trim().length >= 3) {
-        try {
-          const r = await perguntar(enviados, pergunta);
-          if (versao === versaoRef.current) setRespostaPergunta(r);
-        } catch {
-          if (versao === versaoRef.current)
-            setErroPergunta("Não consegui responder à pergunta agora. Os cartões abaixo continuam válidos.");
-        }
-      }
       setRevisados([]);
+      setPerguntaConferida(texto);
       setEstado("pronto");
-    } catch {
-      if (versao !== versaoRef.current) return;
-      setEstado("erro");
+      if (texto) await consultarPergunta(enviados, texto, controle);
+    } catch (erro) {
+      if (!controle.signal.aborted) {
+        setErroConferencia(mensagemFalha(erro, "Não foi possível enviar os dados. Verifique a conexão e tente novamente."));
+        setEstado("erro");
+      }
+    } finally {
+      if (analiseRef.current === controle) analiseRef.current = null;
     }
-    setDestino("conferencia");
-    // Leva o foco ao título da conferência, para o leitor de tela anunciar o resultado.
-    window.requestAnimationFrame(() => tituloConferenciaRef.current?.focus());
+  }
+
+  async function tentarPerguntaNovamente() {
+    if (!online || analiseRef.current || !perguntaConferida) return;
+    const controle = new AbortController();
+    analiseRef.current = controle;
+    try {
+      await consultarPergunta(conferidos, perguntaConferida, controle);
+    } finally {
+      if (analiseRef.current === controle) analiseRef.current = null;
+    }
   }
 
   function concluirOnboarding() {
     gravar(CHAVE_ONBOARDING, "1");
-    setMostrarOnboarding(false);
+    setOnboardingConcluido(true);
     window.requestAnimationFrame(() => document.getElementById("conteudo")?.focus());
   }
 
-  async function enviarPdf(arquivo: File) {
-    setEnvioPdf({ estado: "lendo", mensagem: "Lendo o PDF…" });
+  function cancelarEnvio() {
+    extracaoRef.current?.abort();
+    extracaoRef.current = null;
+    setArquivo(null);
+    setLeitura(LEITURA_OCIOSA);
+  }
+
+  async function enviarArquivo() {
+    if (!arquivo || !consentimento || !online || extracaoRef.current || estado === "conferindo") return;
+    const controle = new AbortController();
+    extracaoRef.current = controle;
+    setLeitura({ estado: "lendo", mensagem: arquivo.tipo === "pdf" ? "Lendo o PDF…" : "Preparando a imagem…" });
     try {
-      const r = await extrairPdf(arquivo);
-      if (r.fatura) {
-        alterarDados(() => faturaParaDados(r.fatura!));
-        setEnvioPdf({
-          estado: "ok",
-          mensagem: "Campos lidos do PDF. Confira e corrija o que for preciso antes de confirmar.",
-        });
+      let resposta;
+      if (arquivo.tipo === "pdf") {
+        resposta = await extrairPdf(arquivo.arquivo, controle.signal);
       } else {
-        setEnvioPdf({ estado: "erro", mensagem: r.erro ?? "Não foi possível ler o PDF." });
+        const { prepararFoto } = await import("../lib/foto");
+        if (controle.signal.aborted) return;
+        const foto = await prepararFoto(arquivo.arquivo);
+        if (controle.signal.aborted) return;
+        setLeitura({ estado: "lendo", mensagem: "Lendo a foto. Isso pode levar alguns minutos." });
+        resposta = await extrairFoto(foto, controle.signal);
       }
-    } catch {
-      setEnvioPdf({ estado: "erro", mensagem: "Não consegui falar com a API para ler o PDF. Tente de novo." });
+      if (controle.signal.aborted) return;
+      const lidos = resposta.fatura ? faturaParaDados(resposta.fatura)
+        : resposta.candidata ? candidataParaDados(resposta.candidata) : null;
+      if (lidos) {
+        alterarDados(() => lidos);
+        setArquivo(null);
+        const pendentes = (resposta.pendentes ?? []).map((campo) => ROTULO_CAMPO_LIDO[campo]).filter(Boolean);
+        const mensagemCompleta = arquivo.tipo === "pdf"
+          ? "Campos lidos do PDF. Confira os dados antes de continuar."
+          : "Campos lidos da foto. Confira quantidades, tarifas e os demais valores antes de continuar.";
+        const mensagemParcial = pendentes.length
+          ? `Leitura parcial. Revise os valores encontrados e complete ${new Intl.ListFormat("pt-BR").format(pendentes)}.`
+          : "Leitura parcial. Revise os valores encontrados e complete os campos faltantes.";
+        setLeitura({ estado: "ok", mensagem: resposta.fatura ? mensagemCompleta : mensagemParcial });
+      } else {
+        setLeitura({ estado: "erro", mensagem: resposta.erro ?? "A leitura ficou incompleta. Tente outro arquivo ou digite os dados." });
+      }
+    } catch (erro) {
+      if (!controle.signal.aborted) {
+        setLeitura({ estado: "erro", mensagem: mensagemFalha(erro, "Não consegui falar com o leitor. Confira a conexão e tente novamente.") });
+      }
+    } finally {
+      if (extracaoRef.current === controle) extracaoRef.current = null;
     }
   }
 
-  async function enviarFoto(arquivo: File) {
-    setEnvioPdf({ estado: "lendo", mensagem: "Lendo a foto…" });
-    try {
-      const r = await extrairFoto(arquivo);
-      if (r.fatura) {
-        alterarDados(() => faturaParaDados(r.fatura!));
-        setEnvioPdf({
-          estado: "ok",
-          mensagem:
-            "Campos lidos da foto. Confira cada item com atenção: quantidade e tarifa são o que o leitor mais erra, e um valor errado aqui vira divergência na conferência. Corrija o que for preciso antes de confirmar.",
-        });
-      } else {
-        setEnvioPdf({ estado: "erro", mensagem: r.erro ?? "Não foi possível ler a foto." });
-      }
-    } catch {
-      setEnvioPdf({ estado: "erro", mensagem: "Não consegui falar com a API para ler a foto. Tente de novo." });
-    }
+  function invalidarConferencia() {
+    analiseRef.current?.abort();
+    analiseRef.current = null;
+    setConferidos(DADOS_VAZIOS);
+    setDecisoes([]);
+    setAviso(null);
+    setPerguntaConferida("");
+    setRespostaPergunta(null);
+    setErroPergunta(null);
+    setErroConferencia("");
+    setRetornoCompartilhamento("");
+    setPerguntando(false);
+    setRevisados([]);
+    setToast(null);
+    setBusca("");
+    setFiltro("todos");
+    fecharPedido();
+    setEstado("editando");
   }
 
-  /** Qualquer edição invalida o resultado anterior: ele valia para os dados de antes. */
+  /** Qualquer edição invalida os cartões gerados para os dados anteriores. */
   function alterarDados(mudar: (atual: DadosConfirmados) => DadosConfirmados) {
-    versaoRef.current += 1;
+    invalidarConferencia();
+    setExemplo(false);
     setDados(mudar);
-    if (estado !== "editando") {
-      setDecisoes([]);
-      setAviso(null);
-      setRespostaPergunta(null);
-      setErroPergunta(null);
-      setRevisados([]);
-      setEstado("editando");
+  }
+
+  function mudarConsentimento(valor: boolean) {
+    if (!valor) {
+      cancelarEnvio();
+      invalidarConferencia();
     }
+    setConsentimento(valor);
+  }
+
+  function carregarExemplo() {
+    cancelarEnvio();
+    invalidarConferencia();
+    setPergunta("");
+    setDados(DADOS_EXEMPLO);
+    setExemplo(true);
   }
 
   function limpar() {
-    versaoRef.current += 1;
-    setDados(DADOS_EXEMPLO);
+    cancelarEnvio();
+    invalidarConferencia();
+    setDados(DADOS_VAZIOS);
+    setExemplo(false);
+    setConsentimento(false);
     setPergunta("");
-    setRespostaPergunta(null);
-    setErroPergunta(null);
-    setEnvioPdf({ estado: "ocioso", mensagem: "" });
-    setDecisoes([]);
-    setAviso(null);
-    setRevisados([]);
-    setEstado("editando");
     setDestino("fatura");
     setModalLimpar(false);
+    window.requestAnimationFrame(() => document.getElementById("conteudo")?.focus());
   }
 
-  const termo = busca.trim().toLocaleLowerCase("pt-BR");
-  const visiveis = decisoes.filter(
-    (d) =>
-      passaFiltro(d, filtro) &&
-      (!termo || textoBusca(d).includes(termo)),
-  );
+  function removerMedidor(indice: number) {
+    alterarDados((atual) => {
+      const medidores = atual.medidores.filter((_, i) => i !== indice);
+      const primeiro = medidores[0];
+      return {
+        ...atual,
+        medidores,
+        ...(indice === 0 && {
+          leituraAnterior: primeiro?.leituraAnterior ?? "",
+          leituraAtual: primeiro?.leituraAtual ?? "",
+        }),
+      };
+    });
+  }
+
+  function relatorio() {
+    return textoRelatorio(
+      conferidos, decisoes, aviso, perguntaConferida, respostaPergunta,
+      perguntando ? "A resposta estava em processamento no momento da exportação." : erroPergunta,
+      AVISO_RESULTADO,
+    );
+  }
+
+  async function compartilharRelatorio() {
+    setRetornoCompartilhamento("");
+    try {
+      await navigator.share({ title: "Fatura Aberta · Relatório da conferência", text: relatorio() });
+    } catch (erro) {
+      if (!(erro instanceof DOMException && erro.name === "AbortError")) {
+        setRetornoCompartilhamento("Não foi possível compartilhar agora. Você pode baixar o relatório.");
+      }
+    }
+  }
+
+  const visiveis = useMemo(() => {
+    const termo = busca.trim().toLocaleLowerCase("pt-BR");
+    if (!termo && filtro === "todos") return decisoes;
+    return decisoes.filter((d) => passaFiltro(d, filtro) && (!termo || textoBusca(d).includes(termo)));
+  }, [busca, decisoes, filtro]);
+  const haPendencias = decisoes.some(pedeAtencao);
   const proximoTema: Tema = tema === "light" ? "dark" : "light";
   const totalTexto = `R$ ${conferidos.total}`;
   const mascote: Record<Destino, { estado: EstadoFaisca; mensagem: string }> = {
@@ -1142,7 +1373,7 @@ export default function FaturaAberta() {
           ? "alert"
           : estado === "conferindo"
             ? "thinking"
-            : decisoes.some(pedeAtencao)
+            : haPendencias
               ? "guiding"
               : decisoes.length
                 ? "happy"
@@ -1150,7 +1381,7 @@ export default function FaturaAberta() {
       mensagem:
         estado === "erro"
           ? "Não consegui conferir agora."
-          : decisoes.some(pedeAtencao)
+          : haPendencias
             ? "Veja os itens destacados."
             : decisoes.length
               ? "Os itens conferidos são compatíveis."
@@ -1194,8 +1425,9 @@ export default function FaturaAberta() {
             </Botao>
             <Botao
               variante="secondary"
-              onClick={() => {
-                setPedido(null);
+              onClick={(evento) => {
+                evento.currentTarget.focus({ preventScroll: true });
+                fecharPedido();
                 setGuiaAberto(true);
               }}
             >
@@ -1258,6 +1490,11 @@ export default function FaturaAberta() {
                   dados={dados}
                   online={online}
                   conferindo={estado === "conferindo"}
+                  consentimento={consentimento}
+                  aoConsentir={mudarConsentimento}
+                  exemplo={exemplo}
+                  aoCarregarExemplo={carregarExemplo}
+                  aoLimpar={() => setModalLimpar(true)}
                   aoMudar={(campo, valor) => alterarDados((atual) => ({ ...atual, [campo]: valor }))}
                   aoMudarItem={(id, campo, valor) =>
                     alterarDados((atual) => ({
@@ -1273,11 +1510,8 @@ export default function FaturaAberta() {
                       itens: [
                         ...atual.itens,
                         {
+                          ...ITEM_VAZIO,
                           id: Math.max(0, ...atual.itens.map((item) => item.id)) + 1,
-                          descricao: "",
-                          quantidade: "",
-                          tarifa: "",
-                          valor: "",
                         },
                       ],
                     }))
@@ -1288,15 +1522,33 @@ export default function FaturaAberta() {
                       itens: atual.itens.filter((item) => item.id !== id),
                     }))
                   }
+                  aoMudarMedidor={(indice, campo, valor) =>
+                    alterarDados((atual) => ({
+                      ...atual,
+                      medidores: atual.medidores.map((medidor, i) =>
+                        i === indice ? { ...medidor, [campo]: valor } : medidor,
+                      ),
+                    }))
+                  }
+                  aoAdicionarMedidor={() => alterarDados((atual) => ({
+                    ...atual,
+                    medidores: [...atual.medidores, { leituraAnterior: "", leituraAtual: "", constante: "" }],
+                  }))}
+                  aoRemoverMedidor={removerMedidor}
                   aoConfirmar={() => void conferir()}
                   pergunta={pergunta}
                   aoMudarPergunta={(valor) => {
                     setPergunta(valor);
                     alterarDados((atual) => atual);
                   }}
-                  aoEnviarPdf={(arquivo) => void enviarPdf(arquivo)}
-                  aoEnviarFoto={(arquivo) => void enviarFoto(arquivo)}
-                  envioPdf={envioPdf}
+                  arquivo={arquivo}
+                  aoSelecionar={(entrada) => {
+                    setArquivo(entrada);
+                    setLeitura(LEITURA_OCIOSA);
+                  }}
+                  aoEnviar={() => void enviarArquivo()}
+                  aoCancelarEnvio={cancelarEnvio}
+                  leitura={leitura}
                 />
               </>
             )}
@@ -1304,7 +1556,7 @@ export default function FaturaAberta() {
             {destino === "conferencia" && (
               <>
                 <div className="page-heading">
-                  <p className="eyebrow">Fatura de {conferidos.mesReferencia}</p>
+                  {estado === "pronto" && <p className="eyebrow">Fatura de {conferidos.mesReferencia}</p>}
                   <h1 ref={tituloConferenciaRef} tabIndex={-1}>
                     Conferência
                   </h1>
@@ -1314,7 +1566,22 @@ export default function FaturaAberta() {
                       <Botao variante="secondary" onClick={() => setDestino("fatura")}>
                         Editar dados
                       </Botao>
-                      <Botao variante="danger" onClick={() => setModalLimpar(true)}>
+                      <Botao variante="secondary" onClick={() => baixarRelatorio(relatorio(), conferidos.mesReferencia)}>
+                        Baixar relatório
+                      </Botao>
+                      <Botao variante="secondary" onClick={() => imprimirRelatorio(relatorio())}>
+                        Imprimir ou salvar em PDF
+                      </Botao>
+                      {typeof navigator.share === "function" && (
+                        <Botao variante="secondary" onClick={() => void compartilharRelatorio()}>
+                          Compartilhar relatório
+                        </Botao>
+                      )}
+                      {retornoCompartilhamento && <p role="status">{retornoCompartilhamento}</p>}
+                      <Botao variante="danger" onClick={(evento) => {
+                        evento.currentTarget.focus({ preventScroll: true });
+                        setModalLimpar(true);
+                      }}>
                         Limpar dados
                       </Botao>
                     </div>
@@ -1330,9 +1597,15 @@ export default function FaturaAberta() {
                 )}
 
                 {estado === "conferindo" && (
-                  <section className="content-card standalone-state" aria-busy="true">
+                  <section className="content-card standalone-state">
                     <h2>Conferindo</h2>
-                    <Faisca estado="thinking" mensagem="Conferindo os dados." />
+                    <p role="status">A API está calculando os valores da fatura.</p>
+                    <Botao variante="secondary" onClick={() => {
+                      invalidarConferencia();
+                      setDestino("fatura");
+                    }}>
+                      Cancelar conferência
+                    </Botao>
                   </section>
                 )}
 
@@ -1341,7 +1614,7 @@ export default function FaturaAberta() {
                     <h2>Falha na conferência</h2>
                     <Faisca
                       estado="alert"
-                      mensagem="Não consegui conferir agora. Revise os campos e tente de novo."
+                      mensagem={erroConferencia}
                     />
                     <div className="heading-actions">
                       <Botao onClick={() => void conferir()} disabled={!online}>
@@ -1361,14 +1634,20 @@ export default function FaturaAberta() {
                         {aviso}
                       </p>
                     )}
-                    {(respostaPergunta || erroPergunta) && (
+                    {(perguntando || respostaPergunta || erroPergunta) && (
                       <section
                         className="content-card pergunta-resposta"
                         aria-labelledby="pergunta-titulo"
                       >
                         <h2 id="pergunta-titulo">Resposta à sua pergunta</h2>
+                        {perguntando && <p role="status">Buscando a resposta. Os cartões já estão disponíveis.</p>}
                         {erroPergunta ? (
-                          <p role="alert">{erroPergunta}</p>
+                          <>
+                            <p role="alert">{erroPergunta}</p>
+                            <Botao variante="secondary" disabled={!online} onClick={() => void tentarPerguntaNovamente()}>
+                              Tentar responder novamente
+                            </Botao>
+                          </>
                         ) : (
                           respostaPergunta && (
                             <>
@@ -1385,8 +1664,9 @@ export default function FaturaAberta() {
                                 <ul className="pergunta-fontes">
                                   {respostaPergunta.citacoes.map((c, i) => (
                                     <li key={`${c.ato}-${c.dispositivo}-${i}`}>
-                                      {c.ato}, {c.dispositivo} · vigência desde{" "}
-                                      {formatarData(c.vigencia_inicio)}
+                                      <a href={c.url} rel="noreferrer" target="_blank">{c.ato}, {c.dispositivo}</a>
+                                      {" · vigência desde "}{formatarData(c.vigencia_inicio)}
+                                      {c.vigencia_fim && ` até ${formatarData(c.vigencia_fim)}`}
                                     </li>
                                   ))}
                                 </ul>
@@ -1402,7 +1682,6 @@ export default function FaturaAberta() {
                       <div className="search-field">
                         <label htmlFor="busca">Buscar nas checagens</label>
                         <input
-                          ref={buscaRef}
                           id="busca"
                           className="input"
                           type="search"
@@ -1411,7 +1690,7 @@ export default function FaturaAberta() {
                           aria-describedby="busca-ajuda contagem"
                         />
                         <span className="field-hint" id="busca-ajuda">
-                          Digite para filtrar. Pressione / para focar este campo.
+                          Digite para filtrar as checagens.
                         </span>
                       </div>
                       <div className="filter-row" role="group" aria-label="Filtrar checagens">
@@ -1512,13 +1791,13 @@ export default function FaturaAberta() {
               <>
                 <div className="page-heading">
                   <h1>Histórico</h1>
-                  <p>Comparação entre meses.</p>
+                  <p>Use os relatórios que você salvou para comparar meses.</p>
                 </div>
                 <section className="content-card">
                   <h2>Nada fica guardado</h2>
                   <p className="card-text">
-                    O Fatura Aberta não guarda faturas: os dados ficam só nesta tela e somem ao
-                    limpar ou fechar. Por isso ainda não há histórico.
+                    Os dados desta sessão somem ao limpar ou fechar. Para conservar uma conferência,
+                    baixe o relatório na tela de resultados.
                   </p>
                 </section>
               </>
@@ -1550,7 +1829,7 @@ export default function FaturaAberta() {
               <h2 id="dica-titulo">Dica do Faísca</h2>
               <Faisca estado={mascote[destino].estado} mensagem={mascote[destino].mensagem} />
             </section>
-            <CartaoInstalacao />
+            <Instalacao />
           </aside>
         </div>
       </main>
@@ -1558,7 +1837,7 @@ export default function FaturaAberta() {
       <footer className="site-footer">
         <p>
           Ferramenta acadêmica e informativa de apoio à leitura da conta de luz. Não substitui a
-          distribuidora, a ANEEL, o Procon-DF nem a Defensoria Pública. Use apenas dados fictícios.
+          distribuidora, a ANEEL, o Procon-DF nem a Defensoria Pública.
         </p>
       </footer>
 
@@ -1623,7 +1902,7 @@ export default function FaturaAberta() {
           </>
         }
       >
-        <p>Isso apaga os valores digitados e o resultado. Não dá para recuperar.</p>
+        <p>Apaga o arquivo selecionado, os valores, a pergunta e o resultado desta sessão.</p>
       </Modal>
 
       {toast && (
@@ -1641,7 +1920,7 @@ export default function FaturaAberta() {
         </div>
       )}
 
-      {mostrarOnboarding && <Onboarding aoConcluir={concluirOnboarding} />}
+      {onboardingPendente && !onboardingConcluido && <Onboarding aoConcluir={concluirOnboarding} />}
     </div>
   );
 }

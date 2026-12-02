@@ -1,0 +1,91 @@
+.fluxo-arquivos,
+.fluxo-medidores {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--color-divider);
+  border-radius: 12px;
+}
+
+.fluxo-arquivos h3,
+.fluxo-arquivos p {
+  margin: 0;
+}
+
+.fluxo-arquivos input[type="file"] {
+  max-width: 100%;
+}
+
+.fluxo-arquivos strong {
+  overflow-wrap: anywhere;
+}
+
+.fluxo-acoes {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.fluxo-acoes .button {
+  max-width: 100%;
+}
+
+.fluxo-medidores {
+  grid-column: 1 / -1;
+}
+
+.fluxo-medidores > div {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.fluxo-consentimento {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fluxo-consentimento input {
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-primary);
+}
+
+.decision-registro summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+
+@media (min-width: 900px) {
+  .confirmation-form .item-row-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.relatorio-impressao {
+  display: none;
+}
+
+@media print {
+  body:has(> .relatorio-impressao) > :not(.relatorio-impressao) {
+    display: none !important;
+  }
+
+  .relatorio-impressao {
+    display: block;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    color: black;
+    background: white;
+    font: 11pt/1.5 system-ui;
+  }
+}

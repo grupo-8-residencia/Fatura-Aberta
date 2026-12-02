@@ -12,7 +12,7 @@ Verificador **aberto e auditável** de faturas de energia elétrica residencial 
 | Nível | O que é | Emitido |
 |---|---|---|
 | **A** | Checagem determinística com dados da própria fatura (leituras, somas, linhas, ICMS com a alíquota impressa, parcela até 80 kWh) | Automaticamente |
-| **B** | Divergência contra a tabela oficial ANEEL versionada. Sai sempre como "diverge da tabela oficial que conseguimos obter", com fonte e data | Com fonte e data da tabela |
+| **B** | Divergência contra a tabela oficial ANEEL versionada. Sai sempre como "difere da tabela oficial consultada", com fonte e data | Com fonte e data da tabela |
 | **C** | Indício que não dá para confirmar; vira pedido de esclarecimento à distribuidora | Como pedido de esclarecimento |
 
 Nenhum nível diz "ilegal" nem estima restituição. O encaminhamento é para o Procon-DF ou a Defensoria.
@@ -26,14 +26,16 @@ uv sync                      # instala o workspace (Python 3.12)
 uv run pytest                # testes
 uv run pre-commit install    # ativa os hooks (ruff, gitleaks, bloqueio de binários)
 uv run mkdocs serve          # documentação em http://127.0.0.1:8000/Fatura-Aberta/
-docker compose -f infra/docker-compose.yml up --build  # API em http://localhost:8000/saude
+docker compose up --build  # app em http://127.0.0.1:3000
 ```
+
+Consulte o [guia de operação](docs/operacao/deploy-observabilidade-carga.md) para habilitar a leitura de imagens, configurar HTTPS e verificar uma entrega.
 
 ## Estrutura
 
 ```text
 packages/   contratos, rag, motor, extracao, agentes
-apps/       api (FastAPI), web (Next.js, esqueleto)
+apps/       API FastAPI e aplicativo web instalável em Next.js
 avaliacao/  harness B1 a B5
 dados/      sintéticos e anonimizados apenas
 docs/       site MkDocs Material

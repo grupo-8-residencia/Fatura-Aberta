@@ -1,0 +1,53 @@
+:root {
+  color-scheme: light dark;
+  color: #14211e;
+  background: #f8f7f2;
+  font: 112.5%/1.5 system-ui, sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color: #eaf1ee;
+    background: #0f1715;
+  }
+}
+
+body {
+  box-sizing: border-box;
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  place-items: center;
+  padding: max(1.5rem, env(safe-area-inset-top)) max(1.5rem, env(safe-area-inset-right))
+    max(1.5rem, env(safe-area-inset-bottom)) max(1.5rem, env(safe-area-inset-left));
+}
+
+main {
+  width: min(100%, 28rem);
+}
+
+.marca {
+  font-weight: 700;
+}
+
+h1 {
+  margin-block: .25rem 0;
+  line-height: 1.15;
+}
+
+a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  border-radius: .5rem;
+  padding: 0 1rem;
+  background: #0b5d4b;
+  color: #fff;
+  font-weight: 700;
+}
+
+a:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: -6px;
+}

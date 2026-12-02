@@ -18,6 +18,7 @@ from fa_extracao import (
     ConfirmacaoPendente,
     ErroExtracao,
     FaturaCandidata,
+    ForaDoEscopo,
     ItemCandidato,
     analisar_foto,
     campos_pendentes,
@@ -248,3 +249,49 @@ def test_nenhum_dado_pessoal_em_logs_nem_armazenamento(
     for dado in (NOME, ENDERECO, UNIDADE):
         assert dado not in saida
     assert list(tmp_path.iterdir()) == []  # a foto e a candidata não foram gravadas
+
+
+def test_regiao_desconhecida_precisa_de_confirmacao() -> None:
+    candidata = extrair_candidata(
+        b"imagem", ExtratorFalso({**LEITURA, "distribuidora": "Neoenergia"})
+    )
+    assert candidata.distribuidora is None
+    assert "distribuidora" in campos_pendentes(candidata)
+    outra = extrair_candidata(
+        b"imagem", ExtratorFalso({**LEITURA, "distribuidora": "Neoenergia Pernambuco"})
+    )
+    with pytest.raises(ForaDoEscopo, match="Distribuidora"):
+        confirmar(outra, Confirmacao(True))
+
+
+def test_medidores_de_foto_preservam_constantes_sem_identificador() -> None:
+    candidata = extrair_candidata(
+        b"imagem",
+        ExtratorFalso(
+            {
+                **LEITURA,
+                "medidores": [
+                    {"leitura_anterior": "10,00", "leitura_atual": "15,25", "constante": "2"},
+                    {
+                        "leitura_anterior": "20,00",
+                        "leitura_atual": "25,00",
+                        "constante": "1",
+                        "numero_medidor": "987654321",
+                    },
+                ],
+            }
+        ),
+    )
+    fatura = confirmar(candidata, Confirmacao(True))
+    assert [m.constante for m in fatura.medidores] == [Decimal("2"), Decimal("1")]
+    assert fatura.medidores[0].leitura_atual == Decimal("15.25")
+    assert "987654321" not in candidata.model_dump_json()
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [("83.40", Decimal("83.40")), ("83,40 R$", Decimal("83.40")), ("8,34-", Decimal("-8.34"))],
+)
+def test_candidata_normaliza_notacao_de_valores_do_leitor(texto: str, esperado: Decimal) -> None:
+    candidata = extrair_candidata(b"imagem", ExtratorFalso({**LEITURA, "total": texto}))
+    assert confirmar(candidata, Confirmacao(True)).total == esperado

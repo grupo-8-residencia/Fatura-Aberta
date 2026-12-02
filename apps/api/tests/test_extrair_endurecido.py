@@ -105,6 +105,31 @@ def test_extrair_nao_registra_linhas_da_fatura_em_log(caplog: pytest.LogCaptureF
         assert linha not in caplog.text
 
 
+def test_extrair_nao_disputa_vaga_com_os_agentes(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Com todas as vagas dos agentes ocupadas, o PDF ainda é lido."""
+    import asyncio
+
+    monkeypatch.setattr(api_main, "_VAGAS_AGENTES", asyncio.Semaphore(0))  # agentes lotados
+    monkeypatch.setattr(api_main, "TEMPO_MAXIMO_EXTRACAO_SEGUNDOS", 2.0)
+
+    r = TestClient(app).post("/extrair", json={"pdf_base64": _b64(_demo())})
+
+    assert r.status_code == 200
+    assert r.json()["fatura"] is not None
+
+
+def test_extrair_usa_as_proprias_vagas(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Sem vaga de PDF livre, quem espera gasta o próprio prazo e recebe 504."""
+    import asyncio
+
+    monkeypatch.setattr(api_main, "_VAGAS_PDF", asyncio.Semaphore(0))
+    monkeypatch.setattr(api_main, "TEMPO_MAXIMO_EXTRACAO_SEGUNDOS", 0.5)
+
+    r = TestClient(app).post("/extrair", json={"pdf_base64": _b64(_demo())})
+
+    assert r.status_code == 504
+
+
 def test_aviso_do_pypdf_nao_leva_dado_pessoal_ao_log(caplog: pytest.LogCaptureFixture) -> None:
     """PDF com defeito leve: o pypdf contorna e avisa repetindo bytes crus (ex.: `/Author`)."""
     from reportlab.pdfgen import canvas
