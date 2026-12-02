@@ -441,6 +441,8 @@ function prazo(signal: AbortSignal | undefined, ms: number) {
 }
 
 export const FORMATOS_FOTO = ["image/jpeg", "image/png", "image/webp"];
+export const FORMATOS_HEIF = ["image/heic", "image/heif", "image/heic-sequence", "image/heif-sequence"];
+export const ACEITAR_FOTO = [...FORMATOS_FOTO, ...FORMATOS_HEIF, ".heic", ".heif"].join(",");
 export const FOTO_TAMANHO_MAXIMO_BYTES = 10 * 1024 * 1024;
 
 export async function extrairPdf(arquivo: File, signal?: AbortSignal): Promise<RespostaExtracao> {

@@ -1,15 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import { Faisca, type EstadoFaisca } from "./Faisca";
 import { Botao, SeloNivel } from "./ui";
 import Instalacao from "./Instalacao";
-import { ACEITAR_FOTO, prepararFoto } from "../lib/foto";
 import { baixarRelatorio, imprimirRelatorio, textoRelatorio } from "../lib/relatorio";
 import "./fluxo.css";
 import {
   analisarFatura,
+  ACEITAR_FOTO,
   candidataParaDados,
   DADOS_VAZIOS,
   ITEM_VAZIO,
@@ -55,10 +55,20 @@ function gravar(chave: string, valor: string): void {
   }
 }
 
-function temaInicial(): Tema {
+function temaDoNavegador(): Tema {
   const salvo = ler(CHAVE_TEMA);
   if (salvo === "light" || salvo === "dark") return salvo;
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+function assinarPreferencias(aviso: () => void) {
+  const cor = window.matchMedia("(prefers-color-scheme: dark)");
+  cor.addEventListener("change", aviso);
+  window.addEventListener("storage", aviso);
+  return () => {
+    cor.removeEventListener("change", aviso);
+    window.removeEventListener("storage", aviso);
+  };
 }
 
 function assinarConexao(aviso: () => void) {
@@ -1043,10 +1053,17 @@ function mensagemFalha(erro: unknown, alternativa: string): string {
 }
 
 export default function FaturaAberta() {
-  const [tema, setTema] = useState<Tema>(temaInicial);
+  const temaPadrao = useSyncExternalStore(assinarPreferencias, temaDoNavegador, () => "light" as Tema);
+  const onboardingPendente = useSyncExternalStore(
+    assinarPreferencias,
+    () => ler(CHAVE_ONBOARDING) !== "1",
+    () => false,
+  );
+  const [temaEscolhido, setTema] = useState<Tema | null>(null);
+  const tema = temaEscolhido ?? temaPadrao;
   const [destino, setDestino] = useState<Destino>("fatura");
   const online = useOnline();
-  const [mostrarOnboarding, setMostrarOnboarding] = useState(() => ler(CHAVE_ONBOARDING) !== "1");
+  const [onboardingConcluido, setOnboardingConcluido] = useState(false);
   const [dados, setDados] = useState<DadosConfirmados>(DADOS_VAZIOS);
   const [exemplo, setExemplo] = useState(false);
   const [consentimento, setConsentimento] = useState(false);
@@ -1088,8 +1105,8 @@ export default function FaturaAberta() {
   useEffect(() => {
     document.documentElement.dataset.theme = tema;
     document.documentElement.style.colorScheme = tema;
-    gravar(CHAVE_TEMA, tema);
-  }, [tema]);
+    if (temaEscolhido) gravar(CHAVE_TEMA, temaEscolhido);
+  }, [tema, temaEscolhido]);
 
   useEffect(() => {
     if (!toast) return;
@@ -1168,7 +1185,7 @@ export default function FaturaAberta() {
 
   function concluirOnboarding() {
     gravar(CHAVE_ONBOARDING, "1");
-    setMostrarOnboarding(false);
+    setOnboardingConcluido(true);
     window.requestAnimationFrame(() => document.getElementById("conteudo")?.focus());
   }
 
@@ -1189,6 +1206,8 @@ export default function FaturaAberta() {
       if (arquivo.tipo === "pdf") {
         resposta = await extrairPdf(arquivo.arquivo, controle.signal);
       } else {
+        const { prepararFoto } = await import("../lib/foto");
+        if (controle.signal.aborted) return;
         const foto = await prepararFoto(arquivo.arquivo);
         if (controle.signal.aborted) return;
         setLeitura({ estado: "lendo", mensagem: "Lendo a foto. Isso pode levar alguns minutos." });
@@ -1309,12 +1328,12 @@ export default function FaturaAberta() {
     }
   }
 
-  const termo = busca.trim().toLocaleLowerCase("pt-BR");
-  const visiveis = decisoes.filter(
-    (d) =>
-      passaFiltro(d, filtro) &&
-      (!termo || textoBusca(d).includes(termo)),
-  );
+  const visiveis = useMemo(() => {
+    const termo = busca.trim().toLocaleLowerCase("pt-BR");
+    if (!termo && filtro === "todos") return decisoes;
+    return decisoes.filter((d) => passaFiltro(d, filtro) && (!termo || textoBusca(d).includes(termo)));
+  }, [busca, decisoes, filtro]);
+  const haPendencias = decisoes.some(pedeAtencao);
   const proximoTema: Tema = tema === "light" ? "dark" : "light";
   const totalTexto = `R$ ${conferidos.total}`;
   const mascote: Record<Destino, { estado: EstadoFaisca; mensagem: string }> = {
@@ -1325,7 +1344,7 @@ export default function FaturaAberta() {
           ? "alert"
           : estado === "conferindo"
             ? "thinking"
-            : decisoes.some(pedeAtencao)
+            : haPendencias
               ? "guiding"
               : decisoes.length
                 ? "happy"
@@ -1333,7 +1352,7 @@ export default function FaturaAberta() {
       mensagem:
         estado === "erro"
           ? "Não consegui conferir agora."
-          : decisoes.some(pedeAtencao)
+          : haPendencias
             ? "Veja os itens destacados."
             : decisoes.length
               ? "Os itens conferidos são compatíveis."
@@ -1872,7 +1891,7 @@ export default function FaturaAberta() {
         </div>
       )}
 
-      {mostrarOnboarding && <Onboarding aoConcluir={concluirOnboarding} />}
+      {onboardingPendente && !onboardingConcluido && <Onboarding aoConcluir={concluirOnboarding} />}
     </div>
   );
 }

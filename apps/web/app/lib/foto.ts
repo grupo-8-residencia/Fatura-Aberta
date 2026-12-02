@@ -1,7 +1,4 @@
-import { FORMATOS_FOTO, FOTO_TAMANHO_MAXIMO_BYTES } from "./api";
-
-const FORMATOS_HEIF = ["image/heic", "image/heif", "image/heic-sequence", "image/heif-sequence"];
-export const ACEITAR_FOTO = [...FORMATOS_FOTO, ...FORMATOS_HEIF, ".heic", ".heif"].join(",");
+import { FORMATOS_FOTO, FORMATOS_HEIF, FOTO_TAMANHO_MAXIMO_BYTES } from "./api";
 
 /** Faz a rotação EXIF na decodificação e remove EXIF/GPS ao rasterizar antes do envio. */
 export async function prepararFoto(arquivo: File): Promise<File> {

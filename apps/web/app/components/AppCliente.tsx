@@ -1,20 +1,9 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
+import FaturaAberta from "./FaturaAberta";
 import { InstalacaoProvider } from "./Instalacao";
 import { Botao } from "./ui";
-
-const FaturaAberta = dynamic(() => import("./FaturaAberta"), {
-  ssr: false,
-  loading: () => (
-    <main className="carregando">
-      <h1>Fatura Aberta</h1>
-      <p>Confira os cálculos da sua conta de energia.</p>
-      <p role="status">Carregando a conferência…</p>
-    </main>
-  ),
-});
 
 export default function AppCliente() {
   const [atualizacao, setAtualizacao] = useState<ServiceWorker | null>(null);
