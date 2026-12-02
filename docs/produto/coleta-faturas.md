@@ -31,6 +31,22 @@ Os identificadores vão de F001 a F015. A situação é a mesma para as 15 fatur
 - [x] Definir a data limite para a exclusão definitiva das faturas reais: **18/12/2026** (encerramento do semestre), no Drive e nas cópias locais, comprovada por registro de exclusão da F1 com evidência da lixeira esvaziada anexada na issue #3.
 - [ ] TODO (F1): registrar o formato de cada fatura (PDF com texto selecionável, foto ou digitalização), sem dados pessoais.
 
+## Lote para homologação do OCR
+
+Selecione no Drive privado as faturas da **Neoenergia Brasília, grupo B1 residencial**,
+do layout vigente a partir de maio de 2026, com termo vinculado a cada fatura. Para o
+gate de foto, priorize a primeira página inteira e legível, com diversidade de meses,
+aparelhos e condições de captura. Use `faturas-reais/fotos/` para JPEG, PNG e WEBP e
+`faturas-reais/pdfs/` para PDFs originais. Ambas ficam fora do Git e do contexto Docker.
+Nomeie as fotos com códigos neutros, como `F001-01.jpg`. Coloque o manifesto e o
+gabarito em `faturas-reais/avaliacao/`, mantendo no controle privado o vínculo com
+o termo. Evite nomes de titulares e links de compartilhamento nos arquivos públicos.
+
+Repita a captura de uma mesma fatura em condições distintas quando necessário para
+completar o lote, conservando o mesmo código de fatura. Documente o número de faturas
+distintas e separe por fatura os grupos de desenvolvimento e validação. O relatório
+publica somente agregados. [Protocolo e comando local](../avaliacao/acuracia-fotos.md#como-rodar-local-fora-do-git)
+
 ## Pesquisa de consumidores: síntese agregada
 
 > Pesquisa anônima. Ela não substitui nem comprova o termo de consentimento individual para uso das faturas.

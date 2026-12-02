@@ -7,6 +7,7 @@ import acuracia_por_campo as ac
 import extrair_fotos as ef
 import pytest
 
+from fa_api.documentos import MAX_PIXELS_TESSERACT
 from fa_extracao import ErroExtracao
 
 # Leitura FICTÍCIA devolvida pelo dublê do modelo de visão.
@@ -120,3 +121,49 @@ def test_pii_em_campos_permitidos_nao_chega_a_previsto_nem_logs(
 
 def test_sem_fotos_devolve_codigo_2(tmp_path: Path) -> None:
     assert ef.main([str(tmp_path)]) == 2
+
+
+def test_tesseract_usa_extrator_do_render_e_preserva_gabarito(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fotos = tmp_path / "fotos"
+    fotos.mkdir()
+    (fotos / "foto-01.jpg").write_bytes(b"ok")
+    saida = tmp_path / "saida"
+
+    def verificar_imagem(dados: bytes, *, max_pixels: int) -> None:
+        assert dados == b"ok"
+        assert max_pixels == MAX_PIXELS_TESSERACT
+
+    def extrator(prazo: float) -> _Extrator:
+        assert prazo == 12.0
+        return _Extrator()
+
+    monkeypatch.setenv("FA_FOTO_TIMEOUT_S", "12")
+    monkeypatch.setattr(ef, "_versao_tesseract", lambda: "tesseract 5.5.0")
+    monkeypatch.setattr(ef, "validar_foto", verificar_imagem)
+    monkeypatch.setattr(ef, "ExtratorTesseract", extrator)
+    args = [str(fotos), "--leitor", "tesseract", "--saida", str(saida), "--gabarito-modelo"]
+    assert ef.main(args) == 0
+
+    previsto = json.loads((saida / "previsto.json").read_text())
+    meta = json.loads((saida / "metadados.json").read_text())
+    gabarito = json.loads((saida / "gabarito-modelo.json").read_text())
+    assert previsto["foto-01"]["total"] == "81,95"
+    assert gabarito["foto-01"]["total"] is None
+    assert meta["modelo"] == "tesseract-por"
+    assert meta["versao"] == "tesseract 5.5.0"
+    assert "esquema_prompt_sha256" not in meta
+
+
+def test_tesseract_exceder_prazo_conta_como_foto_nao_lida(tmp_path: Path) -> None:
+    class _ExtratorLento:
+        def extrair(self, imagem: bytes) -> Mapping[str, Any]:
+            raise TimeoutError("dado privado do subprocesso")
+
+    foto = tmp_path / "foto-01.jpg"
+    foto.write_bytes(b"ok")
+    previsto, meta = ef.extrair_todas([foto], _ExtratorLento())
+    assert previsto == {"foto-01": {}}
+    assert meta["extraidas"] == 0
+    assert meta["falhas"] == {"A leitura excedeu o prazo.": 1}
