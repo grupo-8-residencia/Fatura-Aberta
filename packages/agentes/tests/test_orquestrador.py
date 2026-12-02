@@ -138,7 +138,7 @@ def test_openrouter_envia_trecho_publico_e_usa_cache(monkeypatch: pytest.MonkeyP
     def abrir(req: request.Request, timeout: float) -> io.BytesIO:
         assert req.full_url == "https://openrouter.ai/api/v1/chat/completions"
         assert req.unredirected_hdrs["Authorization"] == "Bearer chave-de-teste"
-        assert timeout == 5
+        assert timeout == 9
         assert isinstance(req.data, bytes)
         corpos.append(json.loads(req.data))
         conteudo = json.dumps({"resumo": TEXTO_OK})
@@ -160,6 +160,8 @@ def test_openrouter_envia_trecho_publico_e_usa_cache(monkeypatch: pytest.MonkeyP
     assert len(corpos) == 1
     corpo = corpos[0]
     assert corpo["model"] == "openrouter/free"
+    assert corpo["max_tokens"] == 768
+    assert corpo["reasoning"] == {"effort": "low", "exclude": True}
     assert corpo["provider"] == {
         "data_collection": "deny",
         "require_parameters": True,
@@ -192,6 +194,25 @@ def test_openrouter_indisponivel_cai_no_extrativo(
         assert resposta.origem == Origem.PESQUISADOR_EXTRATIVO
         assert resposta.resposta.citacoes[0] == PRAZO.citacao
     assert chamadas == [PRAZO.texto]
+
+
+def test_openrouter_rascunho_truncado_nao_pausa_outros_dispositivos(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def abrir(req: request.Request, timeout: float) -> io.BytesIO:
+        escolha = next(respostas)
+        return io.BytesIO(json.dumps({"choices": [escolha]}).encode())
+
+    respostas = iter(
+        [
+            {"finish_reason": "length", "message": {"content": '{"resumo":"incompleto'}},
+            {"finish_reason": "stop", "message": {"content": json.dumps({"resumo": TEXTO_OK})}},
+        ]
+    )
+    monkeypatch.setattr(request, "build_opener", lambda _: SimpleNamespace(open=abrir))
+    redator = openrouter.RedatorCorpusOpenRouter("chave-de-teste", [PRAZO, TOTAL])
+    assert redator.resumir(PRAZO.id) == ""
+    assert redator.resumir(TOTAL.id) == TEXTO_OK
 
 
 def test_openrouter_sem_chave_mantem_indice_local(monkeypatch: pytest.MonkeyPatch) -> None:
