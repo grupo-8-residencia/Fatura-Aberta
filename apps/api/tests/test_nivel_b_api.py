@@ -71,6 +71,10 @@ def test_bandeira_sempre_abstem_no_nivel_b() -> None:
     bandeira = next(a for a in _b(corpo["achados"]) if a["item"] == "Bandeira tarifária")
     assert bandeira["abstencao"] is True
     assert "não é conferida nesta versão" in bandeira["descricao"]
+    assert (
+        "não foi possível confirmar sua compatibilidade nem identificar divergência"
+        in bandeira["descricao"]
+    )
 
 
 def test_outubro_de_2026_abstem_no_tusd() -> None:
@@ -82,6 +86,10 @@ def test_outubro_de_2026_abstem_no_tusd() -> None:
     tusd = next(a for a in _b(corpo["achados"]) if a["item"] == "Tarifa TUSD+TE")
     assert tusd["abstencao"] is True
     assert "regra do mês de reajuste" in tusd["descricao"]
+    assert (
+        "não foi possível confirmar sua compatibilidade nem identificar divergência"
+        in tusd["descricao"]
+    )
 
 
 def test_textos_do_nivel_b_passam_no_rf15() -> None:

@@ -18,7 +18,7 @@ Todo resultado do produto carrega um nível. Nenhum deles diz "ilegal" nem estim
 !!! nivel-a "Nível A: conferido com a própria fatura"
     Checagem determinística com dados da própria fatura: leituras, somas, linhas, fórmula do ICMS com a alíquota impressa, parcela até 80 kWh. **É o único nível emitido automaticamente.**
 
-!!! nivel-b "Nível B: diverge da tabela oficial que conseguimos obter"
+!!! nivel-b "Nível B: difere da tabela oficial consultada"
     Divergência contra a tabela oficial da ANEEL versionada (TUSD+TE e bandeira). Sai sempre com a **fonte e a data da tabela**.
 
 !!! nivel-c "Nível C: indício que não dá para confirmar"

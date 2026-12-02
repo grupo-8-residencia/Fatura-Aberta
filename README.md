@@ -12,7 +12,7 @@ Verificador **aberto e auditável** de faturas de energia elétrica residencial 
 | Nível | O que é | Emitido |
 |---|---|---|
 | **A** | Checagem determinística com dados da própria fatura (leituras, somas, linhas, ICMS com a alíquota impressa, parcela até 80 kWh) | Automaticamente |
-| **B** | Divergência contra a tabela oficial ANEEL versionada. Sai sempre como "diverge da tabela oficial que conseguimos obter", com fonte e data | Com fonte e data da tabela |
+| **B** | Divergência contra a tabela oficial ANEEL versionada. Sai sempre como "difere da tabela oficial consultada", com fonte e data | Com fonte e data da tabela |
 | **C** | Indício que não dá para confirmar; vira pedido de esclarecimento à distribuidora | Como pedido de esclarecimento |
 
 Nenhum nível diz "ilegal" nem estima restituição. O encaminhamento é para o Procon-DF ou a Defensoria.

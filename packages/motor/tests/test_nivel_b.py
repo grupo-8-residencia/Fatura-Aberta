@@ -30,14 +30,24 @@ def _validar_invariantes_nivel_b(achados: list[Achado], *, deve_divergir: bool) 
         assert "que conseguimos obter" not in texto_baixo
         for proibido in TERMOS_PROIBIDOS:
             assert proibido not in texto_baixo
-        if deve_divergir:
+        if achado.abstencao:
             assert (
-                "difere do valor constante na tabela tarifária oficial consultada"
-                in achado.descricao
-                or "apresenta diferença em relação ao parâmetro publicado na tabela oficial "
-                "consultada"
+                "não foi possível confirmar sua compatibilidade nem identificar divergência"
                 in achado.descricao
             )
+        if deve_divergir:
+            if achado.item == "Tarifa TUSD+TE":
+                assert (
+                    "difere do valor constante na tabela tarifária oficial consultada"
+                    in achado.descricao
+                )
+            elif achado.item == "Bandeira tarifária":
+                assert (
+                    "apresenta diferença em relação ao parâmetro publicado na tabela oficial "
+                    "consultada" in achado.descricao
+                )
+            else:
+                raise AssertionError(f"Item de nível B inesperado: {achado.item}")
 
 
 def test_carrega_tabela_versionada_e_converte_mwh_para_kwh() -> None:
