@@ -3,9 +3,13 @@
 import asyncio
 import base64
 import binascii
+import contextvars
 import functools
 import logging
 import os
+import re
+import traceback
+import uuid
 from collections.abc import Awaitable, Callable
 from datetime import date
 from threading import Lock
@@ -21,6 +25,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from fa_agentes import (
     Persona,
+    RespostaPergunta,
     analisar_com_agentes,
     obter_orquestrador,
     verificar_linguagem,
@@ -30,6 +35,27 @@ from fa_contratos import Achado, Citacao, Fatura
 from fa_motor import analisar_nivel_a, analisar_nivel_b_api
 
 logger = logging.getLogger("fa_api")
+
+# Somente UUIDs v4 podem ser propagados. Texto livre no cabeçalho pode conter dados pessoais.
+_REQUEST_ID: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
+_REQUEST_ID_VALIDO = re.compile(
+    r"[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}", re.I
+)
+
+StatusAgentes = Literal["concluido", "tempo_esgotado", "indisponivel", "nao_executado"]
+
+
+def _registrar_falha(contexto: str, erro: BaseException, nivel: int = logging.ERROR) -> None:
+    """Registra os quadros da pilha sem caminhos pessoais, valores locais ou texto-fonte."""
+    pilha = "\n".join(
+        f"{os.path.basename(quadro.f_code.co_filename)}:{linha} em {quadro.f_code.co_name}"
+        for quadro, linha in traceback.walk_tb(erro.__traceback__)
+    )
+    logger.log(
+        nivel, "%s: %s (request_id=%s)\n%s", contexto, type(erro).__name__, _REQUEST_ID.get(), pilha
+    )
+
+
 # Com LLM local cada chamada leva ~25 s; sem LLM (padrão) os agentes respondem em milissegundos.
 TEMPO_MAXIMO_AGENTES_SEGUNDOS = float(os.getenv("FA_AGENTES_TIMEOUT_S", "15"))
 # Thread não se cancela: quem estoura o tempo continua rodando até o fim. A vaga do semáforo só é
@@ -92,10 +118,16 @@ class MetricasAnalise:
 
 
 class RespostaAnalise(BaseModel):
-    """Achados determinísticos para a fatura recebida."""
+    """Achados determinísticos para a fatura recebida.
+
+    ``agentes`` diz o que aconteceu com a análise complementar, para o cliente distinguir "os
+    agentes rodaram e não acrescentaram nada" (``concluido``) de "os agentes falharam"
+    (``indisponivel`` ou ``tempo_esgotado``) e de "os agentes não rodaram" (``nao_executado``).
+    """
 
     achados: list[Achado]
     aviso: str | None = None
+    agentes: StatusAgentes = "concluido"
 
 
 PDF_TAMANHO_MAXIMO_BYTES = int(os.getenv("FA_PDF_MAX_BYTES", str(5 * 1024 * 1024)))
@@ -120,6 +152,17 @@ MSG_PDF_MUITAS_PAGINAS = (
 MSG_EXTRACAO_FALHOU = (
     "Não foi possível extrair os dados da fatura do PDF. "
     "Confira o arquivo ou digite os dados manualmente."
+)
+MSG_ANALISE_INDISPONIVEL = "A análise adicional está indisponível; os achados A seguem disponíveis."
+MSG_ANALISE_TEMPO_ESGOTADO = (
+    "A análise adicional não respondeu a tempo; os achados A seguem disponíveis."
+)
+MSG_AGENTES_TEMPO_ESGOTADO = (
+    "A análise com os agentes não respondeu a tempo; "
+    "os achados determinísticos do motor foram preservados e nenhuma conclusão foi inferida."
+)
+MSG_ERRO_INTERNO = (
+    "Erro interno ao processar a solicitação. Tente de novo; se persistir, informe o request_id."
 )
 MSG_AGENTES_INDISPONIVEIS = (
     "A análise com os agentes está indisponível no momento; "
@@ -259,14 +302,46 @@ def origens_permitidas() -> list[str]:
 
 
 app = FastAPI(title="Fatura Aberta - API", version=__version__)
+metricas = MetricasAnalise()
+
+
+@app.middleware("http")
+async def _com_request_id(
+    request: Request, call_next: Callable[[Request], Awaitable[Response]]
+) -> Response:
+    """Põe o request-id no contexto, no log e no cabeçalho da resposta.
+
+    É também a última barreira: um erro não previsto vira 500 com corpo e request-id, nunca 500
+    vazio. Fica aqui, e não num ``exception_handler(Exception)``, porque esse roda fora do
+    middleware e já não enxerga o request-id.
+    """
+    recebido = request.headers.get("x-request-id", "")
+    rid = recebido if _REQUEST_ID_VALIDO.fullmatch(recebido) else str(uuid.uuid4())
+    token = _REQUEST_ID.set(rid)
+    try:
+        resposta = await call_next(request)
+    except Exception as erro:
+        _registrar_falha("erro não tratado", erro)
+        resposta = JSONResponse(
+            status_code=500, content={"detail": MSG_ERRO_INTERNO, "request_id": rid}
+        )
+    finally:
+        _REQUEST_ID.reset(token)
+    resposta.headers["X-Request-ID"] = rid
+    return resposta
+
+
+# O CORS é registrado DEPOIS do middleware do request-id para ficar POR FORA dele (no Starlette,
+# o último middleware registrado é o mais externo). Assim até o 500 criado pela última barreira
+# passa pelo CORS e o front em outra origem consegue ler o ``detail`` e o ``request_id``.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origens_permitidas(),
     allow_credentials=False,
     allow_methods=["GET", "POST"],
-    allow_headers=["content-type"],
+    allow_headers=["content-type", "x-request-id"],
+    expose_headers=["x-request-id"],
 )
-metricas = MetricasAnalise()
 
 
 @app.exception_handler(RequestValidationError)
@@ -291,15 +366,16 @@ def obter_metricas() -> dict[str, float | int]:
 
 async def _executar_agentes(
     fatura: Fatura, executar: ExecutarAgentes
-) -> tuple[list[Achado], str | None]:
+) -> tuple[list[Achado], str | None, StatusAgentes]:
     try:
-        return await _com_vaga(lambda: executar(fatura), TEMPO_MAXIMO_AGENTES_SEGUNDOS), None
-    except TimeoutError:
-        logger.warning("agentes excederam o tempo limite")
-        return [], "A análise adicional não respondeu a tempo; os achados A seguem disponíveis."
+        adicionais = await _com_vaga(lambda: executar(fatura), TEMPO_MAXIMO_AGENTES_SEGUNDOS)
+        return adicionais, None, "concluido"
+    except TimeoutError as erro:
+        _registrar_falha("agentes excederam o tempo limite em /analisar", erro, logging.WARNING)
+        return [], MSG_ANALISE_TEMPO_ESGOTADO, "tempo_esgotado"
     except Exception as erro:
-        logger.warning("agentes indisponíveis: %s", type(erro).__name__)
-        return [], "A análise adicional está indisponível; os achados A seguem disponíveis."
+        _registrar_falha("agentes indisponíveis em /analisar", erro)
+        return [], MSG_ANALISE_INDISPONIVEL, "indisponivel"
 
 
 @app.post("/analisar", response_model=RespostaAnalise)
@@ -313,10 +389,16 @@ async def analisar(fatura: Fatura, response: Response) -> RespostaAnalise:
         # Campo textual com instrução de controle (vindo de PDF, foto ou digitação): os agentes
         # não rodam; os achados determinísticos (A e B) seguem disponíveis.
         metricas.registrar(perf_counter() - inicio)
-        return RespostaAnalise(achados=[*achados, *nivel_b], aviso=MSG_ENTRADA_BLOQUEADA)
-    adicionais, aviso = await _executar_agentes(fatura, lambda f: analisar_com_agentes(f, achados))
+        return RespostaAnalise(
+            achados=[*achados, *nivel_b], aviso=MSG_ENTRADA_BLOQUEADA, agentes="nao_executado"
+        )
+    adicionais, aviso, status = await _executar_agentes(
+        fatura, lambda f: analisar_com_agentes(f, achados)
+    )
     metricas.registrar(perf_counter() - inicio)
-    return RespostaAnalise(achados=[*achados, *nivel_b, *adicionais], aviso=aviso or aviso_b)
+    return RespostaAnalise(
+        achados=[*achados, *nivel_b, *adicionais], aviso=aviso or aviso_b, agentes=status
+    )
 
 
 MSG_TABELA_INDISPONIVEL = (
@@ -330,7 +412,7 @@ def _achados_b(fatura: Fatura) -> tuple[list[Achado], str | None]:
     try:
         return analisar_nivel_b_api(fatura), None
     except Exception as erro:
-        logger.warning("tabela de nível B indisponível: %s", type(erro).__name__)
+        _registrar_falha("tabela de nível B indisponível", erro)
         return [], MSG_TABELA_INDISPONIVEL
 
 
@@ -609,7 +691,7 @@ async def perguntar(pedido: PedidoPergunta, response: Response) -> RespostaPergu
             TEMPO_MAXIMO_AGENTES_SEGUNDOS,
         )
     except Exception as erro:
-        logger.warning("agentes indisponíveis na pergunta combinada: %s", type(erro).__name__)
+        mensagem, origem = _classificar_falha("/perguntar com fatura", erro)
         passo = PassoRastro(
             agente="Motor",
             acao="analisar_nivel_a",
@@ -620,9 +702,9 @@ async def perguntar(pedido: PedidoPergunta, response: Response) -> RespostaPergu
             _falha(
                 pedido,
                 "fatura",
-                MSG_AGENTES_INDISPONIVEIS,
-                "agentes_indisponiveis",
-                "agentes_indisponiveis",
+                mensagem,
+                origem,
+                origem,
                 achados=[*achados, *nivel_b],
                 rastro=[passo],
             )
@@ -631,19 +713,26 @@ async def perguntar(pedido: PedidoPergunta, response: Response) -> RespostaPergu
     return _sanitizar_saida(r)
 
 
+def _classificar_falha(contexto: str, erro: Exception) -> tuple[str, str]:
+    """Mesma regra nos dois modos do /perguntar: tempo esgotado ou agentes indisponíveis."""
+    if isinstance(erro, TimeoutError):
+        _registrar_falha(f"agentes excederam o tempo limite em {contexto}", erro, logging.WARNING)
+        return MSG_AGENTES_TEMPO_ESGOTADO, "agentes_tempo_esgotado"
+    _registrar_falha(f"agentes indisponíveis em {contexto}", erro)
+    return MSG_AGENTES_INDISPONIVEIS, "agentes_indisponiveis"
+
+
 async def _perguntar_texto(pedido: PedidoPergunta) -> RespostaPerguntaAPI:
-    try:
-        r = await _com_vaga(
-            lambda: asyncio.to_thread(
-                obter_orquestrador().responder_pergunta,
-                pedido.pergunta,
-                data_referencia=pedido.data_referencia,
-                persona=pedido.persona,
-            ),
-            TEMPO_MAXIMO_AGENTES_SEGUNDOS,
+    def responder() -> RespostaPergunta:
+        return obter_orquestrador().responder_pergunta(
+            pedido.pergunta, data_referencia=pedido.data_referencia, persona=pedido.persona
         )
-    except TimeoutError as erro:
-        raise HTTPException(504, "Os agentes não responderam a tempo.") from erro
+
+    try:
+        r = await _com_vaga(lambda: asyncio.to_thread(responder), TEMPO_MAXIMO_AGENTES_SEGUNDOS)
+    except Exception as erro:
+        mensagem, origem = _classificar_falha("/perguntar", erro)
+        return _falha(pedido, "texto", mensagem, origem, origem)
     return RespostaPerguntaAPI(
         resposta=r.resposta.texto,
         mensagem=r.mensagem.texto,

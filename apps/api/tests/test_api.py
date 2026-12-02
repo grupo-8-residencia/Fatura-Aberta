@@ -83,10 +83,11 @@ def test_falha_dos_agentes_preserva_analise_deterministica() -> None:
         total=Decimal("40"),
     )
 
-    adicionais, aviso = asyncio.run(_executar_agentes(fatura, falhar))
+    adicionais, aviso, status = asyncio.run(_executar_agentes(fatura, falhar))
 
     assert adicionais == []
     assert aviso == "A análise adicional está indisponível; os achados A seguem disponíveis."
+    assert status == "indisponivel"
 
 
 def test_timeout_dos_agentes_preserva_analise_deterministica(
@@ -104,9 +105,10 @@ def test_timeout_dos_agentes_preserva_analise_deterministica(
         total=Decimal("40"),
     )
 
-    adicionais, aviso = asyncio.run(_executar_agentes(fatura, demorar))
+    adicionais, aviso, status = asyncio.run(_executar_agentes(fatura, demorar))
 
     assert adicionais == []
+    assert status == "tempo_esgotado"
     assert aviso == "A análise adicional não respondeu a tempo; os achados A seguem disponíveis."
 
 
@@ -203,7 +205,7 @@ def test_vaga_so_volta_quando_o_trabalho_termina_mesmo_apos_timeout(
         monkeypatch.setattr(api_main, "TEMPO_MAXIMO_AGENTES_SEGUNDOS", 0.03)
         avisos = []
         for _ in range(4):  # requisições sucessivas, todas estouram o tempo
-            _, aviso = await _executar_agentes(fatura, agentes_lentos)
+            _, aviso, _ = await _executar_agentes(fatura, agentes_lentos)
             avisos.append(aviso)
         await asyncio.sleep(0.4)  # deixa terminar o que já começou
         return avisos

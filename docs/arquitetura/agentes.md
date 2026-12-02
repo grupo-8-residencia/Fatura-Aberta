@@ -263,9 +263,15 @@ O fluxo separa a leitura do PDF da análise para garantir confirmação pelo usu
 
 Campos novos da resposta (todos com valor padrão): `modo`, `achados_motor` (nível A do motor),
 `campos_fatura` (campos confirmados usados na análise) e `aviso`.
-Nas falhas dos agentes, `abstencao=true`, `origem="agentes_indisponiveis"`,
-`motivo_abstencao="agentes_indisponiveis"` e os `achados_motor` continuam na resposta. Sem
-leituras suficientes para o assunto da pergunta, `motivo_abstencao="dados_insuficientes"`.
+Nas falhas dos agentes, com ou sem fatura, a resposta é uma abstenção (nunca HTTP 500):
+`abstencao=true`, `origem` e `motivo_abstencao` iguais a `"agentes_tempo_esgotado"` (estourou
+`FA_AGENTES_TIMEOUT_S`) ou `"agentes_indisponiveis"` (qualquer outra exceção), e os `achados_motor`
+continuam na resposta. No `/analisar`, o campo `agentes` (`concluido`, `tempo_esgotado`,
+`indisponivel` ou `nao_executado`) separa falha dos agentes de ausência de achados. O log registra
+tipo, request-id e os locais da pilha, sem a mensagem da exceção, que pode repetir dados da fatura.
+A API devolve `X-Request-ID` na resposta. Reutiliza o cabeçalho recebido quando contém um UUID v4
+com hifens e gera outro nos demais casos, para que texto do cliente não vá para o log.
+Sem leituras suficientes para o assunto da pergunta, `motivo_abstencao="dados_insuficientes"`.
 
 Fluxo na tela S6-01: enviar PDF para `POST /extrair` → exibir `fatura` no formulário → usuário
 confere/corrige e confirma → enviar `fatura` confirmada para `POST /analisar` e `POST /perguntar`.
