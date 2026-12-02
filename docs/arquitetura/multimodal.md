@@ -51,7 +51,7 @@ flowchart LR
     M --> CA[Candidata: descarta PII,<br/>normaliza, remove instruções]
     CA --> C
     U -->|digita| C
-    C -->|confirmou| A[POST /analisar<br/>motor nível A + agentes]
+    C -->|confirmou| A[POST /analisar<br/>motor níveis A e B + agentes]
     C -->|com pergunta| Q[POST /perguntar<br/>fatura + pergunta]
     A --> K[Cartões de decisão]
     Q --> R[Resposta com citações]
@@ -64,10 +64,11 @@ flowchart LR
    (`fa_contratos`, sem campos de nome, endereço ou instalação).
 3. **Confirmação.** A API **não analisa** nada em `/extrair`. A tela preenche o formulário e o
    usuário confere e corrige.
-4. **Análise.** `/analisar`: `fa_motor.analisar_nivel_a` + explicações dos agentes (nível C).
+4. **Análise.** `/analisar` reúne a conferência da própria fatura (nível A), a comparação com a
+   tabela tarifária quando disponível (nível B) e as explicações dos agentes (nível C).
    `/perguntar`: `Orquestrador.responder_sobre_fatura` (Pesquisador → Analista → Auditor →
    Comunicador, ver [Agentes](agentes.md)).
-5. **Saída.** Cartões de decisão e cartão "Resposta à sua pergunta"; toda saída passa pelo
+5. **Saída.** Cartões de decisão e cartão "Resposta à sua pergunta"; a resposta de `/perguntar` passa pelo
    verificador do RF-15 (`_sanitizar_saida`).
 
 ## O que não é suportado
@@ -127,4 +128,4 @@ flowchart LR
   falhar, o plano de contingência é OCR mais formulário de confirmação. Ver
   [Sprint S5](../sprints/s5.md).
 - A tela de envio e de confirmação foi feita na #43 (fechada). O `/extrair` com assinatura, limites
-  e extração atende à S6-06 (#179); falta a revisão do par para fechar a issue.
+  e extração recebeu revisão posterior do par. A [#179 foi encerrada em 02/12/2026](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/179#issuecomment-7344561807).
