@@ -15,10 +15,12 @@ from fa_rag import DocumentoNormativo
 
 _URL = "https://openrouter.ai/api/v1/chat/completions"
 _MODELO = "openrouter/free"
+_TEMPO_LIMITE_S = 9
 _SISTEMA = (
     "Resuma o dispositivo abaixo em português claro, em uma frase de até 360 caracteres. "
-    "Use só o texto fornecido. Preserve condições e exceções. Não aplique a regra a um "
-    "caso concreto nem oriente providências. Se o trecho não bastar, devolva um resumo vazio."
+    "Reutilize as expressões do texto fornecido para preservar condições e exceções. "
+    "Não aplique a regra a um caso concreto nem oriente providências. "
+    "Se o trecho não bastar, devolva um resumo vazio."
 )
 _FORMATO = {
     "type": "json_schema",
@@ -49,7 +51,9 @@ def _pedir_resumo(chave: str, trecho_publico: str) -> str:
             {"role": "system", "content": _SISTEMA},
             {"role": "user", "content": trecho_publico},
         ],
-        "max_tokens": 220,
+        # O limite inclui o raciocínio interno e precisa reservar espaço para o JSON da resposta.
+        "max_tokens": 768,
+        "reasoning": {"effort": "low", "exclude": True},
         "temperature": 0,
         "response_format": _FORMATO,
         "provider": {
@@ -65,9 +69,13 @@ def _pedir_resumo(chave: str, trecho_publico: str) -> str:
         data=json.dumps(corpo, ensure_ascii=False).encode("utf-8"),
     )
     req.add_unredirected_header("Authorization", f"Bearer {chave}")
-    with request.build_opener(_SemRedirecionamento()).open(req, timeout=5) as resposta:
+    abridor = request.build_opener(_SemRedirecionamento())
+    with abridor.open(req, timeout=_TEMPO_LIMITE_S) as resposta:
         envelope = json.loads(resposta.read(16_384))
-    conteudo = envelope["choices"][0]["message"]["content"]
+    escolha = envelope["choices"][0]
+    if isinstance(escolha, dict) and escolha.get("finish_reason") == "length":
+        return ""
+    conteudo = escolha["message"]["content"]
     if not isinstance(conteudo, str):
         return ""
     resumo = json.loads(conteudo)["resumo"]
