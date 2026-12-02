@@ -208,8 +208,11 @@ def test_4d_pdf_com_paginas_demais(cliente: TestClient, monkeypatch: pytest.Monk
         pagina.drawString(50, 800, "pagina")
         pagina.showPage()
     pagina.save()
-    d = _extrair(cliente, buffer.getvalue())
+    resposta = cliente.post("/extrair", json={"pdf_base64": _b64(buffer.getvalue())})
+    assert resposta.status_code == 422
+    d = resposta.json()
     assert d["fatura"] is None and d["motivo"] == "pdf_muitas_paginas"
+    assert d["erro"] == api_main.MSG_PDF_MUITAS_PAGINAS.format(limite=1)
 
 
 def test_5_pdf_sem_camada_de_texto(cliente: TestClient) -> None:

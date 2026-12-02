@@ -170,6 +170,13 @@ describe("extrairFoto", () => {
 });
 
 describe("extrairPdf", () => {
+  it("preserva a orientação e o limite da API quando há páginas demais", async () => {
+    const falha = { erro: "Envie no máximo 3 páginas.", motivo: "pdf_muitas_paginas" };
+    vi.stubGlobal("fetch", vi.fn(async () => resposta(422, falha)));
+    const pdf = new File(["pdf sintético"], "fatura.pdf", { type: "application/pdf" });
+    expect(await extrairPdf(pdf)).toEqual(falha);
+  });
+
   it("trata 504 como tempo esgotado", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => resposta(504, {})));
     const pdf = new File([new Uint8Array(4)], "fatura.pdf", { type: "application/pdf" });

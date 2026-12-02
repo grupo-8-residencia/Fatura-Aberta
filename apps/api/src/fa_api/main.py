@@ -488,6 +488,8 @@ async def extrair(pedido: PedidoExtracao, response: Response) -> RespostaExtraca
             _VAGAS_PDF,
         )
     except _FalhaExtracao as erro:
+        if erro.motivo == "pdf_muitas_paginas":
+            response.status_code = 422
         return RespostaExtracao(erro=erro.mensagem, motivo=erro.motivo)
     except TimeoutError as erro:
         logger.warning("leitura do PDF excedeu o tempo limite")

@@ -366,6 +366,14 @@ export async function extrairPdf(arquivo: File): Promise<RespostaExtracao> {
     signal: AbortSignal.timeout(TEMPO_LIMITE_TEXTO_MS),
   });
   if (resposta.status === 422) {
+    const corpo: unknown = await resposta.json().catch(() => null);
+    if (
+      typeof corpo === "object" && corpo !== null &&
+      "motivo" in corpo && corpo.motivo === "pdf_muitas_paginas" &&
+      "erro" in corpo && typeof corpo.erro === "string"
+    ) {
+      return { erro: corpo.erro, motivo: corpo.motivo };
+    }
     return { erro: "O arquivo não parece um PDF válido ou passa do tamanho aceito.", motivo: "arquivo_invalido" };
   }
   if (resposta.status === 504) {
