@@ -8,7 +8,8 @@ from pathlib import Path
 
 from pydantic import ValidationError
 
-from fa_contratos import Fatura, ItemFatura
+from fa_contratos import Fatura, ItemFatura, Medidor, distribuidora_brasilia
+from fa_extracao.anonimizacao import MARCA, anonimizar
 from fa_extracao.erros import ErroExtracao
 from fa_extracao.layouts import MES_REFERENCIA, Layout, escolher_layout
 from fa_extracao.pdf import extrair_texto
@@ -54,9 +55,9 @@ def _obrigatorio(padrao: re.Pattern[str], nome: str, texto: str) -> str:
 
 def _itens(texto: str) -> list[ItemFatura]:
     itens = []
-    for achado in _LINHA_ITEM.finditer(texto):
+    for achado in _LINHA_ITEM.finditer(anonimizar(texto)):
         descricao = " ".join(achado["desc"].split())
-        if descricao.lower() in _NAO_ITENS:
+        if descricao.lower() in _NAO_ITENS or MARCA in descricao:
             continue
         numeros = re.findall(_NUMERO, achado["nums"])
         if achado["unid"] and len(numeros) >= 3:
@@ -67,6 +68,7 @@ def _itens(texto: str) -> list[ItemFatura]:
                     quantidade=quantidade,
                     unidade="kWh",
                     tarifa=tarifa,
+                    tarifa_sem_tributos=_decimal(numeros[7]) if len(numeros) == 8 else None,
                     valor=valor,
                 )
             )
@@ -85,7 +87,7 @@ def parse_texto(texto: str) -> Fatura:
     mes = _mes_referencia(texto)
     layout = escolher_layout(mes)
 
-    if layout.distribuidora.search(texto) is None:
+    if not any(distribuidora_brasilia(linha) for linha in texto.splitlines()):
         raise ErroExtracao("Distribuidora fora do escopo (Neoenergia Brasília) ou não encontrada.")
     if _obrigatorio(layout.grupo, "grupo_tarifario", texto).upper() != "B1":
         raise ErroExtracao("Grupo tarifário fora do escopo (B1).")
@@ -93,17 +95,28 @@ def parse_texto(texto: str) -> Fatura:
     medidores = list(layout.medidor.finditer(texto))
     if not medidores:
         raise ErroExtracao("Campo obrigatório não encontrado: leituras do medidor.")
-    aliquota = layout.aliquota_icms.search(texto)
+    icms = layout.icms.search(texto)
 
     try:
         fatura = Fatura(
             distribuidora="Neoenergia Brasília",
+            grupo_tarifario="B1",
             mes_referencia=mes,
             leitura_anterior=_decimal(medidores[0].group(1)),
             leitura_atual=_decimal(medidores[0].group(2)),
+            medidores=[
+                Medidor(
+                    leitura_anterior=_decimal(m[1]),
+                    leitura_atual=_decimal(m[2]),
+                    constante=_decimal(m[3]),
+                )
+                for m in medidores
+            ],
             consumo_kwh=sum((_decimal(m.group(4)) for m in medidores), start=Decimal(0)),
             bandeira=_bandeira(layout, texto),
-            aliquota_icms=None if aliquota is None else _decimal(aliquota.group(1)) / 100,
+            base_icms=None if icms is None else _decimal(icms[1]),
+            aliquota_icms=None if icms is None else _decimal(icms[2]) / 100,
+            valor_icms=None if icms is None else _decimal(icms[3]),
             itens=_itens(texto),
             total=_decimal(_obrigatorio(layout.total, "total", texto)),
         )

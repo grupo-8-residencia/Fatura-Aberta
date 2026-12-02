@@ -43,7 +43,10 @@ def test_cliente_falso_e_deterministico_e_registra_chamadas() -> None:
 
 
 def test_criar_cliente_padrao_e_falso_e_nao_usa_rede() -> None:
-    assert isinstance(llm.criar_cliente(env={}), llm.ClienteFalso)
+    cliente = llm.criar_cliente(env={})
+    assert isinstance(cliente, llm.ClienteFalso)
+    cliente.gerar(sistema="sistema de teste", prompt="pergunta sintética de conferência")
+    assert not cliente.chamadas
     with pytest.raises(ValueError, match="desconhecido"):
         llm.criar_cliente(env={"FA_LLM_PROVEDOR": "nuvem"})
 
@@ -56,6 +59,16 @@ def test_criar_cliente_ollama_usa_modelos_diferentes_para_gerador_e_juiz() -> No
     assert g.modelo == "gpt-oss:20b" and j.modelo == "qwen3:14b"
     assert g.temperatura == 0.0 and g.semente == 42
     assert g.pensar == "low" and j.pensar is False
+
+
+def test_perfil_servico_limita_recursos_do_modelo_ollama() -> None:
+    c = llm.criar_cliente_servico({"FA_LLM_PROVEDOR": "ollama"})
+    assert isinstance(c, llm.ClienteOllama)
+    assert c.modelo == "qwen2.5:1.5b" and c.timeout_s == 15
+    corpo = c._payload("regras", "pergunta", None)
+    assert corpo["keep_alive"] == "30s"
+    assert corpo["options"]["num_ctx"] == 4096
+    assert corpo["options"]["num_predict"] == 220
 
 
 def test_ollama_envia_temperatura_zero_semente_e_esquema(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -14,6 +14,7 @@
 | Fatura sintética gerada pelo projeto | Sim, em `dados/benchmark/sinteticas/` |
 | Síntese anonimizada de entrevistas | Sim, em `docs/` |
 | Capturas de tela da documentação | Sim, em `docs/assets/` |
+| Capturas de instalação da PWA | Apenas os dois arquivos do manifesto em `apps/web/public/pwa/`, produzidos com o exemplo fictício |
 | Segredos, tokens e `.env` | **Não** (use `.env.example`) |
 
 ## Barreiras automáticas

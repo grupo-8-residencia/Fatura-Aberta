@@ -18,13 +18,21 @@ classDiagram
         consumo_kwh
         bandeira
         aliquota_icms
+        base_icms
+        valor_icms
         total
+    }
+    class Medidor {
+        leitura_anterior
+        leitura_atual
+        constante
     }
     class ItemFatura {
         descricao
         quantidade
         unidade
         tarifa
+        tarifa_sem_tributos
         valor
     }
     class Achado {
@@ -50,6 +58,7 @@ classDiagram
         data_consulta
         limitacoes
     }
+    Fatura "1" --> "*" Medidor : medidores
     Fatura "1" --> "*" ItemFatura : itens
     Achado "1" --> "*" Citacao : citacoes
     Achado "1" --> "0..1" RegistroAuditavel : registro
@@ -57,6 +66,8 @@ classDiagram
 
 !!! nivel-a "Nível e categoria"
     `Achado.nivel` é um enum com exatamente `A`, `B` e `C`. `Achado.categoria` (`Categoria`) classifica o resultado nas cinco categorias da análise jurídico-regulatória: `compativel`, `divergencia_identificada`, `verificacao_necessaria`, `dados_insuficientes` e `fora_do_escopo`. Quando omitida na construção do `Achado`, é preenchida automaticamente por `categoria_derivada()`.
+
+`Fatura.medidores` agrupa as leituras e a constante de cada medidor. Quando a lista está vazia, as duas leituras do formato anterior podem representar um único medidor. `ItemFatura.tarifa` registra o preço unitário cobrado. A comparação com a referência da ANEEL usa `ItemFatura.tarifa_sem_tributos`, quando informada. `Fatura.base_icms`, `aliquota_icms` e `valor_icms` representam a tabela de tributos e ficam fora da soma dos itens cobrados.
 
 ## Privacidade
 

@@ -26,14 +26,16 @@ uv sync                      # instala o workspace (Python 3.12)
 uv run pytest                # testes
 uv run pre-commit install    # ativa os hooks (ruff, gitleaks, bloqueio de binários)
 uv run mkdocs serve          # documentação em http://127.0.0.1:8000/Fatura-Aberta/
-docker compose -f infra/docker-compose.yml up --build  # API em http://localhost:8000/saude
+docker compose up --build  # app em http://127.0.0.1:3000
 ```
+
+Consulte o [guia de operação](docs/operacao/deploy-observabilidade-carga.md) para habilitar a leitura de imagens, configurar HTTPS e verificar uma entrega.
 
 ## Estrutura
 
 ```text
 packages/   contratos, rag, motor, extracao, agentes
-apps/       api (FastAPI), web (Next.js, esqueleto)
+apps/       API FastAPI e aplicativo web instalável em Next.js
 avaliacao/  harness B1 a B5
 dados/      sintéticos e anonimizados apenas
 docs/       site MkDocs Material

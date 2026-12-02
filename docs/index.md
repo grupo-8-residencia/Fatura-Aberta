@@ -16,10 +16,10 @@ Nosso diferencial é a **transparência medida**, não uma "IA que acha erro": c
 Todo resultado do produto carrega um nível. Nenhum deles diz "ilegal" nem estima restituição: usamos linguagem de evidência e, quando faz sentido, encaminhamos para o Procon-DF ou a Defensoria.
 
 !!! nivel-a "Nível A: conferido com a própria fatura"
-    Checagem determinística com dados da própria fatura: leituras, somas, linhas, fórmula do ICMS com a alíquota impressa, parcela até 80 kWh. **É o único nível emitido automaticamente.**
+    Checagem automática com dados da própria fatura, como leituras, somas, linhas, fórmula do ICMS com a alíquota impressa e parcela até 80 kWh.
 
 !!! nivel-b "Nível B: difere da tabela oficial consultada"
-    Divergência contra a tabela oficial da ANEEL versionada (TUSD+TE e bandeira). Sai sempre com a **fonte e a data da tabela**.
+    Comparação automática da TUSD e da TE com a Tarifa de Aplicação da ANEEL, com **fonte e data da tabela**. Quando faltam dados ou uma regra validada, o resultado informa a limitação. A verificação do adicional de bandeira tarifária permanece sem conclusão nesta versão.
 
 !!! nivel-c "Nível C: indício que não dá para confirmar"
     Algo que parece estranho, mas que não conseguimos confirmar. Vira um **pedido de esclarecimento** à distribuidora.

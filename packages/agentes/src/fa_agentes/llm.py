@@ -23,6 +23,13 @@ SEMENTE = 42
 URL_PADRAO = "http://localhost:11434"
 MODELO_GERADOR_PADRAO = "gpt-oss:20b"
 MODELO_JUIZ_PADRAO = "qwen3:14b"
+_PADROES_SERVICO = {
+    "FA_LLM_MODELO": "qwen2.5:1.5b",
+    "FA_LLM_CONTEXTO": "4096",
+    "FA_LLM_MAX_TOKENS": "220",
+    "FA_LLM_TIMEOUT_S": "15",
+    "FA_LLM_KEEP_ALIVE": "30s",
+}
 
 
 @dataclass(frozen=True, slots=True)
@@ -79,6 +86,7 @@ class ClienteOllama:
     max_tokens: int | None = None
     pensar: bool | str | None = None
     cache_dir: Path | None = None
+    keep_alive: str | None = None
     provedor: str = field(default="ollama", init=False)
     _digest: str | None = field(default=None, init=False, repr=False)
 
@@ -117,6 +125,8 @@ class ClienteOllama:
             corpo["format"] = dict(esquema)
         if self.pensar is not None:
             corpo["think"] = self.pensar
+        if self.keep_alive is not None:
+            corpo["keep_alive"] = self.keep_alive
         return corpo
 
     def gerar(
@@ -158,6 +168,7 @@ class ClienteFalso:
     resposta: str | Callable[[str, str], str] = '{"resposta": "falso"}'
     modelo: str = "falso-1"
     provedor: str = field(default="falso", init=False)
+    registrar_chamadas: bool = True
     chamadas: list[tuple[str, str]] = field(default_factory=list, init=False)
 
     def versao(self) -> str:
@@ -166,7 +177,8 @@ class ClienteFalso:
     def gerar(
         self, *, sistema: str, prompt: str, esquema: Mapping[str, Any] | None = None
     ) -> RespostaLLM:
-        self.chamadas.append((sistema, prompt))
+        if self.registrar_chamadas:
+            self.chamadas.append((sistema, prompt))
         texto = self.resposta(sistema, prompt) if callable(self.resposta) else self.resposta
         return RespostaLLM(texto=texto, modelo=self.modelo, digest="falso")
 
@@ -187,7 +199,7 @@ def criar_cliente(
     ambiente = os.environ if env is None else env
     provedor = ambiente.get("FA_LLM_PROVEDOR", "falso").lower()
     if provedor == "falso":
-        return ClienteFalso()
+        return ClienteFalso(registrar_chamadas=False)
     if provedor == "ollama":
         if papel == "juiz":
             modelo = ambiente.get("FA_LLM_JUIZ_MODELO", MODELO_JUIZ_PADRAO)
@@ -199,9 +211,16 @@ def criar_cliente(
         return ClienteOllama(
             modelo=modelo, url=ambiente.get("FA_LLM_URL", URL_PADRAO), pensar=pensar,
             cache_dir=cache_dir, timeout_s=float(ambiente.get("FA_LLM_TIMEOUT_S", "600")),
+            contexto=int(ambiente.get("FA_LLM_CONTEXTO", "6144")),
             max_tokens=int(max_tokens) if max_tokens else None,
+            keep_alive=ambiente.get("FA_LLM_KEEP_ALIVE"),
         )  # fmt: skip
     raise ValueError(f"Provedor desconhecido: {provedor!r} (disponíveis: falso, ollama)")
+
+
+def criar_cliente_servico(env: Mapping[str, str]) -> ClienteLLM:
+    """Usa um gerador local leve na API sem mudar a configuração das avaliações."""
+    return criar_cliente("gerador", {**_PADROES_SERVICO, **env})
 
 
 def _commit_git(raiz: Path) -> str:

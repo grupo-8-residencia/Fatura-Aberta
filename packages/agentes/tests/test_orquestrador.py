@@ -5,9 +5,13 @@ LLM simulado (``ClienteFalso``): sem rede e sem modelo. Cada teste fixa um papel
 
 from __future__ import annotations
 
+import io
 import json
 from datetime import date
 from decimal import Decimal
+from email.message import Message
+from types import SimpleNamespace
+from urllib import error, request
 
 import pytest
 
@@ -20,6 +24,8 @@ from fa_agentes import (
     Persona,
     Pesquisador,
     contradiz_motor,
+    obter_orquestrador,
+    openrouter,
     verificar_linguagem,
 )
 from fa_contratos import Achado, Citacao, Fatura, ItemFatura, Nivel
@@ -124,6 +130,81 @@ def test_rascunho_aprovado_pelo_auditor_e_entregue() -> None:
     assert r.origem == Origem.ANALISTA_AUDITADO and not r.abstencao
     assert [p.agente for p in r.rastro] == ["Pesquisador", "Analista", "Auditor", "Comunicador"]
     assert "art. 318" in r.mensagem.texto
+
+
+def test_openrouter_envia_trecho_publico_e_usa_cache(monkeypatch: pytest.MonkeyPatch) -> None:
+    corpos: list[dict[str, object]] = []
+
+    def abrir(req: request.Request, timeout: float) -> io.BytesIO:
+        assert req.full_url == "https://openrouter.ai/api/v1/chat/completions"
+        assert req.unredirected_hdrs["Authorization"] == "Bearer chave-de-teste"
+        assert timeout == 5
+        assert isinstance(req.data, bytes)
+        corpos.append(json.loads(req.data))
+        conteudo = json.dumps({"resumo": TEXTO_OK})
+        return io.BytesIO(json.dumps({"choices": [{"message": {"content": conteudo}}]}).encode())
+
+    monkeypatch.setattr(request, "build_opener", lambda _: SimpleNamespace(open=abrir))
+    redator = openrouter.RedatorCorpusOpenRouter("chave-de-teste", [PRAZO, TOTAL])
+    orq = Orquestrador(_indice(), _llm(), motor=_motor, redator_publico=redator)
+    orq.analisar_fatura(_fatura("55"))
+    orq.responder_sobre_fatura("Por que o total diverge?", _fatura("55"))
+    assert corpos == []
+    assert redator.resumir("identificador-fora-do-corpus") == ""
+
+    pergunta = f"{PERGUNTA} MarcadorPrivado"
+    for _ in range(2):
+        resposta = orq.responder_pergunta(pergunta, data_referencia=DATA)
+        assert resposta.origem == Origem.ANALISTA_AUDITADO
+        assert resposta.resposta.citacoes[0] == PRAZO.citacao
+    assert len(corpos) == 1
+    corpo = corpos[0]
+    assert corpo["model"] == "openrouter/free"
+    assert corpo["provider"] == {
+        "data_collection": "deny",
+        "require_parameters": True,
+        "max_price": {"prompt": 0, "completion": 0, "request": 0, "image": 0},
+    }
+    assert corpo["messages"] == [
+        {"role": "system", "content": openrouter._SISTEMA},
+        {"role": "user", "content": PRAZO.texto},
+    ]
+    assert "MarcadorPrivado" not in str(corpo) and DATA.isoformat() not in str(corpo)
+
+
+@pytest.mark.parametrize("falha", [429, 404, None])
+def test_openrouter_indisponivel_cai_no_extrativo(
+    monkeypatch: pytest.MonkeyPatch, falha: int | None
+) -> None:
+    chamadas: list[str] = []
+
+    def falhar(chave: str, trecho: str) -> str:
+        chamadas.append(trecho)
+        if falha is None:
+            raise TimeoutError
+        raise error.HTTPError("https://openrouter.ai/", falha, "teste", Message(), None)
+
+    monkeypatch.setattr(openrouter, "_pedir_resumo", falhar)
+    redator = openrouter.RedatorCorpusOpenRouter("chave-de-teste", [PRAZO, TOTAL])
+    orq = Orquestrador(_indice(), _llm(), redator_publico=redator)
+    for _ in range(2):
+        resposta = orq.responder_pergunta(PERGUNTA, data_referencia=DATA)
+        assert resposta.origem == Origem.PESQUISADOR_EXTRATIVO
+        assert resposta.resposta.citacoes[0] == PRAZO.citacao
+    assert chamadas == [PRAZO.texto]
+
+
+def test_openrouter_sem_chave_mantem_indice_local(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FA_LLM_PROVEDOR", "openrouter")
+    monkeypatch.setenv("FA_RAG_EMBEDDER", "ollama:bge-m3")
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    obter_orquestrador.cache_clear()
+    try:
+        orq = obter_orquestrador()
+        assert orq.analista.redator_publico is None
+        assert isinstance(orq.analista.cliente, ClienteFalso)
+    finally:
+        obter_orquestrador.cache_clear()
 
 
 def test_rascunho_barrado_cai_na_resposta_extrativa_e_nao_abstem() -> None:

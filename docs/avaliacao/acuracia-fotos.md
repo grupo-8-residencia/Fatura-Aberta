@@ -63,8 +63,13 @@ em [F4](../frentes/f4.md)). O prompt do modelo pede a mesma coisa.
     ```bash
     uv run python scripts/acuracia_por_campo.py \
       faturas-reais/avaliacao/previsto.json faturas-reais/avaliacao/gabarito.json \
-      --saida faturas-reais/avaliacao/relatorio.md
+      --homologacao --saida faturas-reais/avaliacao/relatorio.md
     ```
+
+    `--homologacao` exige pelo menos 40 fotos com gabarito avaliável e 90% de acerto em cada
+    campo-chave do protocolo. Fotos sem nenhum campo-chave preenchido ficam fora da contagem.
+    Para uma amostra exploratória, execute o mesmo comando sem a opção e informe o tamanho da
+    amostra. A equipe F1 confere a origem, a representatividade e a autorização de uso.
 
 6. Copie para a seção Resultado só a tabela do `relatorio.md` (contagens e percentuais) e o
    `metadados.json` (modelo, digest, latência). Nenhum valor de fatura vai para o Git.

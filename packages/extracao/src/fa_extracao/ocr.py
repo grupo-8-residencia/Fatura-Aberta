@@ -1,0 +1,174 @@
+"""Interpreta texto de OCR com o parser da fatura e conserva só dados estruturados."""
+
+import re
+import unicodedata
+from collections.abc import Mapping
+from decimal import Decimal
+from typing import Any
+
+from fa_contratos import ItemFatura, distribuidora_brasilia
+from fa_extracao.anonimizacao import MARCA, anonimizar
+from fa_extracao.erros import ErroExtracao
+from fa_extracao.higienizacao import contem_instrucao_controle
+from fa_extracao.layouts import LAYOUT_NEOENERGIA_B1
+from fa_extracao.parser import _bandeira, _decimal, _itens, parse_texto
+
+_INTEIRO = r"(?:\d{1,3}(?:\.\d{3})+|\d+)"
+_NUMERO = rf"{_INTEIRO}(?:,\d+)?"
+_BANDEIRA = r"verde|amarela|vermelha(?:\s+(?:(?:patamar|p)\s*)?[12])?|escassez hidrica"
+
+_ROTULOS: dict[str, str] = {
+    "grupo_tarifario": r"classificacao\s*[:\-]?[ \t]*(b[1-4])(?:\b.*)?",
+    "mes_referencia": r"ref(?:erencia)?\s*:?\s*me{1,2}s\s*/\s*ano\s*:?\s*(\d{1,2}/\d{4})",
+    "leitura_anterior": rf"leitura anterior[ \t]*\(kwh\)[ \t]*:?[ \t]*({_NUMERO})",
+    "leitura_atual": rf"leitura atual[ \t]*\(kwh\)[ \t]*:?[ \t]*({_NUMERO})",
+    "consumo_kwh": rf"consumo[ \t]*\(kwh\)[ \t]*:?[ \t]*({_NUMERO})",
+    "bandeira": rf"bandeira tarifaria[ \t]*:?[ \t]*({_BANDEIRA})",
+    # O rótulo indica uma porcentagem. O OCR pode ler o glifo % como "Yo", "Y%" ou "%o".
+    "aliquota_icms": (
+        rf"aliquota do icms[ \t]*(?:\((?:%|yo|y%|%o)\))?[ \t]*:?[ \t]*({_NUMERO})[ \t]*%?"
+    ),
+    "total": rf"total a pagar[ \t]*(?:\(?r\$\)?)?[ \t]*:?\s*({_INTEIRO},\d{{2}})",
+}
+_CAMPOS_DO_OCR = {
+    nome: re.compile(rf"(?m)^[ \t]*{rotulo}[ \t]*$") for nome, rotulo in _ROTULOS.items()
+}
+
+
+_CABECALHO_ITENS = re.compile(r"descricao[ \t]+qtd\s*\(kwh\)\s+tarifa\s+valor\s*\(r\$\)")
+_FIM_ITENS = re.compile(r"total a pagar\b")
+_LINHA_COBRANCA = re.compile(
+    rf"(?P<descricao>[A-Za-zÀ-ÿ][^\d\r\n]*?)[ \t]+"
+    rf"(?:(?P<quantidade>{_NUMERO})[ \t]+(?P<tarifa>{_NUMERO})[ \t]+)?"
+    rf"(?P<valor>-?{_INTEIRO},\d{{2}}-?)"
+)
+_PREFIXOS_ITENS = (
+    "consumo",
+    "energia",
+    "adicional de bandeira",
+    "acrescimo de bandeira",
+    "contribuicao",
+    "ilum",
+    "credito",
+    "multa",
+    "juros",
+)
+
+
+def _sem_acentos(texto: str) -> str:
+    return "".join(
+        c for c in unicodedata.normalize("NFKD", texto) if not unicodedata.combining(c)
+    ).lower()
+
+
+def _itens_de_tabela(texto: str) -> list[dict[str, str | None]]:
+    """Lê somente as linhas de cobrança situadas na tabela identificada pelos rótulos."""
+    linhas = anonimizar(texto).splitlines()
+    cabecalhos = [
+        i
+        for i, linha in enumerate(linhas)
+        if _CABECALHO_ITENS.fullmatch(_sem_acentos(linha.strip()))
+    ]
+    if len(cabecalhos) != 1:
+        return []
+
+    itens: list[dict[str, str | None]] = []
+    for linha in linhas[cabecalhos[0] + 1 :]:
+        limpa = linha.strip()
+        if _FIM_ITENS.match(_sem_acentos(limpa)):
+            break
+        if not limpa or MARCA in limpa:
+            continue
+        achado = _LINHA_COBRANCA.fullmatch(limpa)
+        if not achado or not _sem_acentos(achado["descricao"]).startswith(_PREFIXOS_ITENS):
+            continue
+        item = achado.groupdict()
+        item["unidade"] = "kWh" if item["quantidade"] else None
+        itens.append(item)
+    return itens
+
+
+def _br(valor: Decimal | None, fator: int = 1) -> str | None:
+    return None if valor is None else format(valor * fator, "f").replace(".", ",")
+
+
+def _item(item: ItemFatura) -> dict[str, str | None]:
+    return {
+        "descricao": item.descricao,
+        "quantidade": _br(item.quantidade),
+        "unidade": item.unidade,
+        "tarifa": _br(item.tarifa),
+        "tarifa_sem_tributos": _br(item.tarifa_sem_tributos),
+        "valor": _br(item.valor),
+    }
+
+
+def _completar_layout(texto: str, parcial: dict[str, Any]) -> None:
+    """Aproveita as tabelas conhecidas mesmo quando um rótulo obrigatório não é legível."""
+    layout = LAYOUT_NEOENERGIA_B1
+    if "bandeira" not in parcial and (bandeira := _bandeira(layout, texto)):
+        parcial["bandeira"] = bandeira
+    tributos = list(layout.icms.finditer(texto))
+    if len(tributos) == 1:
+        parcial.setdefault("base_icms", tributos[0][1])
+        parcial.setdefault("aliquota_icms", tributos[0][2])
+        parcial.setdefault("valor_icms", tributos[0][3])
+
+    medidores = list(layout.medidor.finditer(texto))
+    if not medidores:
+        return
+    parcial["medidores"] = [
+        {"leitura_anterior": m[1], "leitura_atual": m[2], "constante": m[3]} for m in medidores
+    ]
+    parcial.setdefault(
+        "consumo_kwh", _br(sum((_decimal(m[4]) for m in medidores), start=Decimal(0)))
+    )
+    if "itens" not in parcial:
+        parcial["itens"] = [_item(item) for item in _itens(texto)]
+
+
+def campos_lidos_por_ocr(texto: str) -> Mapping[str, Any]:
+    """Extrai o contrato quando o layout é conhecido ou preserva os campos identificados."""
+
+    if contem_instrucao_controle(texto):
+        raise ErroExtracao("O documento contém instruções que não fazem parte da fatura.")
+    try:
+        fatura = parse_texto(texto)
+    except ErroExtracao:
+        parcial: dict[str, Any] = {}
+        sem_acentos = _sem_acentos(texto)
+        for nome, padrao in _CAMPOS_DO_OCR.items():
+            valores = set(padrao.findall(sem_acentos))
+            if len(valores) == 1:
+                parcial[nome] = valores.pop()
+        if any(distribuidora_brasilia(linha) for linha in texto.splitlines()):
+            parcial["distribuidora"] = "Neoenergia Brasília"
+        if itens := _itens_de_tabela(texto):
+            parcial["itens"] = itens
+        _completar_layout(texto, parcial)
+        if not parcial:
+            raise ErroExtracao("Não foram identificados campos da fatura.") from None
+        return parcial
+
+    return {
+        "distribuidora": fatura.distribuidora,
+        "grupo_tarifario": fatura.grupo_tarifario,
+        "mes_referencia": fatura.mes_referencia.strftime("%m/%Y"),
+        "leitura_anterior": _br(fatura.leitura_anterior),
+        "leitura_atual": _br(fatura.leitura_atual),
+        "consumo_kwh": _br(fatura.consumo_kwh),
+        "bandeira": fatura.bandeira,
+        "aliquota_icms": _br(fatura.aliquota_icms, 100),
+        "base_icms": _br(fatura.base_icms),
+        "valor_icms": _br(fatura.valor_icms),
+        "total": _br(fatura.total),
+        "itens": [_item(item) for item in fatura.itens],
+        "medidores": [
+            {
+                "leitura_anterior": _br(m.leitura_anterior),
+                "leitura_atual": _br(m.leitura_atual),
+                "constante": _br(m.constante),
+            }
+            for m in fatura.medidores
+        ],
+    }

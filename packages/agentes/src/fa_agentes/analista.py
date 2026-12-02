@@ -15,6 +15,7 @@ from datetime import date
 from typing import Any
 
 from fa_agentes.llm import ClienteLLM
+from fa_agentes.openrouter import RedatorCorpusOpenRouter
 from fa_agentes.pesquisador import Evidencias, Pesquisador
 from fa_contratos import Achado, Citacao
 from fa_rag import DocumentoNormativo, IndiceHibrido
@@ -145,12 +146,14 @@ class AnalistaNormativo:
         limiar: float = LIMIAR_PADRAO,
         top_k: int = 5,
         subgrupos: tuple[str, ...] = ("B1",),
+        redator_publico: RedatorCorpusOpenRouter | None = None,
     ) -> None:
         self.indice = indice
         self.cliente = cliente
         self.limiar = limiar
         self.top_k = top_k
         self.subgrupos = subgrupos
+        self.redator_publico = redator_publico
         self.pesquisador = Pesquisador(indice, limiar=limiar, top_k=top_k, subgrupos=subgrupos)
 
     def analisar(
@@ -167,7 +170,13 @@ class AnalistaNormativo:
         evidencias = self.pesquisador.buscar_com_citacao(consulta, data_referencia=data_referencia)
         return self.redigir(evidencias)
 
-    def redigir(self, evidencias: Evidencias, *, achado: Achado | None = None) -> RelatorioAnalise:
+    def redigir(
+        self,
+        evidencias: Evidencias,
+        *,
+        achado: Achado | None = None,
+        resumir_norma_publica: bool = False,
+    ) -> RelatorioAnalise:
         """Redige afirmações citadas sobre as evidências; sem dispositivo, nem chama o LLM."""
         consulta, data, dispositivos = (
             evidencias.consulta,
@@ -177,6 +186,13 @@ class AnalistaNormativo:
         if not dispositivos:
             # Sem dispositivo vigente acima do limiar não há o que redigir: nem chama o LLM.
             return RelatorioAnalise(consulta, data, (), ())
+        if resumir_norma_publica and self.redator_publico is not None and achado is None:
+            dispositivo = dispositivos[0]
+            resumo = self.redator_publico.resumir(dispositivo.id)
+            afirmacoes = (
+                (Afirmacao(resumo, (dispositivo.id,), (dispositivo.citacao,)),) if resumo else ()
+            )
+            return RelatorioAnalise(consulta, data, dispositivos, afirmacoes)
         prompt = _prompt(consulta, dispositivos, data)
         if achado is not None:
             prompt = f"{_bloco_motor(achado)}\n\n{prompt}"

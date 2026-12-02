@@ -21,8 +21,10 @@ RUN npm ci
 # ==================================================
 FROM base AS builder
 
-ARG NEXT_PUBLIC_API_URL
-ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+ARG NEXT_PUBLIC_API_URL=/api
+ARG FA_PROXY_API_URL=http://api:8000
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
+    FA_PROXY_API_URL=$FA_PROXY_API_URL
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -41,10 +43,8 @@ ENV NODE_ENV=production \
 RUN groupadd --system --gid 1001 nodejs \
     && useradd --system --uid 1001 --gid nodejs nextjs
 
-COPY --from=builder --chown=nextjs:nodejs \
-  /app/.next/standalone ./
-COPY --from=builder --chown=nextjs:nodejs \
-  /app/.next/static ./.next/static
+# O script de build inclui public, o manifesto de versão e .next/static no standalone.
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 
 USER nextjs
 

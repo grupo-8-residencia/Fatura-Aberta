@@ -30,6 +30,7 @@ def _fatura(mes: date, tusd: str, te: str, *, aliquota: str | None = "0.12") -> 
                 quantidade=qtd,
                 unidade="kWh",
                 tarifa=Decimal(tusd),
+                tarifa_sem_tributos=Decimal(tusd),
                 valor=(qtd * Decimal(tusd)).quantize(Decimal("0.01")),
             ),
             ItemFatura(
@@ -37,6 +38,7 @@ def _fatura(mes: date, tusd: str, te: str, *, aliquota: str | None = "0.12") -> 
                 quantidade=qtd,
                 unidade="kWh",
                 tarifa=Decimal(te),
+                tarifa_sem_tributos=Decimal(te),
                 valor=(qtd * Decimal(te)).quantize(Decimal("0.01")),
             ),
         ],

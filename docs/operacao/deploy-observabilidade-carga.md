@@ -3,11 +3,12 @@
 ## Execução local com Docker
 
 ```bash
-docker compose -f infra/docker-compose.yml up --build
+docker compose -f infra/docker-compose.yml up --build --wait
 ```
 
 A interface fica em `http://127.0.0.1:3000` e a API em
 `http://127.0.0.1:8000`. As duas portas são vinculadas apenas à máquina local.
+O navegador acessa a API pela mesma origem, em `/api`, por meio do Next.
 Use `docker compose -f infra/docker-compose.yml down` para encerrar os serviços.
 
 A imagem da API inclui `dados/normas` (corpus e manifesto normativo) e
@@ -17,12 +18,71 @@ contexto de build. O smoke do CI chama `/analisar` com uma fatura sintética de
 consumo divergente e `/perguntar`; exige explicação de nível C e citações em
 ambas as respostas.
 
+### Leitor de imagens e PDF digitalizado
+
+Para executar com o Ollama no host, instale o modelo auditado com
+`ollama pull qwen2.5vl:3b`. O Compose usa `host.docker.internal:11434` como destino.
+Em Linux, configure o Ollama para aceitar conexões da rede Docker e mantenha a
+porta protegida do acesso público. No Docker Desktop, confirme que o contêiner
+consegue alcançar o serviço do host.
+
+Outra opção é o serviço privado do Compose. Execute:
+
+```bash
+docker compose -f infra/docker-compose.yml --profile visao up -d ollama
+docker compose -f infra/docker-compose.yml exec ollama ollama pull qwen2.5vl:3b
+FA_VLM_URL=http://ollama:11434 FA_PRONTIDAO_EXIGE_VISAO=1 \
+  docker compose -f infra/docker-compose.yml up -d --build --wait api web
+```
+
+`GET /api/ready` informa separadamente a disponibilidade da tabela, do corpus, da
+foto e do PDF digitalizado. `FA_PRONTIDAO_EXIGE_VISAO=1` torna a leitura de foto
+obrigatória para a prontidão. Registre o identificador do modelo efetivamente
+instalado e valide com arquivos sintéticos. A imagem padrão contém `pdftoppm` para
+renderizar a primeira página de um PDF digitalizado em memória. Divida o arquivo
+no aparelho quando os dados principais estiverem em outra página. Campos ausentes
+podem ser corrigidos na tela antes da conferência. A leitura precisa de até 300 s
+e a primeira chamada pode carregar o modelo. O parser de PDFs com texto e a
+digitação também funcionam quando os modelos estão indisponíveis.
+
+### Perfil HTTPS
+
+Defina em `.env`:
+
+```dotenv
+FA_AMBIENTE=producao
+FA_DOMINIO=fatura.example
+FA_URL_PUBLICA=https://fatura.example
+FA_ENDERECO_HTTPS=0.0.0.0
+FA_PRONTIDAO_EXIGE_VISAO=1
+```
+
+Aponte o DNS para o host, libere TCP 80/443 e suba os serviços com
+`docker compose -f infra/docker-compose.yml --profile https up -d --build --wait`.
+A borda Caddy termina TLS, redireciona HTTP e atende `/api` na mesma origem.
+As portas diretas de web e API ficam em loopback. O Caddy usa uma rede privada
+dedicada para encaminhar o IP do cliente à API. Ajuste `FA_IP_DA_BORDA_INTERNA` e
+`FA_SUBREDE_BORDA` juntas se o intervalo conflitar com outra rede. Mantenha
+habilitada a limitação por IP e repita os testes com os valores do ambiente.
+
+Identifique o SHA dos dois artefatos antes de publicar. Confira `/api/ready`,
+`/manifest.webmanifest`, `/sw.js`, `/pwa-build.js`, `/offline.html` e os ícones
+via HTTPS. Use uma fatura sintética para provar o fluxo de ponta a ponta. Guarde
+os artefatos da versão anterior para restaurar web e API juntos em caso de
+regressão. Depois de restaurar, repita o teste de análise e de atualização do PWA.
+
 ## Observabilidade mínima
 
-- `GET /saude` confirma disponibilidade e versão da API.
-- `GET /metricas` expõe apenas quantidade de análises e duração média; não contém
-  conteúdo, identificadores ou valores de faturas.
-- Logs operacionais registram indisponibilidade dos agentes, sem registrar a fatura.
+- `GET /saude` confirma que o processo responde. `GET /ready` distingue a
+  disponibilidade das capacidades e sinaliza dependências com problema.
+- `GET /metricas` expõe a contagem de análises e a duração média.
+  `GET /metricas/processamento` expõe o p95 das até 256 últimas respostas de cada
+  rota de processamento. Os valores são locais a um processo e excluem o tempo
+  de upload e o conteúdo de faturas.
+- Logs operacionais registram indisponibilidade dos agentes com um identificador da
+  solicitação e detalhes sanitizados. O contêiner da API desabilita access logs brutos.
+- O corpo e a concorrência são limitados antes da análise. Respostas da API,
+  incluindo erros, usam `Cache-Control: no-store`.
 
 ### Revisão de privacidade dos logs
 
@@ -101,11 +161,69 @@ com a aplicação ativa. A interface e `GET /saude` responderam HTTP 200;
 o formulário com valores sintéticos exibiu o cartão de decisão. O preflight
 CORS autorizou a origem da interface e rejeitou uma origem não configurada.
 
-## Publicação externa (Render)
+## Publicação no Render Free com OCR
+
+O perfil `infra/Dockerfile.render` executa web, FastAPI, Tesseract em português e
+Poppler em um único serviço. O navegador usa `/api` na mesma origem e o
+processo da API escuta apenas no loopback do contêiner. O OCR extrai texto sem
+chamar serviços externos. A interface pede revisão dos campos lidos e permite
+preencher os que ficaram pendentes.
+
+A [interface em produção](https://fatura-aberta.onrender.com/) e a
+[verificação de prontidão](https://fatura-aberta.onrender.com/api/ready) usam
+o mesmo subdomínio do Render.
+
+No Render, crie um **Web Service** a partir do repositório público com runtime
+**Docker**, diretório raiz do repositório, caminho `infra/Dockerfile.render` e
+plano **Free**. Configure `/api/ready` como health check. Use o subdomínio HTTPS
+fornecido pelo Render. Em um workspace sem meio de pagamento, exceder as cotas
+gratuitas pode suspender temporariamente o serviço ou os novos builds. A
+instância também hiberna após inatividade.
+
+Para testar com os mesmos limites de CPU e memória:
+
+```bash
+docker build -f infra/Dockerfile.render -t fatura-aberta-render:local .
+docker run --rm --name fatura-aberta-render \
+  --cpus=0.1 --memory=512m -p 127.0.0.1:3415:10000 fatura-aberta-render:local
+```
+
+Com o serviço ativo, confira `/api/ready` e teste foto, PDF digitalizado, PDF
+com texto e conferência com dados sintéticos. Avalie a precisão da extração no
+ambiente real conforme o [protocolo de acurácia](../avaliacao/acuracia-fotos.md)
+antes de declarar concluída a homologação com faturas reais.
+
+### Geração de texto opcional
+
+Mantenha `FA_LLM_PROVEDOR=falso` ou deixe a variável ausente para usar as citações
+extraídas do corpus local. O motor de conferência, a leitura de fotos e os PDFs
+funcionam com este perfil. Ele é o padrão do serviço Render Free.
+
+Para acrescentar um resumo normativo em perguntas avulsas, configure
+`FA_LLM_PROVEDOR=openrouter` e `OPENROUTER_API_KEY` no ambiente privado da API.
+O cliente usa [`openrouter/free`](https://openrouter.ai/openrouter/free) e
+restringe [preço e coleta de dados](https://openrouter.ai/docs/guides/routing/provider-selection)
+na seleção do provedor. A busca usa o índice local. A consulta remota inclui um
+trecho público selecionado pela busca e instruções fixas. A pergunta, a data
+informada e os dados e arquivos da fatura ficam no fluxo local. Sem chave,
+modelo gratuito compatível, cota, disponibilidade ou aprovação do auditor,
+a resposta usa as citações extraídas do corpus. O cache guarda resumos do
+corpus em memória e há uma chamada remota por vez em cada processo.
+
+Para gerar texto no próprio computador, instale o
+[Qwen 2.5 de 1,5 bilhão de parâmetros](https://ollama.com/library/qwen2.5:1.5b)
+com `ollama pull qwen2.5:1.5b` e configure `FA_LLM_PROVEDOR=ollama` na API.
+No Compose, use `FA_LLM_URL=http://host.docker.internal:11434` quando o Ollama
+estiver no host. O perfil da API usa contexto de 4.096 tokens, limita a geração
+a 220 e pede ao [Ollama](https://docs.ollama.com/api/chat) que descarregue o
+modelo após 30 segundos ociosos. Use este perfil em um host com memória para o
+modelo. Os scripts de avaliação continuam com os respectivos modelos históricos.
+
+## Demonstração anterior no Render com dois serviços
 
 1. A partir da `dev` atual, crie um **Web Service Docker** para a API com
    `infra/Dockerfile.api` e contexto de build `.` (raiz do repositório).
-   Configure `FA_API_PORT=8000`, `PORT=8000` e health check `/saude`.
+   Configure `FA_API_PORT=8000`, `PORT=8000`, `FA_AMBIENTE=producao` e o health check `/ready`.
 2. Anote a URL HTTPS da API. Crie outro **Web Service Docker** para a interface,
    com `apps/web/Dockerfile` e contexto de build `apps/web`. Configure
    `NEXT_PUBLIC_API_URL` com a URL HTTPS da API **antes do build** e `PORT=3000`.
@@ -115,26 +233,26 @@ CORS autorizou a origem da interface e rejeitou uma origem não configurada.
    `NEXT_PUBLIC_API_URL` mudar. Se `FA_CORS_ORIGINS` contiver HTTP, caminho,
    credenciais ou outra origem inválida, a API não inicia e registra
    `ValueError: FA_CORS_ORIGINS deve conter apenas origens HTTPS exatas`.
-4. Confirme `GET /saude`, abra a interface e envie uma fatura sintética pelo
-   formulário. Depois execute o teste de carga e a revisão de logs acima.
+4. Confirme `GET /ready`, abra a interface e envie uma fatura sintética pelo
+   formulário. Confira o manifesto, o service worker e o fallback offline.
+   Depois execute o teste de carga e a revisão de logs acima.
 
-O `infra/docker-compose.yml` é apenas para desenvolvimento local: suas portas
-são vinculadas a `127.0.0.1` e o build da interface aponta para a API local.
-Não o use como configuração de deploy público. Na demonstração pública, use
-apenas dados sintéticos: os valores digitados são enviados à API no Render.
+Na demonstração pública, use apenas dados sintéticos. Os valores digitados
+são enviados à API no Render. Câmera e PDF digitalizado exigem um Ollama
+privado e capacidade compatível de processamento. Confirme essa capacidade
+antes de ativar a prontidão estrita.
 Configure segredos somente no painel do provedor, nunca em `NEXT_PUBLIC_*`
 nem no Git.
 
-**URLs públicas:** [interface](https://fatura-aberta-web-s6.onrender.com/) e
-[API](https://fatura-aberta-api-s6.onrender.com/saude). Os dois serviços estão
-no plano gratuito e podem hibernar após inatividade, atrasando a primeira
-requisição. Em 11/11/2026, os dois serviços passaram a usar a branch `dev`,
-com deploy manual do commit `f9e4135`; ambos ficaram com status **Live** no
-Render. O deploy automático permanece desligado.
+A [interface da demonstração](https://fatura-aberta-web-s6.onrender.com/) e a
+[API da demonstração](https://fatura-aberta-api-s6.onrender.com/saude) foram
+publicadas no plano gratuito. Em 11/11/2026, o deploy manual do commit `f9e4135`
+da branch `dev` deixou os dois serviços com status **Live**.
 
-### Rollback
+## Rollback no Render
 
 Se o deploy apresentar falhas, no painel do Render abra o serviço afetado,
 vá a **Deploys** e use **Rollback** em uma versão anterior aprovada. Confirme
-`/saude` e o fluxo sintético depois da reversão. O rollback pelo painel
-desativa o deploy automático; reative-o depois de corrigir o problema.
+`/api/ready` e o fluxo sintético depois da reversão no serviço único. O rollback
+pelo painel desativa o deploy automático. Reative-o se ele fazia parte do fluxo
+de publicação.

@@ -31,6 +31,7 @@ from fa_agentes.auditor import Auditor, Problema, divergente
 from fa_agentes.comunicador import Comunicador, Mensagem, Persona, texto_so_referencias
 from fa_agentes.linguagem import verificar_linguagem
 from fa_agentes.llm import ClienteLLM
+from fa_agentes.openrouter import RedatorCorpusOpenRouter
 from fa_agentes.pesquisador import Evidencias, Pesquisador
 from fa_contratos import Achado, Citacao, Fatura, Nivel
 from fa_rag import IndiceHibrido
@@ -151,14 +152,26 @@ def _campos_da_fatura(fatura: Fatura) -> dict[str, str]:
         "consumo_kwh": f"{fatura.consumo_kwh:f}",
         "total": f"{fatura.total:f}",
     }
-    if fatura.leitura_anterior is not None:
-        campos["leitura_anterior"] = f"{fatura.leitura_anterior:f}"
-    if fatura.leitura_atual is not None:
-        campos["leitura_atual"] = f"{fatura.leitura_atual:f}"
+    if fatura.medidores:
+        campos["quantidade_medidores"] = str(len(fatura.medidores))
+        if len(fatura.medidores) == 1:
+            medidor = fatura.medidores[0]
+            campos["leitura_anterior"] = f"{medidor.leitura_anterior:f}"
+            campos["leitura_atual"] = f"{medidor.leitura_atual:f}"
+            campos["constante_medidor"] = f"{medidor.constante:f}"
+    else:
+        if fatura.leitura_anterior is not None:
+            campos["leitura_anterior"] = f"{fatura.leitura_anterior:f}"
+        if fatura.leitura_atual is not None:
+            campos["leitura_atual"] = f"{fatura.leitura_atual:f}"
     if fatura.bandeira:
         campos["bandeira"] = fatura.bandeira
     if fatura.aliquota_icms is not None:
         campos["aliquota_icms"] = f"{fatura.aliquota_icms:f}"
+    if fatura.base_icms is not None:
+        campos["base_icms"] = f"{fatura.base_icms:f}"
+    if fatura.valor_icms is not None:
+        campos["valor_icms"] = f"{fatura.valor_icms:f}"
     return campos
 
 
@@ -195,9 +208,12 @@ class Orquestrador:
         motor: Motor | None = None,
         limiar: float = LIMIAR_PADRAO,
         top_k: int = 5,
+        redator_publico: RedatorCorpusOpenRouter | None = None,
     ) -> None:
         self.pesquisador = Pesquisador(indice, limiar=limiar, top_k=top_k)
-        self.analista = AnalistaNormativo(indice, gerador, limiar=limiar, top_k=top_k)
+        self.analista = AnalistaNormativo(
+            indice, gerador, limiar=limiar, top_k=top_k, redator_publico=redator_publico
+        )
         self.auditor = Auditor(juiz)
         self.comunicador = Comunicador()
         self.motor = motor
@@ -210,6 +226,8 @@ class Orquestrador:
         data_referencia: date,
         rastro: Rastro,
         achado: Achado | None = None,
+        *,
+        resumir_norma_publica: bool = False,
     ) -> tuple[
         Resposta, str, tuple[tuple[str, tuple[Citacao, ...]], ...], tuple[Problema, ...], Evidencias
     ]:
@@ -227,7 +245,9 @@ class Orquestrador:
         if ev.abstencao:
             return ev.resposta_extrativa, Origem.ABSTENCAO, (), (), ev
         with rastro.passo("Analista", "redigir") as d:
-            relatorio = self.analista.redigir(ev, achado=achado)
+            relatorio = self.analista.redigir(
+                ev, achado=achado, resumir_norma_publica=resumir_norma_publica
+            )
             d.append(f"{len(relatorio.afirmacoes)} afirmação(ões) proposta(s)")
         with rastro.passo("Auditor", "auditar") as d:
             auditoria = self.auditor.auditar(relatorio, achado=achado)
@@ -270,7 +290,9 @@ class Orquestrador:
         self, pergunta: str, *, data_referencia: date, persona: Persona | str = Persona.MARCIA
     ) -> RespostaPergunta:
         rastro = Rastro()
-        resposta, origem, afirm, problemas, ev = self._resolver(pergunta, data_referencia, rastro)
+        resposta, origem, afirm, problemas, ev = self._resolver(
+            pergunta, data_referencia, rastro, resumir_norma_publica=True
+        )
         with rastro.passo("Comunicador", f"adaptar para {Persona(persona).value}") as d:
             msg = self.comunicador.comunicar_resposta(
                 persona,
@@ -387,7 +409,7 @@ class Orquestrador:
         )
 
         faltam: list[str] = []
-        if _palavras(pergunta) & _TEMAS_CONSUMO:
+        if _palavras(pergunta) & _TEMAS_CONSUMO and not fatura.medidores:
             faltam = [
                 nome
                 for nome in ("leitura_anterior", "leitura_atual")

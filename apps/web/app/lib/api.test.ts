@@ -2,6 +2,9 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  DADOS_VAZIOS,
+  ITEM_VAZIO,
+  candidataParaDados,
   extrairFoto,
   extrairPdf,
   faturaParaDados,
@@ -10,6 +13,7 @@ import {
   mesParaApi,
   numeroParaApi,
   paraDecisao,
+  somarItens,
   type Achado,
   type DadosConfirmados,
   type FaturaApi,
@@ -17,6 +21,8 @@ import {
 import { validar } from "../components/FaturaAberta";
 
 const dadosBase: DadosConfirmados = {
+  ...DADOS_VAZIOS,
+  grupoTarifario: "B1",
   distribuidora: "Neoenergia Brasília",
   mesReferencia: "10/2026",
   leituraAnterior: "14.250",
@@ -24,11 +30,12 @@ const dadosBase: DadosConfirmados = {
   consumo: "262",
   bandeira: "Amarela",
   aliquotaIcms: "12,00",
-  itens: [{ id: 1, descricao: "Energia", quantidade: "262", tarifa: "0,78000", valor: "204,36" }],
+  itens: [{ ...ITEM_VAZIO, descricao: "Energia", unidade: "kWh", quantidade: "262", tarifa: "0,78000", valor: "204,36" }],
   total: "228,00",
 };
 
 const faturaApiBase: FaturaApi = {
+  grupo_tarifario: "B1",
   distribuidora: "Neoenergia Brasília",
   mes_referencia: "2026-10-01",
   leitura_anterior: "14250",
@@ -73,8 +80,8 @@ describe("mesParaApi e validação", () => {
     const erros = validar({
       ...dadosBase,
       mesReferencia: "13/2026",
-      leituraAtual: "14,512",
-      total: "228",
+      leituraAtual: "14,5,12",
+      total: "vinte e oito",
       itens: [{ ...dadosBase.itens[0], tarifa: "abc", valor: "x" }],
     });
     expect(erros).toHaveProperty("mesReferencia");
@@ -95,6 +102,15 @@ describe("montarFatura", () => {
     expect(fatura.itens[0]).toMatchObject({ quantidade: "262", unidade: "kWh", tarifa: "0.78000" });
   });
 
+  it("transmite cada medidor sem confundir primeira leitura e consumo agregado", () => {
+    const m1 = { leitura_anterior: "100", leitura_atual: "150", constante: "2" };
+    const m2 = { leitura_anterior: "0", leitura_atual: "20", constante: "1" };
+    const dados = faturaParaDados({ ...faturaApiBase, medidores: [m1, m2], leitura_anterior: null, leitura_atual: null });
+    expect(montarFatura(dados)).toMatchObject({ medidores: [m1, m2] });
+    expect(montarFatura(dados)).not.toHaveProperty("leitura_anterior");
+    expect(montarFatura(dados)).not.toHaveProperty("leitura_atual");
+  });
+
   it("não envia bandeira nem alíquota quando a fatura não as informa", () => {
     const fatura = montarFatura({ ...dadosBase, bandeira: "", aliquotaIcms: "" });
     expect(fatura).not.toHaveProperty("bandeira");
@@ -110,6 +126,41 @@ describe("faturaParaDados", () => {
     expect(dados.consumo).toBe("262");
     expect(dados.bandeira).toBe("Amarela");
     expect(dados.aliquotaIcms).toBe("12,00");
+  });
+
+  it("preserva zeros, frações, unidades, tributos e a constante do medidor na ida e volta", () => {
+    const recebida: FaturaApi = {
+      ...faturaApiBase,
+      grupo_tarifario: "B1",
+      consumo_kwh: "10.50",
+      leitura_anterior: "0",
+      leitura_atual: "10.50",
+      medidores: [{ leitura_anterior: "0", leitura_atual: "10.50", constante: "1" }],
+      base_icms: "20.40",
+      valor_icms: "0.00",
+      aliquota_icms: "0.005",
+      itens: [
+        { descricao: "Energia", quantidade: "120", unidade: "kWh", tarifa: "10", tarifa_sem_tributos: "0", valor: "20.40" },
+        { descricao: "Dias", quantidade: "0", unidade: "dias", valor: "0.00" },
+      ],
+      total: "20.40",
+    };
+    const dados = faturaParaDados(recebida);
+    expect(validar(dados)).toEqual({});
+    expect(montarFatura(dados)).toEqual(recebida);
+  });
+
+  it("mantém dados parciais em vez de inventar leituras, unidade ou grupo", () => {
+    const dados = candidataParaDados({ total: "R$ 120,00", itens: [{ descricao: "Energia", quantidade: "0" }] });
+    expect(dados).toMatchObject({ grupoTarifario: "", leituraAnterior: "", total: "120,00" });
+    expect(dados.itens[0]).toMatchObject({ quantidade: "0", unidade: "" });
+    expect(validar({ ...dadosBase, leituraAnterior: "", leituraAtual: "", itens: [] })).toEqual({});
+    expect(validar({ ...dadosBase, distribuidora: "Neoenergia Pernambuco" })).toHaveProperty("distribuidora");
+  });
+
+  it("soma valores em escalas diferentes sem usar ponto flutuante", () => {
+    const valores = ["900.719.925.474.099,12", "0,05", "-0,001", "abc"];
+    expect(somarItens(valores.map((valor) => ({ ...ITEM_VAZIO, valor })))).toBe("900.719.925.474.099,169");
   });
 
   it("deixa a alíquota vazia quando a API não a devolve", () => {
@@ -159,11 +210,11 @@ describe("cartões de decisão", () => {
   it("mantém o nível B como cartão próprio e mescla o nível C ao cartão do item A", () => {
     const achados: Achado[] = [
       { item: "Total da fatura", nivel: "A", descricao: "Soma confere.", valor_esperado: "10", valor_cobrado: "10" },
-      { item: "Tarifa TUSD+TE", nivel: "B", descricao: "Tabela.", abstencao: true },
+      { item: "Total da fatura", nivel: "B", descricao: "Tabela.", abstencao: true },
       { item: "Total da fatura", nivel: "C", descricao: "Norma sobre o total." },
     ];
     const cartoes = montarDecisoes(achados);
-    expect(cartoes.map((c) => c.titulo)).toEqual(["Total da fatura", "Tarifa TUSD+TE"]);
+    expect(cartoes.map((c) => c.titulo)).toEqual(["Total da fatura", "Total da fatura"]);
     expect(cartoes[0].explicacoes).toHaveLength(1);
     expect(cartoes[1].nivel).toBe("B");
   });
@@ -203,6 +254,11 @@ describe("extrairFoto", () => {
     expect(r.erro).toBeTruthy();
   });
 
+  it("trata um objeto com campos incompatíveis em vez de preencher dados inválidos", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => resposta(200, { fatura: { ...faturaApiBase, itens: null } })));
+    await expect(extrairFoto(foto("image/webp"))).rejects.toThrow("formato inesperado");
+  });
+
   it("lança erro para resposta 500, sem mensagem inventada", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => resposta(500, {})));
     await expect(extrairFoto(foto("image/webp"))).rejects.toThrow("500");
@@ -210,16 +266,24 @@ describe("extrairFoto", () => {
 });
 
 describe("extrairPdf", () => {
+  it("recusa arquivos sem assinatura de PDF antes de enviar bytes", async () => {
+    const fetchFalso = vi.fn();
+    vi.stubGlobal("fetch", fetchFalso);
+    const arquivo = new File(["texto"], "fatura.pdf", { type: "application/pdf" });
+    expect((await extrairPdf(arquivo)).motivo).toBe("arquivo_invalido");
+    expect(fetchFalso).not.toHaveBeenCalled();
+  });
+
   it("preserva a orientação e o limite da API quando há páginas demais", async () => {
     const falha = { erro: "Envie no máximo 3 páginas.", motivo: "pdf_muitas_paginas" };
     vi.stubGlobal("fetch", vi.fn(async () => resposta(422, falha)));
-    const pdf = new File(["pdf sintético"], "fatura.pdf", { type: "application/pdf" });
+    const pdf = new File(["%PDF-1.7"], "fatura.pdf", { type: "application/pdf" });
     expect(await extrairPdf(pdf)).toEqual(falha);
   });
 
   it("trata 504 como tempo esgotado", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => resposta(504, {})));
-    const pdf = new File([new Uint8Array(4)], "fatura.pdf", { type: "application/pdf" });
+    const pdf = new File(["%PDF-1.7"], "fatura.pdf", { type: "application/pdf" });
     const r = await extrairPdf(pdf);
     expect(r.motivo).toBe("tempo_esgotado");
   });
