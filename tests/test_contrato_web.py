@@ -108,6 +108,13 @@ def test_mudar_elemento_de_lista_faz_contrato_falhar() -> None:
         _conferir("Achado", esquema)
 
 
+def test_remover_unidade_enviada_em_montar_fatura_faz_contrato_falhar() -> None:
+    esquema = Fatura.model_json_schema(mode="serialization")
+    del esquema["$defs"]["ItemFatura"]["properties"]["unidade"]
+    with pytest.raises(AssertionError, match=r"sumiu: FaturaApi\.itens\[\]\.unidade"):
+        _conferir("FaturaApi", esquema)
+
+
 def test_mudar_valores_de_nivel_faz_contrato_falhar() -> None:
     esquema = Achado.model_json_schema(mode="serialization")
     esquema["$defs"]["Nivel"]["enum"].append("D")
