@@ -134,7 +134,7 @@ export function formatarData(iso: string): string {
   return d && m && a ? `${d}/${m}/${a}` : iso;
 }
 
-export function montarFatura(dados: DadosConfirmados) {
+export function montarFatura(dados: DadosConfirmados): FaturaApi {
   return {
     distribuidora: dados.distribuidora.trim(),
     mes_referencia: mesParaApi(dados.mesReferencia),
@@ -259,7 +259,13 @@ export type FaturaApi = {
   leitura_anterior?: string | null;
   leitura_atual?: string | null;
   consumo_kwh: string;
-  itens: { descricao: string; quantidade?: string | null; tarifa?: string | null; valor: string }[];
+  itens: {
+    descricao: string;
+    quantidade?: string | null;
+    unidade?: string | null;
+    tarifa?: string | null;
+    valor: string;
+  }[];
   total: string;
   bandeira?: string | null;
   aliquota_icms?: string | null;
