@@ -187,3 +187,33 @@ def test_request_id_so_e_aceito_quando_seguro(recebido: str, ecoa: bool) -> None
     devolvido = resposta.headers["X-Request-ID"]
     assert (devolvido == recebido) is ecoa
     assert 1 <= len(devolvido) <= 64
+
+
+def test_erro_inesperado_com_origem_permitida_tem_cabecalhos_de_cors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """O 500 da última barreira passa pelo CORS: o front em outra origem lê o corpo e o id."""
+
+    def quebrar(_: Fatura) -> list[Achado]:
+        raise ZeroDivisionError(PII)
+
+    monkeypatch.setattr(api_main, "analisar_nivel_a", quebrar)
+    origem = "http://localhost:3000"
+    resposta = _cliente().post(
+        "/analisar", json=FATURA, headers={"Origin": origem, "X-Request-ID": "cors-500"}
+    )
+
+    assert resposta.status_code == 500
+    assert resposta.headers["access-control-allow-origin"] == origem
+    assert "x-request-id" in resposta.headers["access-control-expose-headers"].lower()
+    assert resposta.headers["X-Request-ID"] == "cors-500"
+    assert resposta.json()["request_id"] == "cors-500"
+
+
+def test_resposta_normal_com_origem_permitida_expoe_o_request_id() -> None:
+    origem = "http://localhost:3000"
+    resposta = _cliente().get("/saude", headers={"Origin": origem})
+
+    assert resposta.headers["access-control-allow-origin"] == origem
+    assert "x-request-id" in resposta.headers["access-control-expose-headers"].lower()
+    assert resposta.headers["X-Request-ID"]

@@ -301,14 +301,6 @@ def origens_permitidas() -> list[str]:
 
 
 app = FastAPI(title="Fatura Aberta - API", version=__version__)
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origens_permitidas(),
-    allow_credentials=False,
-    allow_methods=["GET", "POST"],
-    allow_headers=["content-type", "x-request-id"],
-    expose_headers=["x-request-id"],
-)
 metricas = MetricasAnalise()
 
 
@@ -334,6 +326,19 @@ async def _com_request_id(request: Request, call_next: Callable[[Request], Await
         _REQUEST_ID.reset(token)
     resposta.headers["X-Request-ID"] = rid
     return resposta
+
+
+# O CORS é registrado DEPOIS do middleware do request-id para ficar POR FORA dele (no Starlette,
+# o último middleware registrado é o mais externo). Assim até o 500 criado pela última barreira
+# passa pelo CORS e o front em outra origem consegue ler o ``detail`` e o ``request_id``.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origens_permitidas(),
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["content-type", "x-request-id"],
+    expose_headers=["x-request-id"],
+)
 
 
 @app.exception_handler(RequestValidationError)
