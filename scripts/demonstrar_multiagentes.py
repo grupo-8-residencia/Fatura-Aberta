@@ -37,6 +37,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
+from typing import Any
 
 from fa_agentes import (
     ClienteFalso,
@@ -150,7 +151,30 @@ def _cliente(modo: str, comportamento: str, fonte: str | None = None) -> Cliente
     return ClienteFalso(resposta=analista_simulado(comportamento, fonte))
 
 
+# Caracteres que a demonstração imprime e que o cp1252 (console padrão do Windows) não codifica.
+_AMOSTRA_SAIDA = "→ çãõé"
+
+
+def garantir_saida_utf8(fluxo: Any = None) -> None:
+    """Troca a codificação da saída para UTF-8 quando a atual não codifica a demonstração.
+
+    Em console cp1252 (Windows) a seta "→" levantava ``UnicodeEncodeError`` sem
+    ``PYTHONUTF8=1`` (#187). A troca só acontece quando é necessária, mantém os caracteres e
+    não mexe em fluxos sem ``reconfigure`` (como o ``capsys`` dos testes).
+    """
+    fluxo = sys.stdout if fluxo is None else fluxo
+    try:
+        _AMOSTRA_SAIDA.encode(getattr(fluxo, "encoding", None) or "ascii")
+        return
+    except (LookupError, UnicodeEncodeError):
+        pass
+    reconfigurar = getattr(fluxo, "reconfigure", None)
+    if reconfigurar is not None:
+        reconfigurar(encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
+    garantir_saida_utf8()
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     ap.add_argument("--llm", choices=["simulado", "ollama"], default="simulado")
     ap.add_argument("--persona", choices=[p.value for p in Persona], default=None,
