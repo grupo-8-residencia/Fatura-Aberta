@@ -7,12 +7,14 @@ import {
   faturaParaDados,
   montarDecisoes,
   montarFatura,
+  mesParaApi,
   numeroParaApi,
   paraDecisao,
   type Achado,
   type DadosConfirmados,
   type FaturaApi,
 } from "./api";
+import { validar } from "../components/FaturaAberta";
 
 const dadosBase: DadosConfirmados = {
   distribuidora: "Neoenergia Brasília",
@@ -57,6 +59,29 @@ describe("numeroParaApi", () => {
   it("converte o número brasileiro para o formato da API", () => {
     expect(numeroParaApi("14.512")).toBe("14512");
     expect(numeroParaApi("1.234,56")).toBe("1234.56");
+  });
+});
+
+describe("mesParaApi e validação", () => {
+  it("converte o mês e aceita os campos confirmados com e sem tarifa", () => {
+    expect(mesParaApi("10/2026")).toBe("2026-10-01");
+    expect(validar(dadosBase)).toEqual({});
+    expect(validar({ ...dadosBase, itens: [{ ...dadosBase.itens[0], tarifa: "" }] })).toEqual({});
+  });
+
+  it("recusa valores inválidos antes do envio à API", () => {
+    const erros = validar({
+      ...dadosBase,
+      mesReferencia: "13/2026",
+      leituraAtual: "14,512",
+      total: "228",
+      itens: [{ ...dadosBase.itens[0], tarifa: "abc", valor: "x" }],
+    });
+    expect(erros).toHaveProperty("mesReferencia");
+    expect(erros).toHaveProperty("leituraAtual");
+    expect(erros).toHaveProperty("total");
+    expect(erros).toHaveProperty("item-1-tarifa");
+    expect(erros).toHaveProperty("item-1-valor");
   });
 });
 
@@ -108,6 +133,21 @@ describe("cartões de decisão", () => {
     expect(paraDecisao({ ...base, categoria: "fora_do_escopo" }, 0).resultado).toBe(
       "Fora do escopo",
     );
+  });
+
+  it("distingue divergência, compatibilidade, abstenção e referência normativa", () => {
+    const citacao = { ato: "Resolução de teste", dispositivo: "art. 1", vigencia_inicio: "2026-01-01", url: "https://example.com/norma" };
+    const achados: Achado[] = [
+      { ...base, valor_esperado: "10.00", valor_cobrado: "11.00" },
+      { ...base, item: "Total", valor_esperado: "10.00", valor_cobrado: "10.00" },
+      { ...base, item: "Tarifa", abstencao: true },
+      { ...base, item: "Norma", nivel: "C", citacoes: [citacao] },
+    ];
+    const cartoes = montarDecisoes(achados);
+    expect(cartoes.map((c) => c.resultado)).toEqual([
+      "Divergência encontrada", "Compatível", "Não foi possível concluir", "Referência normativa",
+    ]);
+    expect(cartoes[3].fontes).toEqual([citacao]);
   });
 
   it("leva o registro auditável para o cartão", () => {

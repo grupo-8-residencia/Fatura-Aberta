@@ -158,7 +158,7 @@ const MOEDA = /^(?:\d+|\d{1,3}(?:\.\d{3})+),\d{2}$/;
 const MOEDA_ITEM = /^-?(?:\d+|\d{1,3}(?:\.\d{3})+),\d{2}$/;
 const DECIMAL = /^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,6})?$/;
 
-function validar(d: DadosConfirmados): Erros {
+export function validar(d: DadosConfirmados): Erros {
   const erros: Erros = {};
   if (!d.distribuidora.trim()) erros.distribuidora = "Informe o nome da distribuidora.";
   if (!/^(0[1-9]|1[0-2])\/\d{4}$/.test(d.mesReferencia))
