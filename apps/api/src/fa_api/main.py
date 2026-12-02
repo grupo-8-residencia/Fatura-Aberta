@@ -3,6 +3,7 @@
 import asyncio
 import base64
 import binascii
+import contextlib
 import contextvars
 import functools
 import logging
@@ -34,7 +35,14 @@ from fa_agentes import (
     verificar_linguagem,
 )
 from fa_api import __version__
-from fa_api.documentos import primeira_pagina, validar_foto
+from fa_api.documentos import (
+    MAX_PIXELS,
+    MAX_PIXELS_TESSERACT,
+    ExtratorTesseract,
+    primeira_pagina,
+    tesseract_disponivel,
+    validar_foto,
+)
 from fa_api.limites import LimitesDeEntrada
 from fa_contratos import Achado, Citacao, Fatura
 from fa_extracao import ErroExtracao, FaturaCandidata, VlmIndisponivel
@@ -212,6 +220,9 @@ MSG_AGENTES_INDISPONIVEIS = (
 TAMANHO_MAXIMO_FOTO_BYTES = 10 * 1024 * 1024  # mesmo limite do extrator de foto (vlm.py)
 TAMANHO_MAXIMO_FOTO_BASE64 = 4 * ((TAMANHO_MAXIMO_FOTO_BYTES + 2) // 3)
 TEMPO_MAXIMO_FOTO_SEGUNDOS = float(os.getenv("FA_FOTO_TIMEOUT_S", "300"))
+LEITOR_IMAGEM = os.getenv("FA_LEITOR_IMAGEM", "ollama")
+if LEITOR_IMAGEM not in {"ollama", "tesseract"}:
+    raise ValueError("FA_LEITOR_IMAGEM deve ser ollama ou tesseract.")
 OCR_PDF = os.getenv("FA_OCR_PDF", "0") == "1"
 VISAO_OBRIGATORIA = os.getenv("FA_PRONTIDAO_EXIGE_VISAO", "0") == "1"
 AMBIENTE_PRODUCAO = os.getenv("FA_AMBIENTE", "local") == "producao"
@@ -454,10 +465,10 @@ def _capacidades() -> dict[str, bool]:
     except Exception as erro:
         _registrar_falha("corpus normativo indisponível", erro)
         corpus = False
-    try:
-        visao = bool(criar_extrator().versao(timeout=2))
-    except (VlmIndisponivel, TypeError, AttributeError):
-        visao = False
+    visao = tesseract_disponivel() if LEITOR_IMAGEM == "tesseract" else False
+    if LEITOR_IMAGEM == "ollama":
+        with contextlib.suppress(VlmIndisponivel, TypeError, AttributeError):
+            visao = bool(criar_extrator().versao(timeout=2))
     return {
         "tarifas": tarifas,
         "corpus": corpus,
@@ -727,7 +738,12 @@ def _resposta_da_foto(dados: bytes) -> RespostaExtracao:
         validar_escopo_candidata,
     )
 
-    candidata = extrair_candidata(dados, criar_extrator())
+    extrator = (
+        ExtratorTesseract(TEMPO_MAXIMO_FOTO_SEGUNDOS)
+        if LEITOR_IMAGEM == "tesseract"
+        else criar_extrator()
+    )
+    candidata = extrair_candidata(dados, extrator)
     try:
         validar_escopo_candidata(candidata)
         pendentes = campos_pendentes(candidata)
@@ -755,7 +771,8 @@ def _ler_imagem(dados: bytes, *, digitalizado: bool) -> RespostaExtracao:
         dados = primeira_pagina(dados, min(TEMPO_MAXIMO_FOTO_SEGUNDOS, 15.0))
     else:
         try:
-            validar_foto(dados)
+            max_pixels = MAX_PIXELS_TESSERACT if LEITOR_IMAGEM == "tesseract" else MAX_PIXELS
+            validar_foto(dados, max_pixels=max_pixels)
         except ErroExtracao as erro:
             return RespostaExtracao(erro=str(erro), motivo="imagem_invalida")
     return _resposta_da_foto(dados)
@@ -787,7 +804,7 @@ async def _ler_por_visao(dados: bytes, *, digitalizado: bool = False) -> Respost
 
 @app.post("/extrair-foto", response_model=RespostaExtracao)
 async def extrair_foto(pedido: PedidoFoto, response: Response) -> RespostaExtracao:
-    """Lê a foto com o modelo de visão local e devolve os campos para confirmação.
+    """Lê a foto com o leitor local e devolve os campos para confirmação.
 
     Erros de formato e de leitura voltam com ``motivo``. Leitor indisponível vira 503 e tempo
     esgotado vira 504; em nenhum caso a resposta traz a imagem, o texto lido ou um traceback.

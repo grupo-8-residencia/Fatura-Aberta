@@ -161,6 +161,34 @@ com a aplicação ativa. A interface e `GET /saude` responderam HTTP 200;
 o formulário com valores sintéticos exibiu o cartão de decisão. O preflight
 CORS autorizou a origem da interface e rejeitou uma origem não configurada.
 
+## Publicação no Render Free com OCR
+
+O perfil `infra/Dockerfile.render` executa web, FastAPI, Tesseract em português e
+Poppler em um único serviço. O navegador usa `/api` na mesma origem e o
+processo da API escuta apenas no loopback do contêiner. O OCR extrai texto sem
+chamar serviços externos. A interface pede revisão dos campos lidos e permite
+preencher os que ficaram pendentes.
+
+No Render, crie um **Web Service** a partir do repositório público com runtime
+**Docker**, diretório raiz do repositório, caminho `infra/Dockerfile.render` e
+plano **Free**. Configure `/api/ready` como health check. Use o subdomínio HTTPS
+fornecido pelo Render. Em um workspace sem meio de pagamento, exceder as cotas
+gratuitas pode suspender temporariamente o serviço ou os novos builds. A
+instância também hiberna após inatividade.
+
+Para testar com os mesmos limites de CPU e memória:
+
+```bash
+docker build -f infra/Dockerfile.render -t fatura-aberta-render:local .
+docker run --rm --name fatura-aberta-render \
+  --cpus=0.1 --memory=512m -p 127.0.0.1:3415:10000 fatura-aberta-render:local
+```
+
+Com o serviço ativo, confira `/api/ready` e teste foto, PDF digitalizado, PDF
+com texto e conferência com dados sintéticos. Avalie a precisão da extração no
+ambiente real conforme o [protocolo de acurácia](../avaliacao/acuracia-fotos.md)
+antes de declarar concluída a homologação com faturas reais.
+
 ## Publicação externa (Render)
 
 1. A partir da `dev` atual, crie um **Web Service Docker** para a API com
