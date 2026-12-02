@@ -40,3 +40,9 @@ def test_main_devolve_codigo_de_saida(capsys: pytest.CaptureFixture[str]) -> Non
     assert bb.main(["README.md", "docs/assets/a.png"]) == 0
     assert bb.main(["README.md", "fatura.pdf"]) == 1
     assert "fatura.pdf" in capsys.readouterr().out
+
+
+def test_capturas_pwa_permite_apenas_os_caminhos_declarados() -> None:
+    assert not bb.bloqueado("apps/web/public/pwa/captura-celular.jpg")
+    assert not bb.bloqueado("apps/web/public/pwa/captura-desktop.jpg")
+    assert bb.bloqueado("apps/web/public/pwa/outra-captura.jpg")

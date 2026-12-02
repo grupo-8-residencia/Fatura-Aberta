@@ -16,9 +16,8 @@ _REGRAS_NIVEL_A: tuple[tuple[str, str], ...] = (
     ("Linha:", "A3: quantidade x tarifa contra o valor da linha"),
     ("ICMS", "A: alíquota de ICMS impressa aplicada à base"),
     ("Parcela até 80 kWh", "A: parcela de até 80 kWh (regra tarifária do B1)"),
-    ("Consumo medido", "A2: diferença entre as leituras contra o consumo informado"),
+    ("Consumo medido", "A2: soma das diferenças de leitura ajustadas pelas constantes"),
     ("Total da fatura", "A1: soma das linhas contra o total informado"),
-    ("Dados disponíveis", "A: dados insuficientes para a conferência"),
 )
 _LIMITACOES_NIVEL_A = ["Checagem feita só com os valores impressos na fatura informada"]
 _LIMITACOES_NIVEL_B = [

@@ -43,7 +43,10 @@ def test_cliente_falso_e_deterministico_e_registra_chamadas() -> None:
 
 
 def test_criar_cliente_padrao_e_falso_e_nao_usa_rede() -> None:
-    assert isinstance(llm.criar_cliente(env={}), llm.ClienteFalso)
+    cliente = llm.criar_cliente(env={})
+    assert isinstance(cliente, llm.ClienteFalso)
+    cliente.gerar(sistema="sistema de teste", prompt="pergunta sintética de conferência")
+    assert not cliente.chamadas
     with pytest.raises(ValueError, match="desconhecido"):
         llm.criar_cliente(env={"FA_LLM_PROVEDOR": "nuvem"})
 

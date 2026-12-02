@@ -1,0 +1,95 @@
+import { expect, test } from "@playwright/test";
+import axeCore from "axe-core";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+
+const pdf = path.resolve(process.cwd(), "../../docs/assets/demo-s5/fatura-sintetica-demo.pdf");
+
+test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Começar", exact: true }).click();
+  await page.locator("#pdf-fatura").setInputFiles(pdf);
+  const enviar = page.getByRole("button", { name: "Enviar arquivo para leitura" });
+  await expect(enviar).toBeDisabled();
+  await page.getByRole("checkbox", { name: /concordo com o processamento/i }).check();
+
+  const extraido = page.waitForResponse((response) =>
+    response.url().endsWith("/extrair") && response.request().method() === "POST"
+  );
+  await enviar.click();
+  expect((await extraido).status()).toBe(200);
+  await expect(page.getByText(/campos lidos do PDF/i)).toBeVisible();
+  await expect(page.locator("#mesReferencia")).toHaveValue("06/2026");
+  await page.locator("#pergunta").fill("O consumo informado confere com as leituras do medidor?");
+  const rede = page.waitForResponse((response) =>
+    response.url().endsWith("/analisar") && response.request().method() === "POST"
+  );
+  await page.getByRole("button", { name: "Confirmar e conferir" }).click();
+  const resposta = await rede;
+  expect(resposta.status()).toBe(200);
+  const enviada = resposta.request().postDataJSON();
+  expect(Number(enviada.itens.find((item: { descricao: string }) =>
+    /tusd/i.test(item.descricao)
+  ).quantidade)).toBe(120);
+
+  await expect(page.getByRole("heading", { name: "Cartões de decisão" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Resposta à sua pergunta" })).toBeVisible();
+  expect(await page.locator(".decision-card").count()).toBeGreaterThan(2);
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Baixar relatório" }).click();
+  const arquivo = await download;
+  expect(arquivo.suggestedFilename()).toMatch(/relat.rio|fatura/i);
+  const relatorio = await readFile(await arquivo.path(), "utf8");
+  expect(relatorio).toContain("130,40");
+  expect(relatorio).toContain("06/2026");
+  expect(relatorio).toMatch(/\bANEEL\b/i);
+  expect(relatorio).toMatch(/Cálculo:/i);
+  await page.setViewportSize({ width: 320, height: 568 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const detalhes = await page.locator(".decision-registro summary").first().boundingBox();
+  expect(detalhes?.height).toBeGreaterThanOrEqual(44);
+
+  await page.getByRole("button", { name: "Limpar dados" }).click();
+  await page.getByRole("button", { name: "Limpar", exact: true }).click();
+  await page.getByRole("navigation").getByRole("button", { name: "Conferência" }).click();
+  await expect(page.getByText(/fatura de 06\/2026/i)).toHaveCount(0);
+  await expect(page.locator(".decision-card")).toHaveCount(0);
+});
+
+test("formulário responde a telas estreitas, paisagem e teclado", async ({ browser }, info) => {
+  const context = await browser.newContext({ baseURL: info.project.use.baseURL, colorScheme: "light" });
+  try {
+    const page = await context.newPage();
+    await page.goto("/");
+    await page.getByRole("button", { name: "Começar", exact: true }).click();
+
+    for (const [width, height] of [[320, 568], [568, 320], [390, 844], [768, 1024],
+      [1024, 768], [1440, 900], [1920, 1080], [2560, 1440]]) {
+      await page.setViewportSize({ width, height });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+
+    await page.setViewportSize({ width: 320, height: 568 });
+    const guia = page.getByRole("button", { name: "Guia do Faísca" });
+    await guia.click();
+    await expect(page.getByRole("button", { name: "Fechar", exact: true })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(guia).toBeFocused();
+
+    await page.evaluate(axeCore.source);
+    const inspecionarAcessibilidade = () => page.evaluate(async () => {
+      const { axe } = window as Window & { axe?: typeof axeCore };
+      if (!axe) throw new Error("Axe não foi carregado.");
+      const resultado = await axe.run(document, {
+        runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] },
+      });
+      return resultado.violations.map(({ id, nodes }) => ({ id, elementos: nodes.map(({ target }) => target) }));
+    });
+    expect(await inspecionarAcessibilidade()).toEqual([]);
+    await page.getByRole("button", { name: /Tema: claro/ }).click();
+    expect(await inspecionarAcessibilidade()).toEqual([]);
+  } finally {
+    await context.close();
+  }
+});

@@ -8,6 +8,7 @@ from fa_extracao.confirmacao import (
     analisar_foto,
     campos_pendentes,
     confirmar,
+    validar_escopo_candidata,
 )
 from fa_extracao.erros import ErroExtracao, ForaDoEscopo, VlmIndisponivel
 from fa_extracao.higienizacao import contem_instrucao_controle, higienizar_texto_extraido
@@ -39,4 +40,5 @@ __all__ = [
     "higienizar_texto_extraido",
     "parse_pdf",
     "parse_texto",
+    "validar_escopo_candidata",
 ]

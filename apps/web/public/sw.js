@@ -1,51 +1,77 @@
-// Service worker do Fatura Aberta.
-// - Páginas: rede primeiro; o cache (por URL) só serve no modo offline.
-// - Arquivos do Next com hash no nome (/_next/static/): cache primeiro, porque nunca mudam.
-// - Demais arquivos (manifest, ícones): rede primeiro, para não ficarem presos numa versão antiga.
-// Respostas da API (outra origem) nunca são guardadas. Troque CACHE ao mudar a estratégia.
-const CACHE = "fatura-aberta-v2";
-const SHELL = ["/", "/manifest.webmanifest", "/icones/192.png", "/icones/512.png"];
+/* global importScripts, self, caches */
+importScripts("/pwa-build.js");
 
-self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));
-  self.skipWaiting();
-});
+const prefixo = "fatura-aberta-";
+const nomeCache = prefixo + self.FATURA_BUILD;
+const paginaOffline = "/offline.html";
+const recursosPublicos = new Set([
+  paginaOffline,
+  "/offline.css",
+  "/manifest.webmanifest",
+  "/icones/192.png",
+  "/icones/512.png",
+  "/icones/maskable-512.png",
+  "/icones/180.png",
+]);
 
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches
-      .keys()
-      .then((chaves) => Promise.all(chaves.filter((c) => c !== CACHE).map((c) => caches.delete(c)))),
+self.addEventListener("install", (evento) => {
+  evento.waitUntil(
+    caches.open(nomeCache).then((cache) => cache.addAll([...recursosPublicos])),
   );
-  self.clients.claim();
 });
 
-function guardar(request, resposta) {
-  if (resposta.ok) {
-    const copia = resposta.clone();
-    caches.open(CACHE).then((cache) => cache.put(request, copia));
+self.addEventListener("activate", (evento) => {
+  evento.waitUntil((async () => {
+    const nomes = await caches.keys();
+    await Promise.all(nomes.filter((nome) =>
+      nome.startsWith(prefixo) && nome !== nomeCache
+    ).map((nome) => caches.delete(nome)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener("message", (evento) => {
+  if (evento.data === "ATIVAR_ATUALIZACAO") {
+    evento.waitUntil(self.skipWaiting());
+  }
+});
+
+async function navegar(request) {
+  try {
+    return await fetch(request);
+  } catch {
+    const cache = await caches.open(nomeCache);
+    return (await cache.match(paginaOffline)) ?? Response.error();
+  }
+}
+
+async function recursoPublico(request) {
+  const cache = await caches.open(nomeCache);
+  const salvo = await cache.match(request);
+  if (salvo) return salvo;
+
+  const resposta = await fetch(request);
+  if (resposta.ok && !resposta.redirected && resposta.type === "basic" &&
+      !/\b(?:private|no-store)\b/i.test(resposta.headers.get("Cache-Control") ?? "")) {
+    try {
+      await cache.put(request, resposta.clone());
+    } catch {
+      // A resposta da rede continua disponível se o armazenamento estiver cheio.
+    }
   }
   return resposta;
 }
 
-function redePrimeiro(request, reserva) {
-  return fetch(request)
-    .then((resposta) => guardar(request, resposta))
-    .catch(() => caches.match(request).then((r) => r ?? (reserva ? caches.match(reserva) : r)));
-}
-
-self.addEventListener("fetch", (event) => {
-  const { request } = event;
+self.addEventListener("fetch", (evento) => {
+  const { request } = evento;
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (request.method !== "GET" || url.origin !== self.location.origin ||
+      url.pathname === "/api" || url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(redePrimeiro(request, "/"));
-  } else if (url.pathname.startsWith("/_next/static/")) {
-    event.respondWith(
-      caches.match(request).then((guardada) => guardada ?? fetch(request).then((r) => guardar(request, r))),
-    );
-  } else {
-    event.respondWith(redePrimeiro(request));
+    evento.respondWith(navegar(request));
+  } else if (!url.search && (recursosPublicos.has(url.pathname) ||
+    url.pathname.startsWith("/_next/static/"))) {
+    evento.respondWith(recursoPublico(request));
   }
 });

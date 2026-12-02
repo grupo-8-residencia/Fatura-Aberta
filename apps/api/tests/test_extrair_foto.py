@@ -7,18 +7,29 @@ import base64
 import logging
 import tempfile
 from collections.abc import Mapping
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from PIL import Image
+from pypdf import PdfWriter
 
 import fa_api.main as api_main
 import fa_extracao
 from fa_api.main import MSG_FOTO_NAO_LIDA, MSG_LEITOR_INDISPONIVEL, MSG_LEITURA_INCOMPLETA, app
 from fa_extracao import ErroExtracao, VlmIndisponivel
 
-PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
+
+def _png() -> bytes:
+    buffer = BytesIO()
+    with Image.new("RGB", (16, 16), color="white") as imagem:
+        imagem.save(buffer, "PNG")
+    return buffer.getvalue()
+
+
+PNG = _png()
 NOME = "MARIA FICTICIA DA SILVA"
 
 LEITURA: dict[str, Any] = {
@@ -95,6 +106,8 @@ def test_campo_obrigatorio_ausente_devolve_pendentes(monkeypatch: pytest.MonkeyP
     assert corpo["fatura"] is None
     assert corpo["motivo"] == "campos_pendentes"
     assert "total" in corpo["pendentes"]
+    assert corpo["candidata"]["consumo_kwh"] == "77,00"
+    assert "nome" not in corpo["candidata"]
 
 
 def test_fora_do_escopo_b1_e_recusado_pelo_contrato(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -137,12 +150,38 @@ def test_formato_nao_suportado_nao_chama_o_modelo(monkeypatch: pytest.MonkeyPatc
     assert extrator.chamadas == 0
 
 
+def test_assinatura_valida_sem_pixels_nao_chama_o_modelo(monkeypatch: pytest.MonkeyPatch) -> None:
+    extrator = _instalar(monkeypatch, ExtratorFalso())
+    corpo = TestClient(app).post("/extrair-foto", json=_foto(PNG[:20])).json()
+    assert corpo["motivo"] == "imagem_invalida"
+    assert extrator.chamadas == 0
+
+
+def test_pdf_sem_texto_passa_a_imagem_para_o_leitor_quando_configurado(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    extrator = _instalar(monkeypatch, ExtratorFalso())
+    monkeypatch.setattr(api_main, "OCR_PDF", True)
+    monkeypatch.setattr(api_main, "primeira_pagina", lambda _dados, _prazo: PNG)
+    pdf = BytesIO()
+    leitor = PdfWriter()
+    leitor.add_blank_page(width=200, height=200)
+    leitor.write(pdf)
+    corpo = TestClient(app).post(
+        "/extrair", json={"pdf_base64": base64.b64encode(pdf.getvalue()).decode()}
+    )
+    assert corpo.status_code == 200
+    assert corpo.json()["fatura"]["distribuidora"] == "Neoenergia Brasília"
+    assert extrator.chamadas == 1
+
+
 def test_leitor_indisponivel_vira_503_sem_detalhes_do_servidor(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     _instalar(monkeypatch, ExtratorFalso(erro=VlmIndisponivel("Ollama indisponível.")))
     resposta = TestClient(app).post("/extrair-foto", json=_foto(PNG))
     assert resposta.status_code == 503
+    assert resposta.headers["cache-control"] == "no-store"
     assert resposta.json()["detail"] == MSG_LEITOR_INDISPONIVEL
     assert "Traceback" not in resposta.text
 

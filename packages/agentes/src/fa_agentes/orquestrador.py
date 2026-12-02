@@ -151,14 +151,26 @@ def _campos_da_fatura(fatura: Fatura) -> dict[str, str]:
         "consumo_kwh": f"{fatura.consumo_kwh:f}",
         "total": f"{fatura.total:f}",
     }
-    if fatura.leitura_anterior is not None:
-        campos["leitura_anterior"] = f"{fatura.leitura_anterior:f}"
-    if fatura.leitura_atual is not None:
-        campos["leitura_atual"] = f"{fatura.leitura_atual:f}"
+    if fatura.medidores:
+        campos["quantidade_medidores"] = str(len(fatura.medidores))
+        if len(fatura.medidores) == 1:
+            medidor = fatura.medidores[0]
+            campos["leitura_anterior"] = f"{medidor.leitura_anterior:f}"
+            campos["leitura_atual"] = f"{medidor.leitura_atual:f}"
+            campos["constante_medidor"] = f"{medidor.constante:f}"
+    else:
+        if fatura.leitura_anterior is not None:
+            campos["leitura_anterior"] = f"{fatura.leitura_anterior:f}"
+        if fatura.leitura_atual is not None:
+            campos["leitura_atual"] = f"{fatura.leitura_atual:f}"
     if fatura.bandeira:
         campos["bandeira"] = fatura.bandeira
     if fatura.aliquota_icms is not None:
         campos["aliquota_icms"] = f"{fatura.aliquota_icms:f}"
+    if fatura.base_icms is not None:
+        campos["base_icms"] = f"{fatura.base_icms:f}"
+    if fatura.valor_icms is not None:
+        campos["valor_icms"] = f"{fatura.valor_icms:f}"
     return campos
 
 
@@ -387,7 +399,7 @@ class Orquestrador:
         )
 
         faltam: list[str] = []
-        if _palavras(pergunta) & _TEMAS_CONSUMO:
+        if _palavras(pergunta) & _TEMAS_CONSUMO and not fatura.medidores:
             faltam = [
                 nome
                 for nome in ("leitura_anterior", "leitura_atual")

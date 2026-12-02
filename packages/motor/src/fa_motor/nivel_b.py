@@ -8,6 +8,7 @@ estima valores de restituição.
 
 import hashlib
 import json
+import re
 import xml.etree.ElementTree as ET
 import zipfile
 from collections.abc import Mapping
@@ -18,7 +19,15 @@ from pathlib import Path
 
 from pydantic import Field, HttpUrl
 
-from fa_contratos import Achado, Categoria, Citacao, Fatura, ItemFatura, Nivel
+from fa_contratos import (
+    Achado,
+    Categoria,
+    Citacao,
+    Fatura,
+    ItemFatura,
+    Nivel,
+    distribuidora_brasilia,
+)
 from fa_contratos.base import ModeloBase
 from fa_motor.registro import anotar_nivel_b
 
@@ -261,9 +270,29 @@ def construir_citacao_proveniencia(proveniencia: ProvenienciaTarifas) -> Citacao
     )
 
 
-def _distribuidora_compativel(distribuidora: str) -> bool:
-    texto = distribuidora.strip().lower()
-    return "neoenergia" in texto and ("bras" in texto or "df" in texto)
+_TE = re.compile(r"\bte\b")
+_ITENS_COMBINADOS = frozenset(
+    {"consumo", "consumo ativo", "consumo de energia", "consumo de energia ativa", "energia ativa"}
+)
+_TERMOS_TARIFA_ESPECIAL = (
+    "tarifa social",
+    "desconto social",
+    "baixa renda",
+    "faixa 0",
+    "tarifa branca",
+    "fora ponta",
+    "fora de ponta",
+    "intermediário",
+    "intermediario",
+)
+
+
+def _fatura_no_escopo_b1(fatura: Fatura) -> bool:
+    return (
+        distribuidora_brasilia(fatura.distribuidora)
+        and fatura.grupo_tarifario.strip().upper() == "B1"
+        and "grupo_tarifario" in fatura.model_fields_set
+    )
 
 
 def _classificar_itens_energia(
@@ -274,24 +303,18 @@ def _classificar_itens_energia(
     itens_combinados: list[ItemFatura] = []
 
     for item in itens:
-        if item.tarifa is None:
-            continue
         desc = item.descricao.strip().lower()
         if any(termo in desc for termo in _TERMOS_IGNORADOS_CONSUMO):
             continue
+        if item.unidade is not None and item.unidade.lower() != "kwh":
+            continue
         tem_tusd = "tusd" in desc
-        tem_te = (
-            desc == "te"
-            or desc.endswith("-te")
-            or desc.endswith(" te")
-            or "tarifa de energia" in desc
-            or "consumo te" in desc
-        )
+        tem_te = _TE.search(desc) is not None or "tarifa de energia" in desc
         if tem_tusd and not tem_te:
             itens_tusd.append(item)
         elif tem_te and not tem_tusd:
             itens_te.append(item)
-        else:
+        elif (tem_tusd and tem_te) or desc in _ITENS_COMBINADOS:
             itens_combinados.append(item)
 
     return itens_tusd, itens_te, itens_combinados
@@ -308,9 +331,7 @@ def checar_tusd_te(
     prov = tabela_uso.proveniencia
     meta_padrao = _resumo_fonte_data(prov)
 
-    if not _distribuidora_compativel(fatura.distribuidora) or (
-        fatura.grupo_tarifario.strip().upper() != "B1"
-    ):
+    if not _fatura_no_escopo_b1(fatura):
         return [
             Achado(
                 item="Tarifa TUSD+TE",
@@ -325,7 +346,8 @@ def checar_tusd_te(
             )
         ]
 
-    linha = obter_tarifa_aplicacao_b1(fatura.mes_referencia, subclasse=subclasse, tabela=tabela_uso)
+    mes = fatura.mes_referencia.replace(day=1)
+    linha = obter_tarifa_aplicacao_b1(mes, subclasse=subclasse, tabela=tabela_uso)
     if linha is None:
         return [
             Achado(
@@ -346,46 +368,79 @@ def checar_tusd_te(
     meta_linha = _resumo_fonte_data(prov, linha.resolucao)
     itens_tusd, itens_te, itens_combinados = _classificar_itens_energia(fatura.itens)
 
-    if itens_tusd and itens_te:
-        assert itens_tusd[0].tarifa is not None and itens_te[0].tarifa is not None
-        tarifa_cobrada = itens_tusd[0].tarifa + itens_te[0].tarifa
-        tarifa_esperada = linha.tusd_mais_te_kwh
-    elif itens_combinados:
-        assert itens_combinados[0].tarifa is not None
-        tarifa_cobrada = itens_combinados[0].tarifa
-        tarifa_esperada = linha.tusd_mais_te_kwh
-    elif itens_tusd:
-        assert itens_tusd[0].tarifa is not None
-        tarifa_cobrada = itens_tusd[0].tarifa
-        tarifa_esperada = linha.tusd_kwh
-    elif itens_te:
-        assert itens_te[0].tarifa is not None
-        tarifa_cobrada = itens_te[0].tarifa
-        tarifa_esperada = linha.te_kwh
-    else:
+    itens = [*itens_tusd, *itens_te, *itens_combinados]
+    multiplos_grupos = bool(itens_combinados and (itens_tusd or itens_te))
+    multiplos_periodos = max(len(itens_tusd), len(itens_te), len(itens_combinados)) > 1
+    tarifa_especial = any(
+        termo in item.descricao.lower()
+        for item in fatura.itens
+        for termo in _TERMOS_TARIFA_ESPECIAL
+    )
+    if multiplos_grupos or multiplos_periodos or tarifa_especial:
         return [
             Achado(
                 item="Tarifa TUSD+TE",
                 nivel=Nivel.B,
                 descricao=(
-                    "A fatura não discrimina tarifa unitária de consumo (TUSD/TE) para "
-                    f"comparação contra a tabela oficial ({meta_linha})."
+                    "As linhas de consumo não identificam uma única tarifa residencial "
+                    f"convencional para comparação ({meta_linha})."
                 ),
                 citacoes=[citacao],
                 abstencao=True,
             )
         ]
 
+    tarifas = [item.tarifa_sem_tributos for item in itens]
+    if not tarifas or any(t is None for t in tarifas):
+        return [
+            Achado(
+                item="Tarifa TUSD+TE",
+                nivel=Nivel.B,
+                descricao=(
+                    "A fatura precisa discriminar a tarifa unitária sem tributos nas linhas "
+                    f"de consumo para comparação contra a tabela oficial ({meta_linha})."
+                ),
+                citacoes=[citacao],
+                abstencao=True,
+            )
+        ]
+
+    tarifa_cobrada = sum((t for t in tarifas if t is not None), start=Decimal(0))
+    if itens_combinados or (itens_tusd and itens_te):
+        tarifa_esperada = linha.tusd_mais_te_kwh
+        rotulo = "TUSD+TE"
+    elif itens_tusd:
+        tarifa_esperada = linha.tusd_kwh
+        rotulo = "TUSD"
+    else:
+        tarifa_esperada = linha.te_kwh
+        rotulo = "TE"
+
     confere = tarifa_cobrada == tarifa_esperada
+    if confere and itens_tusd and itens_te and itens_tusd[0].tarifa_sem_tributos != linha.tusd_kwh:
+        return [
+            Achado(
+                item="Tarifa TUSD+TE",
+                nivel=Nivel.B,
+                descricao=(
+                    "A soma das tarifas sem tributos confere, mas as parcelas diferem. "
+                    f"A TUSD impressa é R$ {itens_tusd[0].tarifa_sem_tributos}/kWh "
+                    f"(referência R$ {linha.tusd_kwh}/kWh) e a TE impressa é "
+                    f"R$ {itens_te[0].tarifa_sem_tributos}/kWh "
+                    f"(referência R$ {linha.te_kwh}/kWh — {meta_linha})."
+                ),
+                citacoes=[citacao],
+                categoria=Categoria.VERIFICACAO_NECESSARIA,
+            )
+        ]
     esperado_achado = tarifa_cobrada if confere else tarifa_esperada
+    impressa = f"A tarifa {rotulo} sem tributos impressa na fatura (R$ {tarifa_cobrada}/kWh)"
     descricao = (
-        f"A tarifa TUSD+TE impressa na fatura (R$ {tarifa_cobrada}/kWh) confere com a "
-        f"Tarifa de Aplicação sem tributos da tabela oficial (R$ {tarifa_esperada}/kWh — "
-        f"{meta_linha})."
+        f"{impressa} confere com a Tarifa de Aplicação sem tributos da tabela oficial "
+        f"(R$ {tarifa_esperada}/kWh — {meta_linha})."
         if confere
-        else f"A tarifa TUSD+TE impressa na fatura (R$ {tarifa_cobrada}/kWh) diverge da "
-        f"tabela oficial que conseguimos obter (R$ {tarifa_esperada}/kWh na Tarifa de "
-        f"Aplicação sem tributos — {meta_linha})."
+        else f"{impressa} diverge da tabela oficial que conseguimos obter "
+        f"(R$ {tarifa_esperada}/kWh na Tarifa de Aplicação sem tributos — {meta_linha})."
     )
     return [
         Achado(
@@ -620,7 +675,11 @@ def analisar_nivel_b_api(
     prov = tabela_uso.proveniencia
     citacao_geral = construir_citacao_proveniencia(prov)
     achados: list[Achado] = []
-    if fatura.mes_referencia == MES_REAJUSTE_PENDENTE:
+    if not _fatura_no_escopo_b1(fatura):
+        return anotar_nivel_b(
+            checar_tusd_te(fatura, tabela=tabela_uso), data_tabela=prov.data_download
+        )
+    if fatura.mes_referencia.replace(day=1) == MES_REAJUSTE_PENDENTE:
         achados.append(
             Achado(
                 item="Tarifa TUSD+TE",

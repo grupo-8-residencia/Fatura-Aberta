@@ -5,6 +5,7 @@ Fatura real tem nome, endereço e número da instalação e nunca pode entrar no
 PDF e imagens (ver `EXTENSOES_BLOQUEADAS`) só podem existir em:
     - docs/assets/                 (capturas de tela e figuras da documentação)
     - dados/benchmark/sinteticas/  (faturas sintéticas geradas pelo projeto)
+    - duas capturas da construção da PWA, produzidas com o exemplo fictício
 """
 
 from __future__ import annotations
@@ -26,13 +27,19 @@ EXTENSOES_BLOQUEADAS = {
     ".gif",
 }
 PASTAS_PERMITIDAS = ("docs/assets/", "dados/benchmark/sinteticas/")
+CAPTURAS_PWA = frozenset(
+    {
+        "apps/web/public/pwa/captura-celular.jpg",
+        "apps/web/public/pwa/captura-desktop.jpg",
+    }
+)
 
 
 def bloqueado(caminho: str) -> bool:
     normalizado = caminho.replace("\\", "/").removeprefix("./")
     if PurePosixPath(normalizado).suffix.lower() not in EXTENSOES_BLOQUEADAS:
         return False
-    return not normalizado.startswith(PASTAS_PERMITIDAS)
+    return normalizado not in CAPTURAS_PWA and not normalizado.startswith(PASTAS_PERMITIDAS)
 
 
 def main(argv: list[str]) -> int:
@@ -43,6 +50,7 @@ def main(argv: list[str]) -> int:
     for arquivo in proibidos:
         print(f"  - {arquivo}")
     print("Permitido apenas em: " + ", ".join(PASTAS_PERMITIDAS))
+    print("A PWA também permite duas capturas específicas produzidas com o exemplo fictício.")
     print("Faturas reais ficam fora do repositório. Veja docs/conformidade/politica-de-dados.md")
     return 1
 

@@ -158,6 +158,7 @@ class ClienteFalso:
     resposta: str | Callable[[str, str], str] = '{"resposta": "falso"}'
     modelo: str = "falso-1"
     provedor: str = field(default="falso", init=False)
+    registrar_chamadas: bool = True
     chamadas: list[tuple[str, str]] = field(default_factory=list, init=False)
 
     def versao(self) -> str:
@@ -166,7 +167,8 @@ class ClienteFalso:
     def gerar(
         self, *, sistema: str, prompt: str, esquema: Mapping[str, Any] | None = None
     ) -> RespostaLLM:
-        self.chamadas.append((sistema, prompt))
+        if self.registrar_chamadas:
+            self.chamadas.append((sistema, prompt))
         texto = self.resposta(sistema, prompt) if callable(self.resposta) else self.resposta
         return RespostaLLM(texto=texto, modelo=self.modelo, digest="falso")
 
@@ -187,7 +189,7 @@ def criar_cliente(
     ambiente = os.environ if env is None else env
     provedor = ambiente.get("FA_LLM_PROVEDOR", "falso").lower()
     if provedor == "falso":
-        return ClienteFalso()
+        return ClienteFalso(registrar_chamadas=False)
     if provedor == "ollama":
         if papel == "juiz":
             modelo = ambiente.get("FA_LLM_JUIZ_MODELO", MODELO_JUIZ_PADRAO)

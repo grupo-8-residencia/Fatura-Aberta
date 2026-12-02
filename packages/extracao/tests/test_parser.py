@@ -23,6 +23,8 @@ def test_pdf_sintetico_gera_fatura_valida(pdf_fatura: bytes) -> None:
     assert fatura.consumo_kwh == Decimal("120.00")
     assert fatura.bandeira == "Amarela"
     assert fatura.aliquota_icms == Decimal("0.12")
+    assert fatura.base_icms == Decimal("119.40")
+    assert fatura.valor_icms == Decimal("14.33")
     assert fatura.total == Decimal("130.40")
 
 
@@ -49,6 +51,7 @@ def test_itens_com_quantidade_tarifa_e_credito_negativo(pdf_fatura: bytes) -> No
         "kWh",
         Decimal("0.50000000"),
     )
+    assert tusd.tarifa_sem_tributos == Decimal("0.42000000")
     assert sum(i.valor for i in fatura.itens) == fatura.total
 
 
@@ -140,3 +143,13 @@ def test_valor_invalido_no_contrato_nao_repete_o_valor(linhas_fatura: LinhasFatu
 def test_pdf_corrompido() -> None:
     with pytest.raises(ErroExtracao, match="ilegível"):
         parse_pdf(b"isto nao e um pdf")
+
+
+def test_endereco_com_numero_decimal_nao_vira_linha(linhas_fatura: LinhasFatura) -> None:
+    linhas = [
+        "QUADRA 99 CONJUNTO Z CASA 7,00" if linha.startswith("QUADRA") else linha
+        for linha in linhas_fatura("06/2026")
+    ]
+    fatura = parse_texto("\n".join(linhas))
+    assert all("QUADRA" not in i.descricao for i in fatura.itens)
+    assert sum(i.valor for i in fatura.itens) == Decimal("130.40")

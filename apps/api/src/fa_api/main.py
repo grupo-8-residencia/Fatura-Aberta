@@ -8,10 +8,13 @@ import functools
 import logging
 import os
 import re
+import shutil
 import traceback
 import uuid
+from collections import deque
 from collections.abc import Awaitable, Callable
 from datetime import date
+from math import ceil
 from threading import Lock
 from time import perf_counter
 from typing import Any, Literal
@@ -31,8 +34,13 @@ from fa_agentes import (
     verificar_linguagem,
 )
 from fa_api import __version__
+from fa_api.documentos import primeira_pagina, validar_foto
+from fa_api.limites import LimitesDeEntrada
 from fa_contratos import Achado, Citacao, Fatura
+from fa_extracao import ErroExtracao, FaturaCandidata, VlmIndisponivel
 from fa_motor import analisar_nivel_a, analisar_nivel_b_api
+from fa_motor.nivel_b import carregar_tabela_tarifas_versionada
+from fa_rag import carregar_corpus
 
 logger = logging.getLogger("fa_api")
 
@@ -57,7 +65,8 @@ def _registrar_falha(contexto: str, erro: BaseException, nivel: int = logging.ER
 
 
 # Com LLM local cada chamada leva ~25 s; sem LLM (padrão) os agentes respondem em milissegundos.
-TEMPO_MAXIMO_AGENTES_SEGUNDOS = float(os.getenv("FA_AGENTES_TIMEOUT_S", "15"))
+LLM_REAL = os.getenv("FA_LLM_PROVEDOR", "falso").lower() == "ollama"
+TEMPO_MAXIMO_AGENTES_SEGUNDOS = float(os.getenv("FA_AGENTES_TIMEOUT_S", "60" if LLM_REAL else "15"))
 # Thread não se cancela: quem estoura o tempo continua rodando até o fim. A vaga do semáforo só é
 # devolvida quando o trabalho real termina (mesmo depois de a resposta já ter saído por timeout),
 # então nunca há mais de FA_AGENTES_CONCORRENCIA análises dos agentes rodando ao mesmo tempo. Quem
@@ -107,6 +116,15 @@ class MetricasAnalise:
         self._lock = Lock()
         self._requisicoes = 0
         self._duracao_total_segundos = 0.0
+        self._rotas = {
+            "/analisar": "analisar",
+            "/perguntar": "perguntar",
+            "/extrair": "extrair_pdf",
+            "/extrair-foto": "extrair_foto",
+        }
+        self._duracoes: dict[str, deque[float]] = {
+            nome: deque(maxlen=256) for nome in self._rotas.values()
+        }
 
     def registrar(self, duracao_segundos: float) -> None:
         with self._lock:
@@ -120,6 +138,24 @@ class MetricasAnalise:
                 "requisicoes_analisadas": self._requisicoes,
                 "duracao_media_segundos": round(media, 6),
             }
+
+    def processamento(self) -> dict[str, float | int]:
+        resumo: dict[str, float | int] = {}
+        with self._lock:
+            for nome, duracoes in self._duracoes.items():
+                ordenadas = sorted(duracoes)
+                resumo[f"{nome}_p95_amostras"] = len(ordenadas)
+                if ordenadas:
+                    resumo[f"{nome}_p95_segundos"] = round(
+                        ordenadas[ceil(len(ordenadas) * 0.95) - 1], 6
+                    )
+        return resumo
+
+    def registrar_rota(self, caminho: str, duracao: float) -> None:
+        nome = self._rotas.get(caminho)
+        if nome:
+            with self._lock:
+                self._duracoes[nome].append(duracao)
 
 
 class RespostaAnalise(BaseModel):
@@ -176,6 +212,9 @@ MSG_AGENTES_INDISPONIVEIS = (
 TAMANHO_MAXIMO_FOTO_BYTES = 10 * 1024 * 1024  # mesmo limite do extrator de foto (vlm.py)
 TAMANHO_MAXIMO_FOTO_BASE64 = 4 * ((TAMANHO_MAXIMO_FOTO_BYTES + 2) // 3)
 TEMPO_MAXIMO_FOTO_SEGUNDOS = float(os.getenv("FA_FOTO_TIMEOUT_S", "300"))
+OCR_PDF = os.getenv("FA_OCR_PDF", "0") == "1"
+VISAO_OBRIGATORIA = os.getenv("FA_PRONTIDAO_EXIGE_VISAO", "0") == "1"
+AMBIENTE_PRODUCAO = os.getenv("FA_AMBIENTE", "local") == "producao"
 MSG_FOTO_NAO_LIDA = (
     "Não foi possível ler a foto. Envie outra foto (JPEG, PNG ou WEBP, até 10 MB), "
     "envie o PDF da fatura ou digite os dados."
@@ -229,12 +268,10 @@ class PedidoExtracao(BaseModel):
 
 
 class RespostaExtracao(BaseModel):
-    """Campos lidos do PDF ou da foto para o usuário confirmar, ou o motivo claro da falha.
-
-    ``pendentes`` lista os campos obrigatórios que a leitura não trouxe (só vem na foto).
-    """
+    """Campos confirmáveis do PDF ou da foto. ``candidata`` preserva leituras incompletas."""
 
     fatura: Fatura | None = None
+    candidata: FaturaCandidata | None = None
     erro: str | None = None
     motivo: str | None = None
     pendentes: list[str] = Field(default_factory=list)
@@ -285,7 +322,7 @@ class RespostaPerguntaAPI(BaseModel):
 
 def origens_permitidas() -> list[str]:
     """Inclui a origem pública configurada sem liberar origens arbitrárias."""
-    locais = ["http://localhost:3000", "http://127.0.0.1:3000"]
+    locais = [] if AMBIENTE_PRODUCAO else ["http://localhost:3000", "http://127.0.0.1:3000"]
     publicas = []
     for valor in os.getenv("FA_CORS_ORIGINS", "").split(","):
         origem = valor.strip().rstrip("/")
@@ -306,8 +343,33 @@ def origens_permitidas() -> list[str]:
     return [*locais, *publicas]
 
 
-app = FastAPI(title="Fatura Aberta - API", version=__version__)
+app = FastAPI(
+    title="Fatura Aberta - API",
+    version=__version__,
+    docs_url=None if AMBIENTE_PRODUCAO else "/docs",
+    redoc_url=None if AMBIENTE_PRODUCAO else "/redoc",
+    openapi_url=None if AMBIENTE_PRODUCAO else "/openapi.json",
+)
 metricas = MetricasAnalise()
+
+
+def _resposta_erro_interno(rid: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=500,
+        content={"detail": MSG_ERRO_INTERNO, "request_id": rid},
+        headers={
+            "Cache-Control": "no-store",
+            "X-Request-ID": rid,
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer",
+        },
+    )
+
+
+@app.exception_handler(Exception)
+async def _erro_fora_dos_middlewares(_: Request, __: Exception) -> JSONResponse:
+    """Mantém a política de cache até em falhas no ingresso, fora do middleware comum."""
+    return _resposta_erro_interno(str(uuid.uuid4()))
 
 
 @app.middleware("http")
@@ -323,29 +385,40 @@ async def _com_request_id(
     recebido = request.headers.get("x-request-id", "")
     rid = recebido if _REQUEST_ID_VALIDO.fullmatch(recebido) else str(uuid.uuid4())
     token = _REQUEST_ID.set(rid)
+    inicio = perf_counter()
     try:
         resposta = await call_next(request)
     except Exception as erro:
         _registrar_falha("erro não tratado", erro)
-        resposta = JSONResponse(
-            status_code=500, content={"detail": MSG_ERRO_INTERNO, "request_id": rid}
-        )
+        resposta = _resposta_erro_interno(rid)
     finally:
         _REQUEST_ID.reset(token)
+    if request.method == "POST":
+        metricas.registrar_rota(request.url.path, perf_counter() - inicio)
     resposta.headers["X-Request-ID"] = rid
     return resposta
 
 
-# O CORS é registrado DEPOIS do middleware do request-id para ficar POR FORA dele (no Starlette,
-# o último middleware registrado é o mais externo). Assim até o 500 criado pela última barreira
-# passa pelo CORS e o front em outra origem consegue ler o ``detail`` e o ``request_id``.
+app.add_middleware(
+    LimitesDeEntrada,
+    bytes_por_rota={
+        "/extrair": TAMANHO_MAXIMO_BASE64 + 1024,
+        "/extrair-foto": TAMANHO_MAXIMO_FOTO_BASE64 + 1024,
+        "/analisar": 256 * 1024,
+        "/perguntar": 256 * 1024,
+    },
+    por_minuto=max(0, int(os.getenv("FA_RATE_POR_MINUTO", "120" if AMBIENTE_PRODUCAO else "0"))),
+    simultaneas=max(1, int(os.getenv("FA_REQUISICOES_SIMULTANEAS", "8"))),
+    tempo_corpo=float(os.getenv("FA_CORPO_TIMEOUT_S", "45")),
+)
+# O CORS cobre também as recusas na entrada e os erros internos.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=origens_permitidas(),
     allow_credentials=False,
     allow_methods=["GET", "POST"],
     allow_headers=["content-type", "x-request-id"],
-    expose_headers=["x-request-id"],
+    expose_headers=["x-request-id", "retry-after"],
 )
 
 
@@ -353,7 +426,12 @@ app.add_middleware(
 async def _erro_de_validacao(_: Request, erro: RequestValidationError) -> JSONResponse:
     """422 sem o valor recebido: o padrão do FastAPI ecoa o corpo (inclui o PDF em base64)."""
     detalhes = [
-        {"loc": item["loc"], "msg": item["msg"], "type": item["type"]} for item in erro.errors()
+        {
+            "loc": ["body"] if item["type"] == "extra_forbidden" else item["loc"],
+            "msg": item["msg"],
+            "type": item["type"],
+        }
+        for item in erro.errors()
     ]
     return JSONResponse(status_code=422, content={"detail": detalhes})
 
@@ -363,10 +441,50 @@ def saude() -> dict[str, str]:
     return {"status": "ok", "versao": __version__}
 
 
+def _capacidades() -> dict[str, bool]:
+    from fa_extracao import criar_extrator
+
+    try:
+        tarifas = bool(carregar_tabela_tarifas_versionada().linhas)
+    except Exception as erro:
+        _registrar_falha("tabela tarifária indisponível", erro)
+        tarifas = False
+    try:
+        corpus = bool(carregar_corpus())
+    except Exception as erro:
+        _registrar_falha("corpus normativo indisponível", erro)
+        corpus = False
+    try:
+        visao = bool(criar_extrator().versao(timeout=2))
+    except (VlmIndisponivel, TypeError, AttributeError):
+        visao = False
+    return {
+        "tarifas": tarifas,
+        "corpus": corpus,
+        "foto": visao,
+        "pdf_digitalizado": OCR_PDF and visao and shutil.which("pdftoppm") is not None,
+    }
+
+
+@app.get("/ready")
+def prontidao(response: Response) -> dict[str, str | dict[str, bool]]:
+    capacidades = _capacidades()
+    pronta = capacidades["tarifas"] and capacidades["corpus"]
+    if VISAO_OBRIGATORIA:
+        pronta = pronta and capacidades["foto"] and (not OCR_PDF or capacidades["pdf_digitalizado"])
+    response.status_code = 200 if pronta else 503
+    return {"status": "ok" if pronta else "indisponivel", "capacidades": capacidades}
+
+
 @app.get("/metricas")
 def obter_metricas() -> dict[str, float | int]:
     """Expõe métricas operacionais sem registrar conteúdo de faturas."""
     return metricas.resumo()
+
+
+@app.get("/metricas/processamento")
+def obter_metricas_de_processamento() -> dict[str, float | int]:
+    return metricas.processamento()
 
 
 async def _executar_agentes(
@@ -570,6 +688,8 @@ async def extrair(pedido: PedidoExtracao, response: Response) -> RespostaExtraca
             _VAGAS_PDF,
         )
     except _FalhaExtracao as erro:
+        if erro.motivo == "pdf_sem_texto" and OCR_PDF:
+            return await _ler_por_visao(dados, digitalizado=True)
         if erro.motivo == "pdf_muitas_paginas":
             response.status_code = 422
         return RespostaExtracao(erro=erro.mensagem, motivo=erro.motivo)
@@ -599,29 +719,70 @@ def _resposta_da_foto(dados: bytes) -> RespostaExtracao:
     """Foto -> candidata -> `Fatura` para o usuário conferir na tela. Não roda motor nem agentes."""
     from fa_extracao import (
         Confirmacao,
-        ErroExtracao,
         ForaDoEscopo,
         campos_pendentes,
         confirmar,
         criar_extrator,
         extrair_candidata,
+        validar_escopo_candidata,
     )
 
     candidata = extrair_candidata(dados, criar_extrator())
-    pendentes = campos_pendentes(candidata)
-    if pendentes:
-        return RespostaExtracao(
-            erro=MSG_CAMPOS_PENDENTES, motivo="campos_pendentes", pendentes=pendentes
-        )
     try:
+        validar_escopo_candidata(candidata)
+        pendentes = campos_pendentes(candidata)
+        if pendentes:
+            return RespostaExtracao(
+                candidata=candidata,
+                erro=MSG_CAMPOS_PENDENTES,
+                motivo="campos_pendentes",
+                pendentes=pendentes,
+            )
         # Só monta o contrato `Fatura`. Quem confirma é o usuário, na tela, antes de /analisar.
         fatura = confirmar(candidata, Confirmacao(confirmado=True))
     except ForaDoEscopo as erro:
         return RespostaExtracao(erro=str(erro), motivo="fora_do_escopo")
     except ErroExtracao:
         # Mensagem técnica do contrato fica fora da resposta: ela pode apontar valores lidos.
-        return RespostaExtracao(erro=MSG_LEITURA_INCOMPLETA, motivo="leitura_incompleta")
+        return RespostaExtracao(
+            candidata=candidata, erro=MSG_LEITURA_INCOMPLETA, motivo="leitura_incompleta"
+        )
     return RespostaExtracao(fatura=fatura)
+
+
+def _ler_imagem(dados: bytes, *, digitalizado: bool) -> RespostaExtracao:
+    if digitalizado:
+        dados = primeira_pagina(dados, min(TEMPO_MAXIMO_FOTO_SEGUNDOS, 15.0))
+    else:
+        try:
+            validar_foto(dados)
+        except ErroExtracao as erro:
+            return RespostaExtracao(erro=str(erro), motivo="imagem_invalida")
+    return _resposta_da_foto(dados)
+
+
+async def _ler_por_visao(dados: bytes, *, digitalizado: bool = False) -> RespostaExtracao:
+    try:
+        return await _com_vaga(
+            lambda: asyncio.to_thread(_ler_imagem, dados, digitalizado=digitalizado),
+            TEMPO_MAXIMO_FOTO_SEGUNDOS,
+            _VAGAS_FOTO,
+        )
+    except VlmIndisponivel as erro:
+        logger.warning("leitor de imagens indisponível: %s", type(erro).__name__)
+        if digitalizado:
+            return RespostaExtracao(erro=MSG_PDF_SEM_TEXTO, motivo="leitor_indisponivel")
+        raise HTTPException(503, MSG_LEITOR_INDISPONIVEL) from erro
+    except ErroExtracao as erro:
+        logger.warning("imagem não lida: %s", type(erro).__name__)
+        if digitalizado:
+            return RespostaExtracao(erro=MSG_PDF_SEM_TEXTO, motivo="pdf_sem_texto")
+        return RespostaExtracao(erro=MSG_FOTO_NAO_LIDA, motivo="foto_nao_lida")
+    except TimeoutError as erro:
+        logger.warning("leitura da imagem excedeu o tempo limite")
+        raise HTTPException(
+            504, "A leitura não respondeu a tempo. Envie outro arquivo ou digite os dados."
+        ) from erro
 
 
 @app.post("/extrair-foto", response_model=RespostaExtracao)
@@ -631,31 +792,9 @@ async def extrair_foto(pedido: PedidoFoto, response: Response) -> RespostaExtrac
     Erros de formato e de leitura voltam com ``motivo``. Leitor indisponível vira 503 e tempo
     esgotado vira 504; em nenhum caso a resposta traz a imagem, o texto lido ou um traceback.
     """
-    from fa_extracao import ErroExtracao, VlmIndisponivel, formato_da_imagem
-
     response.headers["Cache-Control"] = "no-store"
     dados = base64.b64decode(pedido.imagem_base64, validate=True)
-    try:
-        formato_da_imagem(dados)
-    except ErroExtracao as erro:
-        return RespostaExtracao(erro=str(erro), motivo="imagem_invalida")
-    try:
-        return await _com_vaga(
-            lambda: asyncio.to_thread(_resposta_da_foto, dados),
-            TEMPO_MAXIMO_FOTO_SEGUNDOS,
-            _VAGAS_FOTO,
-        )
-    except VlmIndisponivel as erro:
-        logger.warning("leitor de fotos indisponível: %s", type(erro).__name__)
-        raise HTTPException(503, MSG_LEITOR_INDISPONIVEL) from erro
-    except ErroExtracao as erro:
-        logger.warning("foto não lida: %s", type(erro).__name__)
-        return RespostaExtracao(erro=MSG_FOTO_NAO_LIDA, motivo="foto_nao_lida")
-    except TimeoutError as erro:
-        logger.warning("leitura da foto excedeu o tempo limite")
-        raise HTTPException(
-            504, "A leitura da foto não respondeu a tempo. Envie o PDF ou digite os dados."
-        ) from erro
+    return await _ler_por_visao(dados)
 
 
 def _fatura_hostil(fatura: Fatura) -> bool:
