@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
 from typing import Any
 
 import pytest
@@ -318,11 +321,71 @@ def test_trava_impede_segunda_rodada_e_limpa_ao_sair(tmp_path: Any) -> None:
     assert not trava.exists()
 
 
+def _filho(segundos: float) -> subprocess.Popen[bytes]:
+    """Processo filho real (Python, portável) para testar a sonda sem PID inventado."""
+    return subprocess.Popen([sys.executable, "-c", f"import time; time.sleep({segundos})"])
+
+
 def test_trava_de_processo_morto_e_descartada(tmp_path: Any) -> None:
+    filho = _filho(0)
+    filho.wait(timeout=30)  # terminou e foi coletado: o PID é de um processo que não existe mais
     trava = tmp_path / "s3.lock"
-    trava.write_text("999999999")  # PID que não existe
+    trava.write_text(str(filho.pid))
     with rs.trava_de_rodada(trava):
-        assert trava.read_text() != "999999999"
+        assert trava.read_text() == str(os.getpid())
+    assert filho.poll() is not None  # nenhum processo órfão
+
+
+def test_trava_com_pid_inexistente_e_descartada(tmp_path: Any) -> None:
+    trava = tmp_path / "s3.lock"
+    trava.write_text("999999999")  # o caso do WinError 87 no Windows
+    with rs.trava_de_rodada(trava):
+        assert trava.read_text() == str(os.getpid())
+
+
+def test_trava_de_processo_vivo_bloqueia_e_nao_o_encerra(tmp_path: Any) -> None:
+    filho = _filho(60)
+    try:
+        trava = tmp_path / "s3.lock"
+        trava.write_text(str(filho.pid))
+        with (
+            pytest.raises(RuntimeError, match="Já há uma rodada em andamento"),
+            rs.trava_de_rodada(trava),
+        ):
+            pass
+        # A sonda só verifica: no Windows, os.kill(pid, 0) encerraria o processo.
+        assert filho.poll() is None
+        assert trava.read_text() == str(filho.pid)
+    finally:
+        filho.kill()
+        filho.wait(timeout=30)
+    assert filho.poll() is not None  # nenhum processo órfão
+
+
+def test_trava_ilegivel_e_descartada(tmp_path: Any) -> None:
+    trava = tmp_path / "s3.lock"
+    trava.write_text("não é um PID")
+    with rs.trava_de_rodada(trava):
+        assert trava.read_text() == str(os.getpid())
+
+
+def test_erro_do_ambiente_na_sonda_nao_vira_processo_morto(
+    tmp_path: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def falhar(_: int) -> bool:
+        raise OSError(22, "Invalid argument")
+
+    monkeypatch.setattr(rs, "processo_existe", falhar)
+    trava = tmp_path / "s3.lock"
+    trava.write_text("12345")
+    with pytest.raises(RuntimeError, match="erro do ambiente"), rs.trava_de_rodada(trava):
+        pass
+    assert trava.read_text() == "12345"  # a trava não é apagada às cegas
+
+
+def test_processo_existe_reconhece_o_proprio_processo() -> None:
+    assert rs.processo_existe(os.getpid()) is True
+    assert rs.processo_existe(0) is False
 
 
 def test_gravar_e_atomico_e_nao_deixa_temporario(tmp_path: Any) -> None:

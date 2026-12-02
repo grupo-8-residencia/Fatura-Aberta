@@ -469,6 +469,42 @@ jobs:
         run: echo "Matriz Infra aprovada com sucesso."
 
   # ==================================================================
+  # PORTABILIDADE — testes sensíveis ao sistema operacional (#187)
+  # Linux já roda a suíte inteira no Backend; aqui só o que muda de um sistema para outro:
+  # sonda de processo da trava de rodada e codificação da saída da demonstração.
+  # Matriz de sistemas suportados: docs/operacao/sistemas-suportados.md
+  # ==================================================================
+  Portabilidade:
+    name: Portabilidade (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+
+      - name: Instala o workspace Python
+        run: uv sync --all-packages --locked
+
+      - name: Trava de rodada e saída da demonstração
+        shell: bash
+        run: |
+          uv run pytest -v \
+            tests/avaliacao/test_rodada_s3.py -k "trava or processo" \
+            tests/scripts/test_demonstrar_multiagentes.py
+          {
+            echo "### Portabilidade (${{ matrix.os }})"
+            echo "- **Trava de rodada:** sonda de processo sem encerrar o processo vivo"
+            echo "- **Demonstração:** roda em console cp1252 sem PYTHONUTF8=1"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # ==================================================================
   # ESTÁGIO 3 — MATRIX: RUNTIME & SMOKE (Containers, Segurança e E2E)
   # ==================================================================
   Runtime:
@@ -698,6 +734,7 @@ jobs:
       - mlops-approved
       - infra-approved
       - Runtime
+      - Portabilidade
       - origem-main
     runs-on: ubuntu-latest
     steps:
@@ -719,6 +756,7 @@ jobs:
               "mlops-approved",
               "infra-approved",
               "Runtime",
+              "Portabilidade",
               "origem-main",
           ]
 
