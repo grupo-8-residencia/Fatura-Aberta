@@ -57,7 +57,8 @@ def test_tusd_te_divergente_gera_nivel_b_com_citacao() -> None:
     )
     tusd = next(a for a in _b(corpo["achados"]) if a["item"] == "Tarifa TUSD+TE")
     assert tusd["abstencao"] is False
-    assert "diverge da tabela oficial que conseguimos obter" in tusd["descricao"]
+    assert "que conseguimos obter" not in tusd["descricao"].lower()
+    assert "difere do valor constante na tabela tarifária oficial consultada" in tusd["descricao"]
     assert tusd["citacoes"], "nível B sem abstenção exige citação da tabela"
 
 

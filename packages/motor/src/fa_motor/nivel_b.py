@@ -1,9 +1,9 @@
 """Checagens de nível B contra a tabela oficial ANEEL versionada (issue #34).
 
 Todo achado de nível B inclui a fonte e a data de obtenção da tabela versionada
-em ``dados/tarifas/``, usa linguagem estritamente descritiva ("diverge da tabela
-oficial que conseguimos obter") e nunca emite juízo jurídico ("ilegal") nem
-estima valores de restituição.
+em ``dados/tarifas/``, usa linguagem estritamente descritiva ("difere do valor
+constante na tabela tarifária oficial consultada") e nunca emite juízo jurídico
+("ilegal") nem estima valores de restituição.
 """
 
 import hashlib
@@ -383,9 +383,9 @@ def checar_tusd_te(
         f"Tarifa de Aplicação sem tributos da tabela oficial (R$ {tarifa_esperada}/kWh — "
         f"{meta_linha})."
         if confere
-        else f"A tarifa TUSD+TE impressa na fatura (R$ {tarifa_cobrada}/kWh) diverge da "
-        f"tabela oficial que conseguimos obter (R$ {tarifa_esperada}/kWh na Tarifa de "
-        f"Aplicação sem tributos — {meta_linha})."
+        else f"A tarifa TUSD+TE identificada na fatura (R$ {tarifa_cobrada}/kWh) difere "
+        f"do valor constante na tabela tarifária oficial consultada (R$ {tarifa_esperada}/kWh "
+        f"na Tarifa de Aplicação sem tributos — {meta_linha})."
     )
     return [
         Achado(
@@ -530,9 +530,9 @@ def checar_bandeira(
             f"O adicional da bandeira '{bandeira_fatura}' impresso na fatura "
             f"(R$ {cobrado}/kWh) confere com a tabela oficial ({meta})."
             if confere
-            else f"O adicional da bandeira '{bandeira_fatura}' impresso na fatura "
-            f"(R$ {cobrado}/kWh) diverge da tabela oficial que conseguimos obter "
-            f"(R$ {esperado}/kWh sem tributos — {meta})."
+            else f"O adicional da bandeira '{bandeira_fatura}' identificado na fatura "
+            f"(R$ {cobrado}/kWh) apresenta diferença em relação ao parâmetro publicado "
+            f"na tabela oficial consultada (R$ {esperado}/kWh sem tributos — {meta})."
         )
         return [
             Achado(
@@ -571,8 +571,8 @@ def checar_bandeira(
         f"com a referência oficial ({meta})."
         if confere
         else f"O valor cobrado de bandeira '{bandeira_fatura}' (R$ {item_band.valor}) "
-        f"diverge da tabela oficial que conseguimos obter (R$ {valor_esperado_moeda} "
-        f"sem tributos — {meta})."
+        f"apresenta diferença em relação ao parâmetro publicado na tabela oficial "
+        f"consultada (R$ {valor_esperado_moeda} sem tributos — {meta})."
     )
     return [
         Achado(

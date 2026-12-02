@@ -27,10 +27,17 @@ def _validar_invariantes_nivel_b(achados: list[Achado], *, deve_divergir: bool) 
         assert fonte in achado.citacoes[0].ato
         assert data_iso in achado.citacoes[0].ato
         texto_baixo = achado.descricao.lower()
+        assert "que conseguimos obter" not in texto_baixo
         for proibido in TERMOS_PROIBIDOS:
             assert proibido not in texto_baixo
         if deve_divergir:
-            assert "diverge da tabela oficial que conseguimos obter" in achado.descricao
+            assert (
+                "difere do valor constante na tabela tarifária oficial consultada"
+                in achado.descricao
+                or "apresenta diferença em relação ao parâmetro publicado na tabela oficial "
+                "consultada"
+                in achado.descricao
+            )
 
 
 def test_carrega_tabela_versionada_e_converte_mwh_para_kwh() -> None:
