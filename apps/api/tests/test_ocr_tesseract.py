@@ -3,6 +3,7 @@
 import base64
 import subprocess
 from io import BytesIO
+from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
@@ -36,6 +37,51 @@ def _imagem() -> bytes:
     with Image.new("RGB", (8, 8), "white") as imagem:
         imagem.save(arquivo, "PNG")
     return arquivo.getvalue()
+
+
+def test_releitura_local_complementa_sem_substituir_campos(
+    configurar: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    arquivo = BytesIO()
+    with Image.new("L", (600, 1000), "white") as imagem:
+        imagem.save(arquivo, "PNG")
+
+    textos = iter(
+        (
+            "TOTAL A PAGAR (R$) 83,40",
+            """NEOENERGIA DISTRIBUIÇÃO. BRASÍLIA S.A.
+        CLASSIFICAÇÃO:
+        B1 RESIDENCIAL
+        REF: MÊS/ANO TOTAL A PAGAR R$ VENCIMENTO
+        03/2026 84,40 20/03/2026
+        Consumo-TUSD kWh 84,00 0,69001
+        Consumo-TE kWh 84,00 0,29901
+        Cobrança | ICMS 80,00 20,00 16,00
+        Acrés. Band. Amarela 4,20
+        Bandeira tarifária Verde
+        """,
+        )
+    )
+    imagens: list[tuple[int, int]] = []
+    prazos: list[float] = []
+
+    def executar(comando: list[str], **opcoes: Any) -> subprocess.CompletedProcess[bytes]:
+        with Image.open(BytesIO(opcoes["input"])) as imagem:
+            imagens.append(imagem.size)
+        prazos.append(opcoes["timeout"])
+        return subprocess.CompletedProcess(comando, 0, stdout=next(textos).encode())
+
+    monkeypatch.setattr(subprocess, "run", executar)
+    campos = documentos.ExtratorTesseract(15).extrair(arquivo.getvalue())
+    assert imagens == [(600, 1000), (960, 1600)]
+    assert 0 < prazos[1] <= prazos[0] <= 15
+    assert campos["distribuidora"] == "Neoenergia Brasília"
+    assert campos["grupo_tarifario"] == "b1"
+    assert campos["total"] == "83,40"
+    assert campos["mes_referencia"] == "03/2026"
+    assert campos["consumo_kwh"] == "84,00"
+    assert campos["aliquota_icms"] == "20,00"
+    assert campos["bandeira"] == "Amarela"
 
 
 @pytest.fixture()

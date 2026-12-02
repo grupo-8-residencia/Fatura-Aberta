@@ -47,12 +47,31 @@ em [F4](../frentes/f4.md)). O prompt do modelo pede a mesma coisa.
 
 ## Como rodar (local, fora do Git)
 
-1. Coloque as fotos em `faturas-reais/fotos/` com nomes neutros: `foto-01.jpg`, `foto-02.jpg`...
-2. Suba o Ollama e baixe o modelo: `ollama pull qwen2.5vl:3b`.
-3. Gere o gabarito em branco e a extração:
+1. Baixe apenas as contas com termo vinculado pela F1 da Neoenergia Brasília B1 residencial,
+   no layout vigente a partir de maio de 2026. Coloque as fotos da primeira página em
+   `faturas-reais/fotos/` com nomes neutros, como `F001-01.jpg`. Coloque PDFs originais em
+   `faturas-reais/pdfs/`. PDFs e capturas de tela ficam fora do gate de foto; uma conversão
+   HEIC → JPEG conta uma vez. Guarde o vínculo amostra/fatura/consentimento no controle privado.
+2. Instale o Tesseract com idioma `por` ou use a imagem Docker do Render. Para reproduzir a
+   rodada histórica de Ollama, use o modelo local `qwen2.5vl:3b`.
+3. Gere o gabarito em branco e a extração com o leitor de produção:
 
     ```bash
-    FA_VLM_MODELO=qwen2.5vl:3b uv run python scripts/extrair_fotos.py --gabarito-modelo
+    uv run python scripts/extrair_fotos.py --leitor tesseract --gabarito-modelo
+    ```
+
+    No Docker, crie a pasta de resultados antes de rodar e monte somente a pasta privada de
+    entrada como leitura. A rede pode ficar desligada durante a leitura:
+
+    ```bash
+    docker build -f infra/Dockerfile.render -t fatura-aberta:homologacao .
+    mkdir -p faturas-reais/avaliacao
+    docker run --rm --network none --user "$(id -u):$(id -g)" \
+      -v "$PWD/scripts/extrair_fotos.py:/avaliar.py:ro" \
+      -v "$PWD/faturas-reais/fotos:/fotos:ro" \
+      -v "$PWD/faturas-reais/avaliacao:/avaliacao" \
+      fatura-aberta:homologacao python /avaliar.py --leitor tesseract \
+      /fotos --saida /avaliacao --gabarito-modelo
     ```
 
 4. Copie `faturas-reais/avaliacao/gabarito-modelo.json` para `gabarito.json` e preencha **olhando
@@ -74,7 +93,8 @@ em [F4](../frentes/f4.md)). O prompt do modelo pede a mesma coisa.
 6. Copie para a seção Resultado só a tabela do `relatorio.md` (contagens e percentuais) e o
    `metadados.json` (modelo, digest, latência). Nenhum valor de fatura vai para o Git.
 
-Para comparar modelos, repita os passos 3 e 5 com outro `FA_VLM_MODELO`, gravando em outra pasta
+Para comparar modelos locais, repita os passos 3 e 5 com `--leitor ollama` e outro `FA_VLM_MODELO`,
+gravando em outra pasta
 (`--saida`). Candidatos a conferir na biblioteca do Ollama: `qwen2.5vl:3b` (padrão),
 `qwen2.5vl:7b`, `gemma3:4b` e `llama3.2-vision:11b`. A rodada deve ser na máquina de medição do
 time ([ADR-002](../arquitetura/decisoes/adr-002-llm-local.md)), porque um modelo de visão de 7B não
@@ -89,6 +109,8 @@ roda em tempo útil em notebook sem GPU.
 - O esquema pedido ao modelo não tem campos para nome, endereço, CPF ou instalação, e a candidata
   descarta e anonimiza qualquer coisa fora da lista.
 - O `metadados.json` tem só contagens, mensagens de erro escritas pelo projeto e latências.
+- O OCR do perfil gratuito roda no Tesseract. O OpenRouter recebe trechos públicos de normas
+  em perguntas avulsas. Use arquivos sintéticos no endpoint público durante testes operacionais.
 
 ## Resultado
 

@@ -3,6 +3,7 @@
 import os
 import shutil
 import subprocess  # noqa: S404
+import time
 from collections.abc import Mapping
 from io import BytesIO
 from typing import Any
@@ -10,10 +11,11 @@ from typing import Any
 from PIL import Image, ImageOps
 
 from fa_extracao import ErroExtracao, VlmIndisponivel, formato_da_imagem
-from fa_extracao.ocr import campos_lidos_por_ocr
+from fa_extracao.ocr import SemCamposOCR, campos_lidos_por_ocr
 
 MAX_PIXELS = 40_000_000
 MAX_PIXELS_TESSERACT = 12_000_000
+_CAMPOS_CABECALHO = {"distribuidora", "mes_referencia", "total"}
 
 
 def validar_foto(dados: bytes, *, max_pixels: int = MAX_PIXELS) -> None:
@@ -83,13 +85,53 @@ class ExtratorTesseract:
 
     def extrair(self, imagem: bytes) -> Mapping[str, Any]:
         executavel = _executavel_tesseract()
-        with Image.open(BytesIO(imagem)) as original:
-            original.draft("L", (1900, 1900))
-            original.thumbnail((1900, 1900))
-            ImageOps.exif_transpose(original, in_place=True)
-            entrada = BytesIO()
-            original.convert("L").save(entrada, "PNG")
+        limite = time.monotonic() + self.prazo
+        try:
+            campos = dict(self._ler(executavel, imagem, limite))
+        except SemCamposOCR:
+            campos = {}
+        if campos.keys() >= _CAMPOS_CABECALHO:
+            return campos
 
+        with Image.open(BytesIO(imagem)) as original:
+            pode_reler = min(original.size) >= 320
+        if pode_reler:
+            try:
+                complemento = self._ler(executavel, imagem, limite, realcar=True)
+                for campo, valor in complemento.items():
+                    campos.setdefault(campo, valor)
+            except SemCamposOCR:
+                pass
+            except (TimeoutError, VlmIndisponivel):
+                if not campos:
+                    raise
+        if not campos:
+            raise SemCamposOCR("Não foram identificados campos da fatura.")
+        return campos
+
+    def _ler(
+        self, executavel: str, imagem: bytes, limite: float, *, realcar: bool = False
+    ) -> Mapping[str, Any]:
+        if time.monotonic() >= limite:
+            raise TimeoutError("A leitura OCR excedeu o prazo.")
+        lado = 2300 if realcar else 1900
+        with Image.open(BytesIO(imagem)) as original:
+            original.draft("L", (lado, lado))
+            original.thumbnail((lado, lado))
+            ImageOps.exif_transpose(original, in_place=True)
+            cinza = original.convert("L")
+            if realcar:
+                escala = min(1.6, lado / max(cinza.size))
+                dimensoes = tuple(max(1, round(eixo * escala)) for eixo in cinza.size)
+                cinza = ImageOps.autocontrast(cinza, cutoff=1).resize(
+                    dimensoes, Image.Resampling.BICUBIC
+                )
+            entrada = BytesIO()
+            cinza.save(entrada, "PNG")
+
+        restante = limite - time.monotonic()
+        if restante <= 0:
+            raise TimeoutError("A leitura OCR excedeu o prazo.")
         try:
             resultado = subprocess.run(  # noqa: S603
                 [executavel, "stdin", "stdout", "-l", "por", "--psm", "6"],
@@ -98,7 +140,7 @@ class ExtratorTesseract:
                 stderr=subprocess.DEVNULL,
                 env={**os.environ, "OMP_THREAD_LIMIT": "1"},
                 check=True,
-                timeout=self.prazo,
+                timeout=restante,
             )
         except subprocess.TimeoutExpired:
             raise TimeoutError("A leitura OCR excedeu o prazo.") from None

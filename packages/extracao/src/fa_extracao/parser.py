@@ -77,9 +77,22 @@ def _itens(texto: str) -> list[ItemFatura]:
     return itens
 
 
+def _cor_bandeira(cor: str) -> str:
+    cor = " ".join(cor.lower().split())
+    if cor.startswith("vermelha "):
+        return f"Vermelha {cor[-1]}"
+    if cor.startswith("escassez "):
+        return "Escassez Hídrica"
+    return cor.capitalize()
+
+
 def _bandeira(layout: Layout, texto: str) -> str | None:
-    achado = layout.bandeira.search(texto) or layout.bandeira_item.search(texto)
-    return achado.group(1).capitalize() if achado else None
+    # O texto informativo pode falar do período seguinte à cobrança. Havendo item de
+    # acréscimo, só se preenche o campo se todos os itens indicarem a mesma bandeira.
+    cobrancas = list(layout.bandeira_item.finditer(texto))
+    indicios = cobrancas or list(layout.bandeira.finditer(texto))
+    cores = {_cor_bandeira(m[1]) if m[1] else None for m in indicios}
+    return cores.pop() if len(cores) == 1 else None
 
 
 def parse_texto(texto: str) -> Fatura:

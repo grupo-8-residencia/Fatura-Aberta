@@ -143,3 +143,109 @@ golden set passaram, porque a política de fim de linha do PR #192 resolveu a ca
    10/2026 se abstêm. A #178 segue aberta na S6.
 6. **Demonstração ao vivo**: o cenário de divergência já está no roteiro (`00-base.pdf`, verificado em
    `/extrair` e `/perguntar`). Falta ensaiar o roteiro com foto, que depende do item 1. Ver [demo-s5.md](../operacao/demo-s5.md).
+
+## Adendo de publicação (02/12/2026)
+
+A [versão pública](https://fatura-aberta.onrender.com/) roda em um único serviço Render Free. O PDF
+com texto segue pelo parser determinístico. Foto e PDF digitalizado passam pelo Tesseract em português
+no contêiner. A leitura continua sujeita à confirmação de quem enviou a fatura.
+
+| Verificação | Resultado |
+|---|---|
+| Testes da publicação | 644 testes Python e 26 Vitest no código da entrega. 10 Playwright na versão pública (Chromium e WebKit). |
+| Extração em produção, com amostras sintéticas | PDF com texto: 0,62 s. PDF digitalizado: 8,59 s. Foto: 4,89 s. |
+| Memória no ensaio local do contêiner | Pico de 142 MiB sob limites de 0,1 CPU e 512 MiB. |
+| Lighthouse móvel na página pública | LCP de 2,07 s antes e 0,97 s depois, com uma medição por versão. |
+
+No ensaio sintético com Tesseract, o avaliador comparou as leituras ao gabarito antes da confirmação.
+Houve 40 acertos em 40 fotos em cada um dos seis campos-chave e 76 de 124 linhas corretas (61,3%).
+Os números da seção 4 registram a rodada histórica com os modelos de visão no Ollama.
+
+A homologação de precisão com faturas reais da Neoenergia Brasília B1 aguarda amostras autorizadas.
+No reteste autenticado após o ajuste do cliente do OpenRouter, as três perguntas avulsas
+receberam um resumo auditado e uma citação cada. O painel registrou custo total de US$ 0,00
+e a latência mediana de ponta a ponta medida na API foi de 1,86 s. A medição do OpenRouter
+usou perguntas sem fatura. [Verificação no relatório da S4](relatorio-s4.md#verificacao-do-openrouter-em-producao).
+O `qwen2.5:1.5b` foi verificado como opção local de geração de texto. A configuração do perfil
+gratuito está no [guia de operação](../operacao/deploy-observabilidade-carga.md#publicacao-no-render-free-com-ocr).
+
+## Homologação com faturas reais em 02/12/2026
+
+O ZIP continha 16 arquivos distintos por hash, com 13 JPEGs, uma imagem HEIC e dois PDFs
+(um com texto e um digitalizado). A triagem excluiu três contas de outra distribuidora, uma
+conta de grupo B3 e uma captura de tela. Restaram até nove fotos candidatas, incluindo uma
+conversão local de HEIC para JPEG. Os dois PDFs seguem em uma trilha exploratória própria.
+O total de faturas distintas e o vínculo individual com o consentimento precisam ser
+confirmados no controle privado da F1.
+
+As fotos e os PDFs foram processados localmente. A comparação do Tesseract reutilizou
+as mesmas imagens preparadas com orientação aplicada, metadados removidos e até 3.200
+pixels no maior lado. Os relatórios contêm só agregados. O estudo é exploratório porque
+o lote tem menos de 40 fotos avaliáveis e também serviu para orientar os ajustes.
+
+| Resultado medido | Versão inicial | Versão revisada |
+| --- | ---: | ---: |
+| Fotos com ao menos um dos seis campos-chave recuperado | 1/9 | 5/9 |
+| Fotos com leitura completa | 0/9 | 0/9 |
+| Mês correto, no recorte com transcrição visual | 0/7 | 1/7 |
+| Total correto, no mesmo recorte | 0/7 | 0/7 |
+| PDF com texto | 6 campos-chave e 5 itens | 6 campos-chave e 5 itens |
+| PDF digitalizado | Sem leitura útil | Sem leitura útil |
+
+O ensaio manual anotou mês e total em sete fotos. Nenhuma delas forneceu estimativa
+de acurácia para os seis campos combinados. A cobertura de 5/9 significa que saiu pelo
+menos um campo, sem afirmar que cada valor preenchido estava correto. A revisão aplica
+realce local de contraste e segmentação para texto esparso só quando o cabeçalho fica
+incompleto. A passagem adicional continua com um único subprocesso por vez e
+compartilha o limite de tempo. No lote sintético, manteve 40/40 em cada campo-chave e
+76/124 linhas corretas. A leitura da fatura permanece local ao serviço quando um usuário
+usa a interface. As amostras reais deste ensaio ficaram no contêiner local sem rede.
+
+Para comparação, o `qwen2.5vl:3b` via Ollama local retornou campos em 5/9 fotos e
+falhou nas outras quatro. No mesmo gabarito visual parcial, acertou o mês em 5/7 e
+o total em 4/7. A mediana das nove tentativas foi de 42,25 s, com o modelo exibindo
+cerca de 3,2 GB e uso integral de GPU no Mac. Esse perfil permanece disponível como
+experimento local. O Render Free mantém o Tesseract com revisão dos campos na tela.
+
+O gate continua aberto. Mesmo se todas as nove candidatas forem elegíveis, faltam pelo menos
+31 fotos avaliáveis para o mínimo. A validação exige pelo menos 90% em cada um dos seis
+campos-chave. A seleção e o local dos arquivos estão no
+[protocolo de acurácia](acuracia-fotos.md#como-rodar-local-fora-do-git).
+
+### Rechecagem do lote disponível e do Render Free
+
+A verificação da pasta `faturas-reais/fotos/` encontrou zero arquivos adicionais.
+O reteste local, no contêiner com Tesseract 5.5.0 e rede desativada, reproduziu os
+campos e os estados de leitura dos 11 arquivos do lote anterior. Entre as nove
+fotos, 5/9 retornaram ao menos um campo-chave e 0/9 tiveram leitura completa.
+No gabarito visual parcial, o mês ficou em 1/7 e o total em 0/7. O PDF com texto
+voltou a produzir seis campos-chave e cinco itens. O PDF digitalizado permaneceu
+sem leitura útil. O reteste usa as mesmas amostras e mantém o gate formal aberto.
+
+Com o Render Free ativo, a prontidão confirmou as quatro capacidades. Um exemplo
+sintético por modalidade retornou HTTP 200 e os valores esperados: PDF com texto
+em 0,43 s, PDF digitalizado em 7,94 s e foto em 4,10 s. Os tempos são observações
+de uma execução, com a aplicação ativa. Nenhuma fatura real foi usada no teste
+do endpoint público. [Prontidão do serviço](https://fatura-aberta.onrender.com/api/ready)
+
+### Reenvio e classificação do lote
+
+Após a nova cópia, a pasta privada passou a conter 16 arquivos: 13 JPEGs, uma
+imagem HEIC e dois PDFs. A comparação local por SHA-256 mostrou 16 coincidências
+exatas com o lote anterior e zero amostras adicionais. O responsável reservou
+o lote para treinamento e desenvolvimento. Para a decisão de homologação,
+ele contribui com zero fotos de validação. A necessidade atual é reunir um lote
+separado de pelo menos 40 fotos avaliáveis, com gabarito conferido e 90% de
+acerto em cada um dos seis campos-chave. Prefira faturas que ficaram fora dos
+ajustes e registre o número de faturas distintas.
+
+Os arquivos copiados foram reprocessados localmente com Tesseract 5.5.0 no
+contêiner do perfil gratuito, com a rede desativada. O resultado dos 11 arquivos
+processados repetiu a rodada anterior: 5/9 fotos com algum campo-chave, 0/9 com
+leitura completa, mês correto em 1/7 e total correto em 0/7 no gabarito parcial.
+O PDF com texto voltou a retornar seis campos-chave e cinco itens. O PDF
+digitalizado ficou sem leitura útil. O site foi testado à
+parte apenas com amostras sintéticas. A prontidão confirmou as quatro capacidades
+e o endpoint retornou HTTP 200 com os valores esperados para PDF com texto,
+PDF digitalizado e foto. Os tempos observados foram 0,31 s, 8,41 s e 4,71 s,
+respectivamente, com uma requisição por modalidade e a aplicação ativa.
