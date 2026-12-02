@@ -20,11 +20,12 @@ fatura, com os achados do motor e a norma citada (`Orquestrador.responder_sobre_
 | Limite | Valor padrão | Variável | O que acontece ao exceder |
 |---|---|---|---|
 | Tamanho do PDF | 5 MB (já decodificado) | `FA_PDF_MAX_BYTES` | HTTP 422 |
-| Páginas do PDF | 5 | `FA_PDF_MAX_PAGINAS` | `motivo: pdf_muitas_paginas` |
+| Páginas do PDF | 5 | `FA_PDF_MAX_PAGINAS` | HTTP 422 com `motivo: pdf_muitas_paginas` |
 | Formato | começa com `%PDF-` | – | HTTP 422 |
 | Pergunta | 3 a 500 caracteres | – | HTTP 422 |
 | Tempo dos agentes | 15 s | `FA_AGENTES_TIMEOUT_S` | resposta de abstenção com os achados do motor |
 | Análises simultâneas dos agentes | 2 | `FA_AGENTES_CONCORRENCIA` | quem espera gasta o próprio prazo |
+| Leituras simultâneas de PDF | 2 (vagas próprias, separadas das dos agentes) | `FA_PDF_CONCORRENCIA` | quem espera gasta o próprio prazo (30 s, `FA_EXTRACAO_TIMEOUT_S`); depois, HTTP 504 |
 
 Não há limite de taxa (rate limit) implementado. O parser lê apenas faturas **Neoenergia Brasília,
 grupo B1**, no layout coberto pelos testes de `packages/extracao`; outro layout cai em
@@ -78,7 +79,7 @@ flowchart LR
 | PDF acima de 5 MB | HTTP 422 (a tela avisa antes de enviar) | Rejeitado | Enviar só as páginas da fatura |
 | PDF corrompido | `motivo: pdf_invalido` | Mensagem clara, sem achados, sem conclusão | Gerar o PDF de novo |
 | PDF protegido por senha | `motivo: pdf_protegido` | Mensagem clara | Enviar cópia sem proteção |
-| Mais de 5 páginas | `motivo: pdf_muitas_paginas` | Mensagem clara | Enviar só as páginas da fatura |
+| Mais de 5 páginas | HTTP 422 com `motivo: pdf_muitas_paginas` | Mensagem com o limite configurado | Enviar só as páginas da fatura |
 | PDF escaneado, sem texto | `motivo: pdf_sem_texto` | Orienta a entrada manual | Digitar os dados (não há OCR) |
 | Layout não reconhecido / campo obrigatório ausente | `motivo: extracao_falhou` em `/extrair` | Mensagem clara | Digitar os dados |
 | Campo lido errado | – | Usuário corrige no formulário de confirmação antes de enviar a `fatura` | Conferir o formulário antes de confirmar |
