@@ -1,8 +1,8 @@
 # Relatório S5: processamento multimodal integrado
 
-Estado do código: branch `feat/179-endurecer-extrair`, a partir de `dev` (`e1f0363`), com mudanças
-ainda não commitadas. Este relatório separa o que foi **verificado** (testes executados nesta
-rodada, com resultado) do que é **suposição** ou **pendência**.
+Estado do código: `dev`. As mudanças descritas aqui entraram pelo PR #214 (`84903b5`) e pelos PRs
+seguintes da sprint; este texto foi revisto em 30/11/2026 sobre `da3ba2e`. Este relatório separa o
+que foi **verificado** (testes executados, com resultado) do que é **suposição** ou **pendência**.
 
 !!! warning "Gate da S5: medido em fotos sintéticas, decisão pendente"
     Os seis campos-chave passaram em 40 fotos sintéticas com os dois modelos
@@ -15,7 +15,7 @@ rodada, com resultado) do que é **suposição** ou **pendência**.
 |---|---|---|---|---|---|
 | **Texto** | pergunta em texto (3 a 500 caracteres) | `POST /perguntar` → agentes → cartão | não se aplica (não há campo extraído) | tamanho da pergunta (Pydantic); entrada com instrução de controle é recusada antes dos agentes | agentes; LLM padrão é determinístico e sem rede (`FA_LLM_PROVEDOR=falso`) |
 | **PDF digital** | arquivo `.pdf` com camada de texto | tela → `POST /extrair` → campos → confirmação → `POST /analisar` e `/perguntar` | sim: a análise só roda depois da confirmação | assinatura `%PDF-`, 5 MB, 5 páginas, senha recusada, sem texto recusado com orientação, base64 limitado (`apps/api/src/fa_api/main.py`) | parser determinístico (`packages/extracao/src/fa_extracao/parser.py`) |
-| **Foto** (JPG, PNG, WEBP) | foto da fatura, até 10 MB | tela → `POST /extrair-foto` → campos → confirmação → `/analisar` ou `/perguntar` | sim, na tela | assinatura do formato (HEIC recusado); campos obrigatórios faltando viram `pendentes`; Ollama fora do ar vira 503 | VLM local via Ollama, `qwen2.5vl:7b` por padrão (**provisório**, `packages/extracao/src/fa_extracao/vlm.py:33`) |
+| **Foto** (JPG, PNG, WEBP) | foto da fatura, até 10 MB | tela → `POST /extrair-foto` → campos → confirmação → `/analisar` ou `/perguntar` | sim, na tela | assinatura do formato (HEIC recusado); campos obrigatórios faltando viram `pendentes`; Ollama fora do ar vira 503 | VLM local via Ollama, `qwen2.5vl:3b` por padrão, escolhido pela medição em 40 fotos sintéticas (`MODELO_PADRAO` em `packages/extracao/src/fa_extracao/vlm.py`) |
 | **Dados digitados** | formulário | `POST /analisar` | sim | validação de formato na tela e no contrato | não se aplica |
 
 Não há áudio nem vídeo. Não há OCR: PDF sem camada de texto e foto sem leitura viram erro com
@@ -125,15 +125,21 @@ As 5 falhas da suíte completa, todas fora do escopo desta mudança:
   testes): o hash congelado do golden set não bate quando o checkout do Windows grava CRLF
   (`core.autocrlf=true`). Passaram no export LF do repositório. É ambiente, não código.
 
+**Atualização de 30/11/2026:** numa nova rodada sobre `dev` (`da3ba2e`), no Windows, os 4 testes do
+golden set passaram, porque a política de fim de linha do PR #192 resolveu a causa. Só a falha de
+`test_trava_de_processo_morto_e_descartada` continua (#187): 573 testes passaram e 1 falhou.
+
 ## 6. Pendências para fechar a S5
 
 1. **Confirmar o gate com fotos reais.** A medição sintética já foi feita (Go nos campos-chave). Para
-   sair de "em validação", o time precisa medir com as 7 fotos reais, fora do repositório, e escolher
-   o modelo padrão (hoje `7b`, provisório; a recomendação técnica é `3b`).
+   sair de "em validação", o time precisa medir com as 7 fotos reais, fora do repositório. O modelo
+   padrão já é o `3b`, escolhido pela medição sintética (mesmos acertos que o `7b` nos campos-chave,
+   itens melhores e cerca de 3,4 vezes mais rápido).
 2. **Injeção (#42).** Medida com imagens e LLM 3B (ver injecao-por-imagem.md). Falta medir com o LLM de produção e com um gerador de texto livre; nenhum texto de ataque chegou à candidata na amostra.
 3. **Decisão de pivot.** Registrar Go, No-Go ou Pivot em `docs/sprints/s5.md` com base na medição.
 4. **Decisões da F1** para a #169: validar as cinco categorias e o registro (contrato 1.1.0 em
    `packages/contratos`) e decidir o nível "exige revisão".
-5. **Nível B** na API e no cartão (#178).
+5. **Nível B:** já está no `/analisar` e no cartão (PR #216), conferindo TUSD+TE; bandeira e mês
+   10/2026 se abstêm. A #178 segue aberta na S6.
 6. **Demonstração ao vivo**: o cenário de divergência já está no roteiro (`00-base.pdf`, verificado em
    `/extrair` e `/perguntar`). Falta ensaiar o roteiro com foto, que depende do item 1. Ver [demo-s5.md](../operacao/demo-s5.md).

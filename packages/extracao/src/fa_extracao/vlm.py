@@ -9,7 +9,9 @@ PRIVACIDADE: a imagem fica só em memória e vai apenas ao Ollama local. Nada é
 (não há cache de respostas, ao contrário do cliente do experimento) e nada da resposta vai para
 o log. As mensagens de erro nunca repetem a resposta do modelo.
 
-O modelo padrão é provisório: a escolha sai da medição de acurácia por campo (#41).
+O modelo padrão (`qwen2.5vl:3b`) foi escolhido pela medição em 40 fotos sintéticas (#41): mesmos
+acertos que o 7B nos campos-chave, itens melhores e cerca de 3,4 vezes mais rápido. Falta confirmar
+com fotos reais.
 """
 
 from __future__ import annotations
