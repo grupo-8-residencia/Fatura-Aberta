@@ -16,17 +16,20 @@ precisar corrigir, não o resultado depois da correção.
 
 | Campo | Campo-chave? | Como conta acerto |
 |---|---|---|
+| `distribuidora` | sim | Texto igual (`neoenergia`, sem diferença de caixa) |
 | `mes_referencia` | sim | Mês e ano iguais |
 | `consumo_kwh` | sim | Número igual |
 | `total` | sim | Número igual |
 | `aliquota_icms` | sim | Número igual (12,00 = 12) |
 | `bandeira` | sim | Texto igual, sem diferença de caixa |
-| `leitura_anterior`, `leitura_atual`, `distribuidora`, `grupo_tarifario` | não | Igualdade, como acima |
-| `itens` | não | Linhas com descrição e valor corretos; soma dos itens igual ao total (± R$ 0,01) |
+| `leitura_anterior`, `leitura_atual`, `grupo_tarifario` | não | Igualdade, como acima |
+| `itens` | não | Linhas com descrição e valor corretos; soma dos itens igual ao total previsto pelo modelo (± R$ 0,01) |
 
-**Campos-chave: proposta da F4, a confirmar com a F5 (Pedro).** São os que entram no recálculo da
-fatura. A lista está em `CAMPOS_CHAVE` de `scripts/acuracia_por_campo.py` e pode ser trocada com
-`--campos-chave`.
+**Campos-chave (F4 + F5):** os seis campos escalares obrigatórios (`distribuidora`, `mes_referencia`,
+`consumo_kwh`, `total`, `bandeira`, `aliquota_icms`) definidos em [métricas](metricas.md) (§ 7) e
+em `CAMPOS_CHAVE` de `scripts/acuracia_por_campo.py`, com meta de **≥ 90% em cada campo** para o
+gate da S5 (podendo ser sobrescrita com `--campos-chave`). A F4 mantém na [página da frente](../frentes/f4.md#metricas)
+metas internas mais estritas para referência futura.
 
 **Regra para a bandeira no gabarito:** usar a cor **cobrada** no item `Acrés. Band.`, não a frase
 "bandeira em vigor" de `INFORMAÇÕES IMPORTANTES`, que em várias fotos diverge (ver o mapa do layout
@@ -103,8 +106,12 @@ Itens (não entram no gate):
 
 | Métrica | qwen2.5vl:3b | qwen2.5vl:7b |
 |---|---|---|
-| Linhas corretas (descrição, quantidade, tarifa, valor) | 79 de 124 (64%) | 72 de 124 (58%) |
+| Linhas corretas (descrição e valor) | 79 de 124 (64%) | 72 de 124 (58%) |
 | Soma das linhas igual ao total lido | 34 de 40 (85%) | 8 de 40 (20%) |
+
+Nota: o script `scripts/acuracia_por_campo.py` compara os pares `(descricao, valor)` esperados; a
+precisão, cobertura e $\text{F1}_{\text{itens}}$ sobre a quádrupla completa `(descricao, quantidade, tarifa, valor)`
+descrita em [métricas](metricas.md) (§ 7) não foram computadas nesta rodada.
 
 Modelo e digest: `qwen2.5vl:3b` (`fb90415cde1e`) e `qwen2.5vl:7b` (`5ced39dfa4ba`). Rodadas de
 27/11/2026, sem falhas de extração (40 de 40 em cada). Latência por foto, na GPU de 6 GB:
