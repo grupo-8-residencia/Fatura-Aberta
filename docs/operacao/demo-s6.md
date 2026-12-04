@@ -2,8 +2,8 @@
 
 Jornada completa de uma pessoa usuária no **serviço público** ([fatura-aberta.onrender.com](https://fatura-aberta.onrender.com/)),
 do envio da fatura à resposta final, gravada em 04/12/2026. Tudo é fictício: o PDF e a foto são
-sintéticos e nenhuma fatura real foi usada. A arquitetura está na [visão geral](../arquitetura/index.md)
-e as tecnologias em [Stack tecnológica](../arquitetura/stack.md).
+sintéticos e nenhuma fatura real foi usada. A arquitetura e as tecnologias estão na
+[visão geral da arquitetura](../arquitetura/index.md).
 
 <video controls width="100%" poster="../../assets/demo-s6/evidencias/01-inicio.png" src="../../assets/demo-s6/evidencias/jornada-s6.webm"></video>
 
