@@ -20,6 +20,8 @@ test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
   expect((await extraido).status()).toBe(200);
   await expect(page.getByText(/campos lidos do PDF/i)).toBeVisible();
   await expect(page.locator("#mesReferencia")).toHaveValue("06/2026");
+  await expect(page.locator("#bandeira")).toHaveValue("Amarela");
+  await expect(page.locator("#aliquotaIcms")).toHaveValue("12,00");
   await page.locator("#pergunta").fill("O consumo informado confere com as leituras do medidor?");
   const rede = page.waitForResponse((response) =>
     response.url().endsWith("/analisar") && response.request().method() === "POST"
@@ -28,6 +30,8 @@ test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
   const resposta = await rede;
   expect(resposta.status()).toBe(200);
   const enviada = resposta.request().postDataJSON();
+  expect(enviada.bandeira).toBe("Amarela");
+  expect(enviada.aliquota_icms).toBe("0.12");
   expect(Number(enviada.itens.find((item: { descricao: string }) =>
     /tusd/i.test(item.descricao)
   ).quantidade)).toBe(120);
@@ -35,6 +39,15 @@ test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Cartões de decisão" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Resposta à sua pergunta" })).toBeVisible();
   expect(await page.locator(".decision-card").count()).toBeGreaterThan(2);
+
+  await page.getByRole("button", { name: "Nível B", exact: true }).click();
+  const cartaoNivelB = page.locator(".decision-card", { hasText: "Tarifa TUSD+TE" });
+  await expect(cartaoNivelB).toBeVisible();
+  await expect(cartaoNivelB.locator(".level-badge--b")).toBeVisible();
+  await expect(cartaoNivelB).toContainText(/REH/i);
+  await expect(cartaoNivelB).toContainText("2026-10-29");
+  await expect(page.locator(".decision-card", { hasText: "Bandeira tarifária" })).toBeVisible();
+  await page.getByRole("button", { name: "Todos", exact: true }).click();
 
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Baixar relatório" }).click();
