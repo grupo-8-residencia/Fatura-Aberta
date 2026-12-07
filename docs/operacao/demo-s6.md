@@ -1,8 +1,7 @@
 # Demonstração da S6: aplicação funcional de ponta a ponta
 
 Jornada completa de uma pessoa usuária no **serviço público** ([fatura-aberta.onrender.com](https://fatura-aberta.onrender.com/)),
-do envio da fatura à resposta final, gravada em 04/12/2026. Tudo é fictício: o PDF e a foto são
-sintéticos e nenhuma fatura real foi usada. A arquitetura e as tecnologias estão na
+gravada em 04/12/2026 com PDF e foto sintéticos. O vídeo e as capturas mostram a resposta extrativa do Pesquisador, com a conferência do motor e citações da norma vigente. A arquitetura e as tecnologias estão na
 [visão geral da arquitetura](../arquitetura/index.md).
 
 <video controls width="100%" poster="../../assets/demo-s6/evidencias/01-inicio.png" src="../../assets/demo-s6/evidencias/jornada-s6.webm"></video>
@@ -22,7 +21,7 @@ sintéticos e nenhuma fatura real foi usada. A arquitetura e as tecnologias est�
 | 7 | Filtra por "Nível B" e vê a fonte oficial e a data da tabela | Cartões com 5 categorias | |
 | 8 | Abre o registro da conferência: regra, cálculo, data da consulta e limitações | Registro auditável do contrato `Achado` v1.1 | |
 | 9 | Baixa o relatório para pedir esclarecimento à distribuidora | Exportação na interface | |
-| 10–11 | Envia uma **foto** sintética e recebe os campos lidos para confirmação | `POST /api/extrair`, OCR com Tesseract dentro do serviço | 5,2 s |
+| 10–11 | Envia uma **foto** sintética e recebe os campos lidos para confirmação | `POST /api/extrair-foto`, OCR com Tesseract dentro do serviço | 5,2 s |
 
 ### O que a análise encontrou
 
@@ -38,7 +37,7 @@ sintéticos e nenhuma fatura real foi usada. A arquitetura e as tecnologias est�
 
 ## Evidência da integração
 
-Cada chamada à API devolveu HTTP 200 com um request-id próprio, e o navegador não registrou erros.
+O JSON histórico contém três respostas HTTP 200 com identificadores próprios, correspondentes à extração do PDF, à análise e à pergunta. A captura 08 e a mensagem de confirmação no log registram a leitura da foto. O gravador de 04/12 omitia a resposta da rota `/api/extrair-foto`. O console registrou zero erros.
 
 | Evidência | Arquivo |
 |---|---|
@@ -67,28 +66,21 @@ Além desta gravação, o CI roda a cada PR os [cinco cenários de ponta a ponta
 === "Foto"
     ![Campos lidos da foto sintética](../assets/demo-s6/evidencias/08-foto-campos-lidos.png)
 
-## Como gravar de novo
+## Como reproduzir a gravação
+
+Na raiz do repositório, instale as dependências do lockfile e o Chromium usado pelo Playwright. Escolha uma pasta de saída para a nova gravação.
 
 ```bash
-npm install --prefix /tmp/fa-pw playwright-core
-npx --prefix /tmp/fa-pw playwright-core install ffmpeg
-NODE_PATH=/tmp/fa-pw/node_modules node scripts/demo/capturar_demo_s6.mjs docs/assets/demo-s6/evidencias .
+npm ci --prefix apps/web
+node apps/web/node_modules/playwright/cli.js install chromium
+node scripts/demo/capturar_demo_s6.mjs ./gravacao-s6 .
 ```
 
-O vídeo gravado tem cerca de 6 MB, e o repositório aceita arquivos de até 1 MB. Antes do commit,
-comprima-o com o ffmpeg que o Playwright instala (10 quadros por segundo, VP9 a 90 kbit/s):
+O destino padrão é o serviço público. Para usar a aplicação local, suba o perfil desejado e defina `FA_WEB_URL=http://127.0.0.1:3000` antes de gravar. A primeira requisição ao Render pode demorar enquanto a instância acorda.
 
-```bash
-FFMPEG=$(ls ~/Library/Caches/ms-playwright/ffmpeg-*/ffmpeg-* ~/.cache/ms-playwright/ffmpeg-*/ffmpeg-* 2>/dev/null | head -1)
-"$FFMPEG" -y -i docs/assets/demo-s6/evidencias/jornada-s6.webm -an -r 10 -c:v libvpx-vp9 -b:v 90k -crf 48 \
-  -row-mt 1 -deadline good -cpu-used 4 /tmp/jornada-s6.webm
-mv /tmp/jornada-s6.webm docs/assets/demo-s6/evidencias/jornada-s6.webm
-```
+O gravador aguarda as quatro chamadas da interface, exige HTTP 200 e salva o identificador de cada resposta em `respostas-api.json`. Para a fatura de exemplo, ele exige achados dos níveis A e B, uma resposta com citação e a participação dos agentes no rastro. O vídeo identifica a origem da resposta recebida.
 
-O script usa o Google Chrome instalado. Para gravar contra a aplicação local
-(`docker compose -f infra/docker-compose.yml up --build`), defina `FA_WEB_URL=http://127.0.0.1:3000`.
-No plano gratuito do Render, a primeira requisição depois de um período sem uso pode levar alguns
-segundos a mais, porque a instância hiberna.
+Para demonstrar a geração local com a fatura, siga `docs/operacao/ollama-local.md` na revisão que integra o Ollama da S6. Compare a origem observada na pergunta com o evento de chamada real ao modelo pelo mesmo request-id. O campo `analista_auditado` indica que o Auditor aprovou a redação. O campo `pesquisador_extrativo` identifica a resposta com trechos do corpus. Um registro de resposta extrativa sozinho não comprova geração pelo modelo.
 
 ## Limites desta demonstração
 
