@@ -587,9 +587,19 @@ a {
 }
 
 @media (max-width: 480px) {
+  .page-heading .heading-actions {
+    position: relative;
+  }
+
+  .actions-menu {
+    position: static;
+  }
+
   .actions-menu-panel {
+    top: 100%;
     right: auto;
     left: 0;
+    width: min(280px, 100%);
   }
 }
 

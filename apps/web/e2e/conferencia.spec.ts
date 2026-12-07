@@ -71,17 +71,25 @@ test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
   expect(detalhes?.height).toBeGreaterThanOrEqual(44);
 
   await expect(page.getByRole("button", { name: "Limpar dados" })).toBeHidden();
-  await page.locator(".actions-menu summary").click();
-  await expect(page.getByRole("button", { name: "Editar dados" })).toBeVisible();
-  const painel = await page.locator(".actions-menu-panel").boundingBox();
-  expect(painel).not.toBeNull();
-  expect(painel!.x).toBeGreaterThanOrEqual(0);
-  expect(painel!.x + painel!.width).toBeLessThanOrEqual(320);
-  await page.locator(".actions-menu summary").focus();
+  const menu = page.locator(".actions-menu");
+  const maisAcoes = menu.locator("summary");
+  const painel = menu.locator(".actions-menu-panel");
+  const editarDados = menu.getByRole("button", { name: "Editar dados" });
+  await maisAcoes.press("Enter");
+  await expect(editarDados).toBeVisible();
+  for (const width of [320, 360, 390, 414, 479, 480, 481]) {
+    await page.setViewportSize({ width, height: 568 });
+    const caixa = await painel.boundingBox();
+    if (!caixa) throw new Error(`Painel de ações invisível em ${width} px.`);
+    expect(caixa.x, `borda esquerda em ${width} px`).toBeGreaterThanOrEqual(0);
+    expect(caixa.x + caixa.width, `borda direita em ${width} px`).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({ width: 320, height: 568 });
+  await editarDados.focus();
   await page.keyboard.press("Escape");
-  await expect(page.locator(".actions-menu")).not.toHaveAttribute("open", "");
-  await expect(page.locator(".actions-menu summary")).toBeFocused();
-  await page.locator(".actions-menu summary").click();
+  await expect(menu).not.toHaveAttribute("open", "");
+  await expect(maisAcoes).toBeFocused();
+  await maisAcoes.click();
   await page.evaluate(axeCore.source);
   const violacoes = await page.evaluate(async () => {
     const { axe } = window as Window & { axe?: typeof axeCore };
