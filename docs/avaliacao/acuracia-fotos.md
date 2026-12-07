@@ -170,4 +170,7 @@ campos-chave, leitura de itens melhor e é cerca de 3,4 vezes mais rápido nesta
 usa `qwen2.5vl:3b` como padrão (`packages/extracao/src/fa_extracao/vlm.py`), escolhido pela medição.
 
 **Decisão do time:** pendente. Um Go nas fotos sintéticas precisa ser confirmado com fotos reais
-antes de a foto sair de "em validação" no produto.
+antes de a foto sair de "em validação" no produto. O ensaio com fotos reais de 02/12/2026 teve no
+máximo 9 fotos candidatas, abaixo das 40 do gate. A proposta em discussão, de 07/12/2026, está na
+[ADR-004](../arquitetura/decisoes/adr-004-leitura-de-foto.md): registrar a medição real como
+exploratória e seguir com OCR mais formulário de confirmação, mantendo o VLM local como opção.
