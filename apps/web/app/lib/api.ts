@@ -126,9 +126,24 @@ export function mesParaApi(mes: string): string {
   return `${a}-${m}-01`;
 }
 
-/** Mantém as casas decimais que a API mandou: "231.40" -> "231,40"; "14512" -> "14.512". */
+/** Mantém as casas decimais recebidas, para campos editáveis e leituras. */
 export function formatarNumero(valor: string): string {
   return decimalBrasileiro(valor);
+}
+
+/** Arredonda apenas a apresentação do cartão, sem alterar o cálculo nem perder precisão. */
+export function formatarValorCartao(valor: string, casas = 2): string {
+  const expandido = /e/i.test(valor) ? deslocarDecimal(valor, 0) : valor;
+  const partes = /^(-?)(\d+)(?:\.(\d+))?$/.exec(expandido);
+  if (!partes) return formatarNumero(valor);
+  const [, sinal, inteiro, fracao = ""] = partes;
+  const escala = BigInt(10) ** BigInt(casas);
+  const conservada = fracao.slice(0, casas).padEnd(casas, "0");
+  const arredondamento = Number(fracao[casas] ?? "0") >= 5 ? BigInt(1) : BigInt(0);
+  const absoluto = BigInt(inteiro) * escala + BigInt(conservada || "0") + arredondamento;
+  const texto = absoluto.toString().padStart(casas + 1, "0");
+  const decimal = casas ? `${texto.slice(0, -casas)}.${texto.slice(-casas)}` : texto;
+  return decimalBrasileiro(`${sinal && absoluto !== BigInt(0) ? "-" : ""}${decimal}`, casas);
 }
 
 /** "2022-01-03" -> "03/01/2022". */
@@ -212,9 +227,10 @@ function resultadoDaCategoria(categoria: CategoriaAchado | null | undefined): Re
 
 export function paraDecisao(a: Achado, indice: number): Decisao {
   const resultado = resultadoDe(a);
+  const casas = /tarifa|preço unitário/i.test(a.item) ? 5 : 2;
   const valores =
     a.valor_esperado != null && a.valor_cobrado != null
-      ? `Valor calculado: ${formatarNumero(a.valor_esperado)} · Valor na fatura: ${formatarNumero(a.valor_cobrado)}`
+      ? `Valor calculado: ${formatarValorCartao(a.valor_esperado, casas)} · Valor na fatura: ${formatarValorCartao(a.valor_cobrado, casas)}`
       : undefined;
   return {
     registro: a.registro ?? null,
