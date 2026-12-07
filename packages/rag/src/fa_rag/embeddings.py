@@ -10,6 +10,7 @@ import urllib.request
 from collections.abc import Sequence
 from typing import Protocol
 
+from fa_rag.prazos import abrir_http
 from fa_rag.texto import sem_acentos, tokenizar
 
 DIM_PADRAO = 384
@@ -167,8 +168,7 @@ class EmbedderOllama:
                 data=corpo.encode("utf-8"),
                 headers={"Content-Type": "application/json"},
             )
-            with urllib.request.urlopen(req, timeout=300) as resposta:  # noqa: S310
-                bruto = json.loads(resposta.read())["embeddings"]
+            bruto = json.loads(abrir_http(req, timeout=300))["embeddings"]
             for v in bruto:
                 norma = math.sqrt(sum(x * x for x in v)) or 1.0
                 vetores.append([x / norma for x in v])
