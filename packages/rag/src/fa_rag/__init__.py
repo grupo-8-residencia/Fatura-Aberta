@@ -13,7 +13,7 @@ from fa_rag.embeddings import (
 from fa_rag.indexer import IndiceNormativo
 from fa_rag.models import ChunkNormativo, DocumentoNormativo, ResultadoBusca
 from fa_rag.sintese import Resposta, responder
-from fa_rag.vector_store import IndiceHibrido, IndiceVetorial
+from fa_rag.vector_store import ErroPersistenciaIndice, IndiceHibrido, IndiceVetorial
 
 __version__ = "0.2.0"
 FRENTE = "F2"
@@ -25,6 +25,7 @@ __all__ = [
     "EmbedderHash",
     "EmbedderOllama",
     "EmbedderSemanticoPtBr",
+    "ErroPersistenciaIndice",
     "FRENTE",
     "IndiceHibrido",
     "IndiceNormativo",

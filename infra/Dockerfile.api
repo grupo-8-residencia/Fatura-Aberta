@@ -76,7 +76,8 @@ RUN apt-get update && apt-get install --yes --no-install-recommends poppler-util
       --gid aplicacao \
       --create-home \
       --home-dir /home/aplicacao \
-      aplicacao
+      aplicacao \
+    && install -d -o aplicacao -g aplicacao /home/aplicacao/.cache/fa-rag
 
 # Ambiente Python instalado no builder.
 COPY --from=builder --chown=aplicacao:aplicacao \

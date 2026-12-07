@@ -7,9 +7,11 @@ from __future__ import annotations
 
 import io
 import json
+from collections.abc import Sequence
 from datetime import date
 from decimal import Decimal
 from email.message import Message
+from pathlib import Path
 from types import SimpleNamespace
 from urllib import error, request
 
@@ -29,7 +31,7 @@ from fa_agentes import (
     verificar_linguagem,
 )
 from fa_contratos import Achado, Citacao, Fatura, ItemFatura, Nivel
-from fa_rag import DocumentoNormativo, IndiceHibrido
+from fa_rag import DocumentoNormativo, EmbedderHash, IndiceHibrido
 
 DATA = date(2024, 5, 10)
 
@@ -228,6 +230,40 @@ def test_openrouter_sem_chave_mantem_indice_local(monkeypatch: pytest.MonkeyPatc
         obter_orquestrador.cache_clear()
 
 
+@pytest.mark.parametrize("provedor", ["ollama", "openrouter"])
+def test_runtime_reabre_o_indice_vetorial(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, provedor: str
+) -> None:
+    arquivo = tmp_path / "rag" / "vetores.json"
+    monkeypatch.setenv("FA_LLM_PROVEDOR", provedor)
+    monkeypatch.setenv("FA_RAG_EMBEDDER", "hash")
+    monkeypatch.setenv("FA_RAG_ARQUIVO_VETORES", str(arquivo))
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    obter_orquestrador.cache_clear()
+    try:
+        pesquisador = obter_orquestrador().pesquisador
+        consulta = "Os 120 kWh cobrados conferem?"
+        data_referencia = date(2026, 11, 9)
+        antes = pesquisador.buscar_com_citacao(consulta, data_referencia=data_referencia)
+        assert antes.resposta_extrativa.citacoes
+        assert arquivo.is_file()
+
+        obter_orquestrador.cache_clear()
+        embed = EmbedderHash.embed
+
+        def apenas_consulta(self: EmbedderHash, textos: Sequence[str]) -> list[list[float]]:
+            assert len(textos) == 1, "o corpus já indexado não deve gerar embeddings de novo"
+            return embed(self, textos)
+
+        monkeypatch.setattr(EmbedderHash, "embed", apenas_consulta)
+        reaberto = obter_orquestrador().pesquisador
+        assert reaberto is not pesquisador
+        depois = reaberto.buscar_com_citacao(consulta, data_referencia=data_referencia)
+        assert depois.resposta_extrativa.citacoes == antes.resposta_extrativa.citacoes
+    finally:
+        obter_orquestrador.cache_clear()
+
+
 def test_rascunho_barrado_cai_na_resposta_extrativa_e_nao_abstem() -> None:
     orq = Orquestrador(_indice(), _llm(("O prazo é de 10 dias úteis.", ["ren1000-art-318"])))
     r = orq.responder_pergunta(PERGUNTA, data_referencia=DATA)
@@ -367,6 +403,25 @@ def test_itens_alem_do_limite_ficam_registrados_no_rastro() -> None:
         _fatura("55"), achados_motor=achados, max_itens=1
     )
     assert any(p.acao == "limite" and "Outro total" in p.detalhe for p in res.rastro)
+
+
+def test_pergunta_da_fatura_separa_achado_do_motor_da_redacao() -> None:
+    pergunta = "O total da fatura deve corresponder à soma dos valores das linhas?"
+    norma = "a soma dos valores das linhas da fatura deve corresponder ao valor total devido."
+    cliente = _llm((norma, [TOTAL.id]))
+    orq = Orquestrador(_indice(), cliente, motor=_motor)
+
+    resultado = orq.responder_sobre_fatura(pergunta, _fatura("55"))
+
+    assert resultado.origem == Origem.ANALISTA_AUDITADO
+    assert resultado.achados_motor[0].valor_cobrado == Decimal("55")
+    [(sistema, prompt)] = cliente.chamadas
+    assert "exclusivamente no campo fontes" in sistema
+    assert "REN ANEEL" not in prompt
+    assert pergunta in prompt
+    assert norma in prompt
+    assert "A soma das linhas não confere com o total informado." not in prompt
+    assert "Valor informado na fatura" not in prompt
 
 
 def test_responder_sobre_fatura_abstem_quando_faltam_leituras() -> None:

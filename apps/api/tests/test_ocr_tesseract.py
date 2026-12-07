@@ -1,6 +1,7 @@
 """Exercita a entrada, a prontidão e a conversão do OCR em campos para confirmação."""
 
 import base64
+import shutil
 import subprocess
 from io import BytesIO
 from typing import Any
@@ -93,6 +94,12 @@ def configurar(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(api_main, "OCR_PDF", True)
     monkeypatch.setattr(api_main, "VISAO_OBRIGATORIA", True)
     monkeypatch.setattr(documentos, "_executavel_tesseract", lambda: "/bin/tesseract")
+    localizar = shutil.which
+    monkeypatch.setattr(
+        shutil,
+        "which",
+        lambda comando: "/bin/pdftoppm" if comando == "pdftoppm" else localizar(comando),
+    )
 
 
 def _configurar_leitura(monkeypatch: pytest.MonkeyPatch, texto: str) -> None:
@@ -117,6 +124,7 @@ def test_perfil_ocr_ler_foto_e_pdf_digitalizado(
     prontidao = cliente.get("/ready")
     assert prontidao.status_code == 200
     assert prontidao.json()["capacidades"]["foto"] is True
+    assert prontidao.json()["capacidades"]["pdf_digitalizado"] is True
 
     pdf = BytesIO()
     gravador = PdfWriter()

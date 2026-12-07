@@ -5,6 +5,7 @@ traz tipo, request-id e a pilha, mas nunca a mensagem da exceção (que pode rep
 """
 
 import asyncio
+import json
 import logging
 import time
 from typing import Any
@@ -14,8 +15,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 import fa_api.main as api_main
+from fa_agentes import ClienteFalso, Orquestrador
+from fa_agentes.llm import OllamaIndisponivel
 from fa_api.main import app
 from fa_contratos import Achado, Fatura
+from fa_rag import EmbedderHash, ErroPersistenciaIndice, IndiceHibrido
 
 # Dado pessoal fictício posto na mensagem da exceção: não pode chegar ao log nem à resposta.
 PII = "CPF 123.456.789-00 de Maria Fictícia"
@@ -41,6 +45,64 @@ def _log_sem_pii(caplog: pytest.LogCaptureFixture) -> str:
     assert PII not in texto
     assert "123.456.789-00" not in texto
     return texto
+
+
+def test_eventos_da_pergunta_correlacionam_fatura_rag_agentes_e_provedor(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    indice = IndiceHibrido.do_corpus(embedder=EmbedderHash())
+    orquestrador = Orquestrador(indice, ClienteFalso())
+    monkeypatch.setattr(api_main, "obter_orquestrador", lambda: orquestrador)
+    pergunta = "O consumo informado confere com as leituras do medidor?"
+    with caplog.at_level(logging.INFO, logger="uvicorn.error.fluxo"):
+        resposta = _cliente().post(
+            "/perguntar",
+            json={"pergunta": pergunta, "fatura": FATURA},
+            headers={"X-Request-ID": ID_VALIDO},
+        )
+    eventos = [
+        json.loads(r.getMessage()) for r in caplog.records if r.name == "uvicorn.error.fluxo"
+    ]
+    assert resposta.status_code == 200
+    assert {e["request_id"] for e in eventos} == {resposta.headers["X-Request-ID"]} == {ID_VALIDO}
+    assert any(e["evento"] == "rag" and e["ids_fontes"] for e in eventos)
+    assert any(e["evento"] == "llm" and e["provedor"] == "falso" for e in eventos)
+    assert {e["agente"] for e in eventos if e["evento"] == "agente"} >= {
+        "Pesquisador",
+        "Analista",
+        "Auditor",
+        "Comunicador",
+    }
+    assert any(
+        e["evento"] == "resposta" and e["origem"] == "pesquisador_extrativo" for e in eventos
+    )
+    assert eventos[-1]["evento"] == "requisicao" and eventos[-1]["status_http"] == 200
+    assert pergunta not in caplog.text and "Distribuidora Sintética" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("erro", "origem"),
+    [
+        (ErroPersistenciaIndice(PII), "indice_indisponivel"),
+        (OllamaIndisponivel(PII), "llm_indisponivel"),
+    ],
+)
+def test_perguntar_com_servico_indisponivel_preserva_calculos(
+    monkeypatch: pytest.MonkeyPatch,
+    erro: Exception,
+    origem: str,
+) -> None:
+    def falhar() -> None:
+        raise erro
+
+    monkeypatch.setattr(api_main, "obter_orquestrador", falhar)
+    resposta = _cliente().post(
+        "/perguntar", json={"pergunta": "O consumo confere?", "fatura": FATURA}
+    )
+    assert resposta.status_code == 200
+    assert resposta.json()["origem"] == origem
+    assert resposta.json()["abstencao"] and resposta.json()["achados_motor"]
+    assert PII not in resposta.text
 
 
 def test_analisar_com_agentes_falhando_devolve_nivel_a_e_status_indisponivel(

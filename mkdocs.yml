@@ -99,6 +99,7 @@ nav:
       - Coleta de faturas: produto/coleta-faturas.md
   - Arquitetura:
       - arquitetura/index.md
+      - Stack tecnológica: arquitetura/stack.md
       - Contratos: arquitetura/contratos.md
       - RAG normativo: arquitetura/rag.md
       - Agentes: arquitetura/agentes.md
