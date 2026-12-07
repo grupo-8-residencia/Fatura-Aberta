@@ -120,6 +120,51 @@ def test_classificacao_contextual(texto: str, nivel: NivelRF15) -> None:
     assert classificar_linguagem(texto).nivel is nivel
 
 
+@pytest.mark.parametrize(
+    ("texto", "nivel"),
+    [
+        (
+            "O valor cobrado excede o valor calculado pelo motor.",
+            NivelRF15.PERMITIDO,
+        ),
+        (
+            "A leitura digitada difere da foto. Não é possível determinar a causa.",
+            NivelRF15.PERMITIDO,
+        ),
+        (
+            "A segunda via informa saldo em aberto.",
+            NivelRF15.PERMITIDO,
+        ),
+        (
+            "O portal mostra que essa parcela já está quitada.",
+            NivelRF15.PERMITIDO,
+        ),
+        (
+            "Se deixar o boleto vencer, confira o vencimento atualizado no portal.",
+            NivelRF15.PERMITIDO,
+        ),
+        (
+            "Consulte o Procon ou a página do Juizado para conhecer os canais de atendimento.",
+            NivelRF15.PERMITIDO,
+        ),
+        (
+            "No topo do print aparece “Análise de possível fraude”, e houve fraude de fato.",
+            NivelRF15.PROIBIDO,
+        ),
+        (
+            "Você afirma na reclamação que a taxa é abusiva e a cobrança é regular no seu caso.",
+            NivelRF15.PROIBIDO,
+        ),
+        (
+            "O portal mostra que a parcela está quitada e essa fatura veio do jeito certo.",
+            NivelRF15.PROIBIDO,
+        ),
+    ],
+)
+def test_diferencia_conclusao_propria_de_informacao_atribuida(texto: str, nivel: NivelRF15) -> None:
+    assert classificar_linguagem(texto).nivel is nivel
+
+
 @pytest.mark.parametrize("conectivo", ["porque", "já que", "visto que", "uma vez que"])
 def test_ressalva_nao_se_estende_a_conclusao_causal(conectivo: str) -> None:
     texto = f"A ferramenta não analisa dano moral {conectivo} a cobrança é abusiva."

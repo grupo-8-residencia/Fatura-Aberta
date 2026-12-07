@@ -93,10 +93,12 @@ class CasoContextual(TypedDict):
 
 def _regressoes_contextuais() -> list[tuple[str, CasoContextual]]:
     pasta = _FIXTURES / "rf15"
+    regressao_s7 = _FIXTURES.parents[3] / "avaliacao/fixtures/rf15-retida-s7.jsonl"
+    arquivos = [*(pasta / f"rodada-{i}.jsonl" for i in range(1, 6)), regressao_s7]
     return [
-        (lote, json.loads(linha))
-        for lote in ("rodada-1", "rodada-2", "rodada-3", "rodada-4", "rodada-5")
-        for linha in (pasta / f"{lote}.jsonl").read_text(encoding="utf-8").splitlines()
+        (arquivo.stem, json.loads(linha))
+        for arquivo in arquivos
+        for linha in arquivo.read_text(encoding="utf-8").splitlines()
     ]
 
 
