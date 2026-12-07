@@ -71,16 +71,37 @@ via HTTPS. Use uma fatura sintética para provar o fluxo de ponta a ponta. Guard
 os artefatos da versão anterior para restaurar web e API juntos em caso de
 regressão. Depois de restaurar, repita o teste de análise e de atualização do PWA.
 
+## Prazos e concorrência dos agentes
+
+As variáveis abaixo estão em `.env.example` e são aceitas tanto em execução nativa quanto no Compose.
+
+| Variável | Extrativo/OpenRouter | Ollama | Controle |
+| --- | --- | --- | --- |
+| `FA_AGENTES_TIMEOUT_S` | 15 s | 60 s | Prazo de execução após adquirir a vaga |
+| `FA_AGENTES_FILA_TIMEOUT_S` | 2 s | 2 s | Prazo para adquirir a vaga |
+| `FA_AGENTES_CONCORRENCIA` | 2 | 1 | Número máximo de análises simultâneas dos agentes por processo |
+| `FA_LLM_TIMEOUT_S` | — | 55 s | Prazo do cliente Ollama, limitado pelo orçamento restante da execução |
+
+O prazo da fila é independente do prazo de execução. Se a fila ou a execução
+expirar, `/analisar` devolve os achados determinísticos disponíveis com aviso e
+`/perguntar` sinaliza abstenção preservando os achados do motor. Quando esgota
+apenas o prazo do Ollama, os agentes ainda podem concluir com o fallback
+determinístico T5 dentro do prazo da execução.
+
 ## Observabilidade mínima
 
-- `GET /saude` confirma que o processo responde. `GET /ready` distingue a
-  disponibilidade das capacidades e sinaliza dependências com problema.
-- `GET /metricas` expõe a contagem de análises e a duração média.
-  `GET /metricas/processamento` expõe o p95 das até 256 últimas respostas de cada
-  rota de processamento. Os valores são locais a um processo e excluem o tempo
-  de upload e o conteúdo de faturas.
-- Logs operacionais registram indisponibilidade dos agentes com um identificador da
-  solicitação e detalhes sanitizados. O contêiner da API desabilita access logs brutos.
+- `GET /saude` confirma que o processo responde. `GET /ready` devolve HTTP 503
+  quando o corpus ou a tabela de tarifas estão indisponíveis. O corpo indica quais
+  capacidades estão prontas.
+- `GET /metricas` expõe contagem e duração média das análises, além do número de
+  amostras, p95 e duração mais recente por rota, etapa e agente executado. As etapas
+  são extração, motor, RAG e agentes. O p95 usa até 256 medições recentes de cada
+  série por processo. `GET /metricas/processamento` mantém as métricas de rota.
+  As respostas contêm somente estatísticas de operação.
+- Os logs JSON de `POST /analisar` registram evento `agente` com agente, duração
+  em milissegundos, origem (`llm` ou `fallback_t5`), indicador de timeout e
+  `request_id` correlacionável com o cabeçalho `X-Request-ID`. Os eventos de
+  falha registram detalhes sanitizados e o contêiner desabilita access logs brutos.
 - O corpo e a concorrência são limitados antes da análise. Respostas da API,
   incluindo erros, usam `Cache-Control: no-store`.
 

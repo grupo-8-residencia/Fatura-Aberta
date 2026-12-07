@@ -29,7 +29,7 @@ uv run mkdocs serve          # documentação em http://127.0.0.1:8000/Fatura-Ab
 docker compose up --build  # app em http://127.0.0.1:3000
 ```
 
-Consulte o [guia de operação](docs/operacao/deploy-observabilidade-carga.md) para habilitar a leitura de imagens, configurar HTTPS e verificar uma entrega.
+Consulte o [guia de operação](docs/operacao/deploy-observabilidade-carga.md) para habilitar a leitura de imagens, configurar HTTPS, ajustar os prazos dos agentes e verificar uma entrega.
 
 Para reproduzir a pergunta sobre a fatura com o modelo local, consulte o [roteiro com Ollama](docs/operacao/ollama-local.md).
 
