@@ -877,13 +877,16 @@ function FormularioConfirmacao({
         onSubmit={(evento) => {
           evento.preventDefault();
           if (!online || ocupado || !autorizado) return;
-          const primeiro = Object.keys(erros)[0];
+          const camposComErro = Object.keys(erros);
+          const primeiro = camposComErro[0];
           if (primeiro) {
             setValidarAgora(true);
             window.requestAnimationFrame(() => {
+              for (const id of camposComErro) {
+                const secao = document.getElementById(id)?.closest("details");
+                if (secao) secao.open = true;
+              }
               const destino = document.getElementById(primeiro);
-              const secao = destino?.closest("details");
-              if (secao) secao.open = true;
               destino?.focus();
             });
             return;

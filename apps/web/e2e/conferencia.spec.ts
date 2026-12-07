@@ -121,3 +121,24 @@ test("recolhe seções preenchidas e reabre a seção com erro", async ({ page }
   await expect(itens).toHaveJSProperty("open", true);
   await expect(itens.locator('input[id$="-descricao"]').first()).toBeFocused();
 });
+
+test("mostra erros de várias seções no mesmo envio", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Começar", exact: true }).click();
+  await page.getByRole("button", { name: "Usar exemplo fictício" }).click();
+  await page.getByRole("checkbox", { name: /concordo com o processamento/i }).check();
+  const secoes = page.locator(".form-section");
+  const tributos = secoes.nth(0);
+  const itens = secoes.nth(2);
+  await tributos.locator("summary").click();
+  await page.locator("#aliquotaIcms").fill("abc");
+  await tributos.locator("summary").click();
+  await itens.locator("summary").click();
+  await itens.locator('input[id$="-descricao"]').first().fill("");
+  await itens.locator("summary").click();
+  await page.getByRole("button", { name: "Confirmar e conferir" }).click();
+  await expect(tributos).toHaveJSProperty("open", true);
+  await expect(itens).toHaveJSProperty("open", true);
+  await expect(page.locator("#aliquotaIcms")).toBeFocused();
+  await expect(page.getByText("Informe a descrição do item 1.")).toBeVisible();
+});
