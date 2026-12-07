@@ -145,6 +145,8 @@ nav:
       - Deploy, observabilidade e carga: operacao/deploy-observabilidade-carga.md
       - Demonstração da S5: operacao/demo-s5.md
       - Demonstração da S6: operacao/demo-s6.md
+      - Plano de contingência offline (S7): operacao/plano-offline-s7.md
+      - Roteiro de apresentação (S7): operacao/roteiro-apresentacao-s7.md
       - Sistemas suportados: operacao/sistemas-suportados.md
   - Sprints:
       - sprints/index.md
