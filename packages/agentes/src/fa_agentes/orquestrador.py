@@ -65,6 +65,9 @@ class _PassoEmCurso:
     detalhe: list[str] = field(default_factory=list)
     timeout: bool = False
 
+    def append(self, detalhe: str) -> None:
+        self.detalhe.append(detalhe)
+
 
 @dataclass(slots=True)
 class Rastro:
@@ -268,15 +271,15 @@ class Orquestrador:
                 abstencao=ev.abstencao,
                 motivo=ev.motivo_abstencao,
             )
-            d.detalhe.append(f"{len(ev.dispositivos)} dispositivo(s) vigente(s)")
+            d.append(f"{len(ev.dispositivos)} dispositivo(s) vigente(s)")
             if ev.dispositivos:
-                d.detalhe.append(
+                d.append(
                     ", ".join(
                         f"{x.id} ({s})" for x, s in zip(ev.dispositivos, ev.scores, strict=True)
                     )
                 )
             else:
-                d.detalhe.append(f"abstenção: {ev.motivo_abstencao}")
+                d.append(f"abstenção: {ev.motivo_abstencao}")
         if ev.abstencao:
             return ev.resposta_extrativa, Origem.ABSTENCAO, (), (), ev
         usa_redator_publico = (
@@ -301,21 +304,21 @@ class Orquestrador:
                     rastro.llm_expirou = True
                     d.timeout = True
                     d.origem = "fallback_t5"
-                    d.detalhe.append("tempo esgotado na redação; segue a síntese extrativa")
+                    d.append("tempo esgotado na redação; segue a síntese extrativa")
             if relatorio is None:
                 relatorio = RelatorioAnalise(ev.consulta, ev.data_referencia, ev.dispositivos, ())
             if usa_redator_publico and not relatorio.afirmacoes:
                 d.origem = "fallback_t5"
-            d.detalhe.append(f"{len(relatorio.afirmacoes)} afirmação(ões) proposta(s)")
+            d.append(f"{len(relatorio.afirmacoes)} afirmação(ões) proposta(s)")
         with rastro.passo(
             "Auditor", "auditar", origem="llm" if self.auditor.juiz is not None else "fallback_t5"
         ) as d:
             auditoria = self.auditor.auditar(relatorio, achado=achado)
             if auditoria.abstencao:
                 motivos = sorted({p.motivo.value for p in auditoria.problemas}) or ["sem afirmação"]
-                d.detalhe.append(f"barrou o rascunho: {', '.join(motivos)}")
+                d.append(f"barrou o rascunho: {', '.join(motivos)}")
             else:
-                d.detalhe.append(f"aprovou {len(auditoria.afirmacoes_aprovadas)} afirmação(ões)")
+                d.append(f"aprovou {len(auditoria.afirmacoes_aprovadas)} afirmação(ões)")
         if not auditoria.abstencao:
             afirm = tuple((a.texto, a.citacoes) for a in auditoria.afirmacoes_aprovadas)
             return auditoria.resposta, Origem.ANALISTA_AUDITADO, afirm, auditoria.problemas, ev
@@ -363,7 +366,7 @@ class Orquestrador:
                 motivo_abstencao=ev.motivo_abstencao,
                 data_referencia=data_referencia,
             )
-            d.detalhe.append("adaptada" if msg.adaptada else f"sem adaptação ({msg.motivo})")
+            d.append("adaptada" if msg.adaptada else f"sem adaptação ({msg.motivo})")
         return RespostaPergunta(
             pergunta, data_referencia, resposta, origem, afirm, problemas,
             ev.motivo_abstencao, msg, tuple(rastro.passos),
@@ -384,7 +387,7 @@ class Orquestrador:
                 raise ValueError("Orquestrador sem motor: informe motor= ou achados_motor=")
             with rastro.passo("Motor", "analisar_nivel_a") as d:
                 achados_motor = self.motor(fatura)
-                d.detalhe.append(f"{len(achados_motor)} achado(s)")
+                d.append(f"{len(achados_motor)} achado(s)")
         achados = tuple(achados_motor)
         veredito = "diverge_A" if any(divergente(a) for a in achados) else "confere"
         rastro.passos.append(Passo("Motor", "veredito", veredito, 0.0))
@@ -429,7 +432,7 @@ class Orquestrador:
             msg = self.comunicador.comunicar_fatura(
                 persona, achados_motor=achados, explicacoes=explicacoes
             )
-            d.detalhe.append("adaptada" if msg.adaptada else f"sem adaptação ({msg.motivo})")
+            d.append("adaptada" if msg.adaptada else f"sem adaptação ({msg.motivo})")
         return ResultadoFatura(
             veredito, achados, tuple(explicacoes), origens, msg, tuple(rastro.passos), motivos
         )
@@ -454,7 +457,7 @@ class Orquestrador:
                 raise ValueError("Orquestrador sem motor: informe motor= ou achados_motor=")
             with rastro.passo("Motor", "analisar_nivel_a") as d:
                 achados_motor = self.motor(fatura)
-                d.detalhe.append(f"{len(achados_motor)} achado(s)")
+                d.append(f"{len(achados_motor)} achado(s)")
         else:
             rastro.passos.append(
                 Passo("Motor", "analisar_nivel_a", f"{len(achados_motor)} achado(s)", 0.0)
@@ -532,7 +535,7 @@ class Orquestrador:
         resp = Resposta(texto, norma.citacoes, False, norma.ids_fontes)
         with rastro.passo("Comunicador", f"compor para {persona.value}") as d:
             msg = Mensagem(persona, texto, tuple(norma.citacoes), adaptada=False, motivo="")
-            d.detalhe.append("resposta combinada: fatura confirmada + motor + norma")
+            d.append("resposta combinada: fatura confirmada + motor + norma")
         return RespostaFaturaPergunta(
             pergunta, resp, origem, achados, tuple(relevantes), campos,
             ev.motivo_abstencao if abstem_norma else "", msg, tuple(rastro.passos),
