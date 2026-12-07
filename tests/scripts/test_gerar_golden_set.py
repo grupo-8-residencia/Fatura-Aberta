@@ -81,3 +81,20 @@ def test_verificar_detecta_crlf_com_mensagem_de_politica_fim_de_linha(tmp_path: 
     (tmp_path / "perguntas.jsonl").write_bytes(conteudo_lf.replace(b"\n", b"\r\n"))
     problemas = gs.verificar(tmp_path)
     assert any("CRLF" in p and ".gitattributes" in p for p in problemas)
+
+
+def test_golden_set_sem_crlf_e_politica_declarada_no_gitattributes() -> None:
+    raiz = FIXO.parents[1]
+    gitattributes = (raiz / ".gitattributes").read_text(encoding="utf-8")
+    for regra in (
+        "dados/golden-set/perguntas.jsonl text eol=lf",
+        "dados/golden-set/faturas_sinteticas.jsonl text eol=lf",
+        "dados/golden-set/distribuicao_anotadores.md text eol=lf",
+        "dados/golden-set/checksums.sha256 text eol=lf",
+        "*.csv text eol=lf",
+    ):
+        assert regra in gitattributes
+
+    for arquivo in FIXO.rglob("*"):
+        if arquivo.is_file() and arquivo.name != ".gitkeep":
+            assert b"\r\n" not in arquivo.read_bytes(), f"CRLF encontrado em {arquivo}"
