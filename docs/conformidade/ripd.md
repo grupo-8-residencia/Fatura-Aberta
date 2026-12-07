@@ -3,9 +3,9 @@
 **Projeto:** Fatura Aberta
 **Responsável:** F1 — Produto, Pesquisa e Conformidade (Sprint 1)
 **Par de revisão:** Talita
-**Situação:** Aguardando revisão por pares da atualização de 25/11/2026.
+**Situação:** Aprovado em revisão por pares (PR #207); validação jurídica específica pendente.
 
-> Este relatório apresenta os riscos relacionados ao tratamento de dados pessoais no Fatura Aberta e as medidas previstas para sua mitigação no âmbito do Challenge 2. Sua elaboração considera a arquitetura, a política de dados e as recomendações jurídico-regulatórias do projeto (`docs/conformidade/recomendacoes-juridico-regulatorias.md`). As questões que dependem de validação técnica ou jurídica permanecem identificadas. Este documento não substitui uma avaliação jurídica formal.
+> Este relatório apresenta os riscos relacionados ao tratamento de dados pessoais no Fatura Aberta e as medidas previstas para sua mitigação no âmbito do Challenge 2. Sua elaboração considera a arquitetura do projeto, a política de dados e as recomendações jurídico-regulatórias disponíveis. As questões que dependem de validação técnica ou jurídica permanecem identificadas neste documento. Este documento não substitui uma avaliação jurídica formal.
 
 ## 1. Descrição do tratamento
 
@@ -31,7 +31,7 @@ Entre os 21 participantes da pesquisa, 17 informaram receber a conta de energia 
 
 As respostas aos formulários de pesquisa não substituem a autorização individual necessária para utilização das faturas reais recebidas para testes.
 
-**Base legal (decisão de 18/11/2026):** consentimento do titular, conforme o art. 7º, inciso I, da Lei nº 13.709/2018 (LGPD), tanto para a cessão das faturas reais utilizadas na validação acadêmica quanto para a utilização da ferramenta pelo consumidor. Essa definição deverá ser submetida à avaliação jurídica prevista na issue #4, com previsão registrada até 27/11/2026.
+**Base legal (decisão preliminar de 18/11/2026):** consentimento do titular, conforme o art. 7º, inciso I, da Lei nº 13.709/2018 (LGPD), tanto para a cessão das faturas reais utilizadas na validação acadêmica quanto para a utilização da ferramenta pelo consumidor. A consulta jurídico-regulatória relacionada à issue #4 foi documentada no PR #209. Entretanto, seu escopo não comprova a validação jurídica específica do RIPD, permanecendo necessária a avaliação complementar da adequação das bases legais adotadas para cada finalidade de tratamento.
 
 **Controlador e operadores (decisão de 18/11/2026):** conforme definição preliminar da equipe, o controlador é a equipe acadêmica do projeto Fatura Aberta (UnB/FGA). Os serviços de armazenamento e hospedagem, incluindo Google Drive e Vercel, quando utilizados, deverão ter suas responsabilidades avaliadas de acordo com as respectivas atividades de tratamento. Nas avaliações das sprints S3 e S4, os modelos de linguagem foram executados localmente por meio do Ollama, conforme registrado na documentação do projeto.
 
@@ -156,10 +156,21 @@ Em 25/11/2026, foram incorporadas as seguintes atualizações:
 
 Permanecem em acompanhamento a validação jurídica das bases legais e dos agentes de tratamento, a confirmação da efetividade dos mecanismos técnicos de proteção, a implementação do aviso de privacidade na interface e a comprovação futura do descarte das faturas reais.
 
+### 5.1. Aprovação por pares e situação da validação jurídica
+
+- A revisão por pares foi realizada por Talita, com aprovação do PR #207, integrado à branch `dev` em 25/11/2026.
+- O relatório técnico-regulatório elaborado por Sarah Gleyce foi recebido em 18/11/2026.
+- O registro documental da consulta foi realizado em 25/11/2026.
+- A documentação da fronteira jurídica foi integrada ao repositório pelo PR #209 em 26/11/2026.
+- O escopo dessa consulta não comprova a validação jurídica integral deste RIPD.
+- A issue #3 foi reaberta após a auditoria de 02/12/2026.
+- Permanece necessária validação jurídica complementar das bases legais, dos agentes de tratamento e dos procedimentos relacionados aos dados pessoais.
+
 **Responsável:** F1 — Produto, Pesquisa e Conformidade
 **Par de revisão:** Talita
 **Data da revisão anterior:** 13/11/2026
-**Data da atualização:** 25/11/2026
-**Situação:** Aguardando revisão por pares da atualização.
+**Data da atualização anterior:** 25/11/2026
+**Data da atualização documental após auditoria:** 04/12/2026
+**Situação:** Aprovado em revisão por pares (PR #207); validação jurídica específica pendente.
 
 Este documento apresenta uma avaliação preliminar dos riscos relacionados à proteção de dados pessoais e não constitui parecer jurídico.

@@ -19,6 +19,7 @@ services:
       FA_LLM_URL: ${FA_LLM_URL:-http://host.docker.internal:11434}
       FA_LLM_TIMEOUT_S: ${FA_LLM_TIMEOUT_S:-55}
       FA_RAG_OLLAMA_URL: ${FA_RAG_OLLAMA_URL:-http://host.docker.internal:11434}
+      FA_RAG_ARQUIVO_VETORES: ${FA_RAG_ARQUIVO_VETORES:-/home/aplicacao/.cache/fa-rag/vetores.json}
       FA_AMBIENTE: ${FA_AMBIENTE:-local}
       FA_RATE_POR_MINUTO: ${FA_RATE_POR_MINUTO:-120}
       FA_OCR_PDF: ${FA_OCR_PDF:-1}
@@ -30,6 +31,8 @@ services:
       start_period: 15s
       timeout: 5s
       retries: 3
+    volumes:
+      - vetores:/home/aplicacao/.cache/fa-rag
     init: true
     mem_limit: ${FA_API_MEMORIA:-1g}
     security_opt: ["no-new-privileges:true"]
@@ -86,6 +89,7 @@ services:
       - modelos:/root/.ollama
     restart: unless-stopped
 volumes:
+  vetores:
   modelos:
   certificados:
 networks:

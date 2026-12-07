@@ -12,6 +12,7 @@ from collections import Counter
 from collections.abc import Collection, Sequence
 from datetime import date
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from fa_rag.chunker import chunkar_dispositivo
 from fa_rag.corpus import carregar_corpus
@@ -29,6 +30,10 @@ _ENTIDADES_DISTINTIVAS = frozenset(
     for termo in ("cip", "iluminacao", "icms", "pis", "cofins", "bandeira")
     for tok in tokenizar(termo)
 )
+
+
+class ErroPersistenciaIndice(OSError):
+    """O índice vetorial não pôde ser gravado no armazenamento configurado."""
 
 
 def _fator_aderencia(
@@ -99,12 +104,12 @@ class IndiceVetorial:
             "assinatura": self.assinatura(textos),
             "vetores": {k: [round(x, 8) for x in v] for k, v in self._vetores.items()},
         }
-        temporario = caminho.with_name(f"{caminho.name}.{os.getpid()}.tmp")
-        try:
-            temporario.write_text(json.dumps(dados, ensure_ascii=False), encoding="utf-8")
+        with TemporaryDirectory(dir=caminho.parent) as diretorio:
+            temporario = Path(diretorio) / "vetores.tmp"
+            temporario.write_text(
+                json.dumps(dados, ensure_ascii=False, allow_nan=False), encoding="utf-8"
+            )
             os.replace(temporario, caminho)
-        finally:
-            temporario.unlink(missing_ok=True)
 
     def carregar(self, caminho: Path, textos: dict[str, str]) -> bool:
         """Carrega os vetores se o arquivo existir e conferir com os textos; senão, False."""
@@ -134,11 +139,14 @@ class IndiceVetorial:
             return False
         try:
             carregados = {k: [float(x) for x in v] for k, v in vetores.items()}
-        except (TypeError, ValueError) as erro:
-            logger.warning("Vetores inválidos em %s (%s); será recalculado.", caminho, erro)
+        except (TypeError, ValueError, OverflowError):
+            logger.warning("Vetores inválidos em %s; será recalculado.", caminho)
             return False
-        if any(len(v) != self.embedder.dim for v in carregados.values()):
-            logger.warning("Vetores com dimensão errada em %s; será recalculado.", caminho)
+        if any(
+            len(v) != self.embedder.dim or not all(math.isfinite(x) for x in v)
+            for v in carregados.values()
+        ):
+            logger.warning("Vetores inválidos em %s; será recalculado.", caminho)
             return False
         self._vetores = carregados
         return True
@@ -169,10 +177,22 @@ class IndiceHibrido:
         textos = {d.id: _texto_indexavel(d) for d in self.documentos}
         # Com `arquivo_vetores`, o índice é durável: reaproveita os vetores salvos se o corpus e o
         # embedder não mudaram; caso contrário, recalcula e grava de novo.
-        if arquivo_vetores is None or not self._vetorial.carregar(arquivo_vetores, textos):
+        recarregado = arquivo_vetores is not None and self._vetorial.carregar(
+            arquivo_vetores, textos
+        )
+        if not recarregado:
             self._vetorial.adicionar(list(textos), list(textos.values()))
             if arquivo_vetores is not None:
-                self._vetorial.salvar(arquivo_vetores, textos)
+                try:
+                    self._vetorial.salvar(arquivo_vetores, textos)
+                except OSError as erro:
+                    raise ErroPersistenciaIndice("falha ao gravar o índice vetorial") from erro
+        if arquivo_vetores is not None:
+            logger.info(
+                "evento=rag.indice.disponivel origem_indice=%s fragmentos=%d",
+                "recarregado" if recarregado else "gravado",
+                len(textos),
+            )
         self._tokens = {d.id: Counter(tokenizar(_texto_indexavel(d))) for d in self.documentos}
         n = len(self.documentos)
         df: Counter[str] = Counter()

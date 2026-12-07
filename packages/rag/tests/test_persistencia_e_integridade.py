@@ -18,6 +18,7 @@ from fa_contratos import Citacao
 from fa_rag import (
     DocumentoNormativo,
     EmbedderHash,
+    ErroPersistenciaIndice,
     IndiceHibrido,
     carregar_corpus,
     chunkar_dispositivo,
@@ -98,8 +99,9 @@ def test_falha_na_escrita_preserva_o_indice_anterior(
         raise OSError("disco cheio simulado")
 
     monkeypatch.setattr(os, "replace", falhar)
-    with pytest.raises(OSError):
+    with pytest.raises(ErroPersistenciaIndice) as erro:
         IndiceHibrido([*_docs(), _doc("c", "novo dispositivo")], arquivo_vetores=arq)
+    assert isinstance(erro.value.__cause__, OSError)
     assert arq.read_bytes() == antes  # o arquivo anterior segue íntegro
     assert [p.name for p in tmp_path.iterdir()] == ["indice.json"]  # sem resíduo .tmp
 
@@ -125,14 +127,15 @@ def test_arquivo_corrompido_e_descartado_com_aviso(
     assert json.loads(arq.read_text(encoding="utf-8"))["versao_formato"] == vs.VERSAO_FORMATO
 
 
-def test_vetor_com_dimensao_errada_e_recalculado(tmp_path: Path) -> None:
+@pytest.mark.parametrize("vetor_invalido", [[0.0] * 10, [float("nan")] * 384])
+def test_vetor_invalido_e_recalculado(tmp_path: Path, vetor_invalido: list[float]) -> None:
     arq = tmp_path / "indice.json"
     IndiceHibrido(_docs(), arquivo_vetores=arq)
     dados = json.loads(arq.read_text(encoding="utf-8"))
-    dados["vetores"]["a"] = dados["vetores"]["a"][:10]
+    dados["vetores"]["a"] = vetor_invalido
     arq.write_text(json.dumps(dados), encoding="utf-8")
     ix = IndiceHibrido(_docs(), arquivo_vetores=arq)
-    assert len(ix._vetorial._vetores["a"]) == 384
+    assert ix._vetorial._vetores["a"] == IndiceHibrido(_docs())._vetorial._vetores["a"]
 
 
 def test_embedder_com_outro_nome_nao_reaproveita_vetores(
