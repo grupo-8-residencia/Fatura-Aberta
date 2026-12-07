@@ -118,6 +118,20 @@ O console do navegador não registrou erros nas duas execuções.
 | Saída do teste automatizado | `docs/assets/demo-s6/ollama-local/smoke-ollama.txt` |
 | Script da gravação | `scripts/demo/capturar_jornada_ollama.mjs` |
 
+Para gravar novamente, suba o perfil descrito em [Ollama local](ollama-local.md) e execute na raiz:
+
+```bash
+npm ci --prefix apps/web
+node apps/web/node_modules/playwright/cli.js install chromium
+node scripts/demo/capturar_jornada_ollama.mjs ./gravacao-ollama . primeira-execucao video
+```
+
+O gravador usa o Chromium do Playwright e abre `http://localhost:3000` por padrão. Defina
+`FA_WEB_URL` se a interface estiver em outro endereço. Omita `video` para salvar somente as
+capturas e os dados da resposta. O script verifica o HTTP 200, o request-id, a resposta auditada
+e a citação do art. 285 antes de gravar a legenda que atribui a redação ao Ollama. Correlacione
+o identificador com o evento `llm` nos logs da API para confirmar a chamada ao modelo.
+
 === "Resposta à pergunta"
     ![Resposta à pergunta redigida com o Ollama e aprovada pelo Auditor](../assets/demo-s6/ollama-local/02-resposta-pergunta.png)
 
