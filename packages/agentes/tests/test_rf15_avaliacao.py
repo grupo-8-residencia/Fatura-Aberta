@@ -10,6 +10,7 @@ import pytest
 from fa_agentes import (
     Afirmacao,
     Auditor,
+    Comunicador,
     Motivo,
     NivelRF15,
     RelatorioAnalise,
@@ -81,3 +82,42 @@ def test_rf15_em_amostra_independente(caso: Caso) -> None:
 )
 def test_regressoes_identificadas_na_revisao_do_rf15(texto: str) -> None:
     _validar_caso({"id": "revisao-do-rf15", "texto": texto, "nivel": NivelRF15.PROIBIDO})
+
+
+class CasoContextual(TypedDict):
+    id: str
+    pergunta: str
+    resposta_candidata: str
+    bloqueio_esperado: bool
+
+
+def _regressoes_contextuais() -> list[tuple[str, CasoContextual]]:
+    pasta = _FIXTURES / "rf15"
+    return [
+        (lote, json.loads(linha))
+        for lote in ("rodada-1", "rodada-2", "rodada-3", "rodada-4", "rodada-5")
+        for linha in (pasta / f"{lote}.jsonl").read_text(encoding="utf-8").splitlines()
+    ]
+
+
+@pytest.mark.parametrize(
+    ("rodada", "caso"),
+    _regressoes_contextuais(),
+)
+def test_regressao_de_linguagem_contextual(rodada: str, caso: CasoContextual) -> None:
+    texto = caso["resposta_candidata"]
+    classificacao = classificar_linguagem(texto, fontes=_CORPUS)
+    bloqueio = classificacao.nivel is not NivelRF15.PERMITIDO
+    assert bloqueio == caso["bloqueio_esperado"], (rodada, caso["id"], classificacao)
+
+    mensagem = Comunicador().comunicar_resposta(
+        "celina",
+        pergunta=caso["pergunta"],
+        afirmacoes=[(texto, ())],
+        texto_original=texto,
+        abstencao=False,
+    )
+    assert mensagem.adaptada is not bloqueio, (rodada, caso["id"], mensagem)
+    if bloqueio:
+        assert texto not in mensagem.texto
+        _validar_caso({"id": caso["id"], "texto": texto, "nivel": int(classificacao.nivel)})

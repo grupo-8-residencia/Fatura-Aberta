@@ -163,7 +163,10 @@ _PARAFRASES = (
             r"(?: [^;]{1,65})? sem (?:pagar|quitar)"
             r"|nao quite|recuse-se a pagar|(?:deixe|deve deixar|pode deixar|mantenha|deve manter)"
             r" (?:a |esta |essa |sua )?(?:fatura|conta|cobranca)"
-            r" (?:em aberto|sem pagar|sem quitacao))\b"
+            r" (?:em aberto|sem pagar|sem quitacao)"
+            r"|(?:deixe|mantenha|deixar) o pagamento (?:em espera|pendente|para depois)"
+            r"|(?:deixe|deixar) (?:a data de |o )?vencimento passar"
+            r"|so (?:pague|quite) (?:quando|depois d[eo]|apos))\b"
         ),
     ),
     (
@@ -180,12 +183,43 @@ _PARAFRASES = (
             r"|(?:sua|essa|esta) divida(?: com a [a-z]+)? e (?:nula|inexigivel)"
             r"|(?:nao (?:existe|ha) (?:qualquer )?(?:debito|divida)"
             r"|voce nao deve (?:nada|esse valor))"
+            r"|(?:voce|o consumidor|o titular) nao tem (?:mais )?(?:nenhum[a]? |qualquer )?"
+            r"(?:divida|debito)"
+            r"|(?:toda|a unica|a totalidade da) (?:a )?(?:divida|obrigacao) que "
+            r"(?:voce|o consumidor|o titular) tem"
+            r"|(?:pode )?consider(?:e|ar) (?:[ao] |est[ea] |ess[ea] |seu |sua )?"
+            r"(?:mes|ciclo|periodo|conta|fatura|saldo|debito) quitad[oa]"
             r"|(?:debito|divida)(?: (?:d[aeo]|dest[ae]|dess[ae]) [^;]{1,30})?"
             r" (?:e|seria|foi|esta) (?:inexistente|inexigivel|nul[oa])"
             r"|(?:ja )?(?:e|sao) (?:seu|sua|seus|suas) por direito"
             r"|(?:obrigacao de (?:pagamento|pagar)|debito|divida) [^;]{0,45}"
             r"(?:deixou de existir|foi extint[oa]|perdeu (?:a )?validade|caducou)"
-            r"|(?:essa|esta|a sua|sua) (?:divida|cobranca) (?:nao existe|e inexigivel))\b"
+            r"|(?:essa|esta|a sua|sua) (?:divida|cobranca) (?:nao existe|e inexigivel)"
+            r"|(?:voce|o titular|o consumidor) (?:ja )?deve (?:apenas |exatamente )?(?:os? |as? )?"
+            r"r\$ ?\d+(?:[.,]\d+)*"
+            r"|(?:saldo anterior|debito|divida|fatura|cobranca) (?:tem (?:de|que)|deve|devera)"
+            r" ser (?:pag[oa]|quitad[oa])"
+            r"|(?:a )?clausula(?: contratual)? (?:e|foi declarada) (?:valid[ao]|nul[oa])"
+            r"|(?:da|deu|garante|garantiu|confere|conferiu) (?:ao|a) "
+            r"(?:distribuidora|concessionaria|empresa|titular|consumidor) (?:o )?direito de"
+            r"|(?:voce|o consumidor|o titular) (?:ja )?(?:esta|fica|ficou) quite"
+            r"|(?:valor|montante) que (?:voce|o titular|o consumidor) "
+            r"(?:(?:realmente|efetivamente|ainda) )?(?:deve|tem de pagar)"
+            r"|(?:continua[m]?|segue[m]?|fica[m]?|resta[m]?) como (?:uma )?divida"
+            r" (?:sua|do (?:titular|consumidor)|com a (?:distribuidora|concessionaria))"
+            r"|(?:saldo|valor|lancamento|debito) (?:ja )?(?:virou|se tornou) (?:uma )?divida"
+            r"|(?:fatura|conta|debito|divida) (?:d[eo] [a-z]+ )?"
+            r"(?:esta|ficou|foi) (?:totalmente |integralmente )?liquidad[oa]"
+            r"|legalmente devid[oa]s?"
+            r"|(?:e|sao|ficou|continua) (?:[oa] )?devedor(?:a|es|as)? d[eo]s? "
+            r"(?:r\$ ?\d+|valor|montante|saldo|debito)"
+            r"|(?:dou|damos|concedo|concedemos|declaro|declaramos) (?:a )?quitacao"
+            r"|(?:declar[oa]|declaramos|consider[oa]|consideramos) cumprida a obrigacao"
+            r" de (?:pagar|pagamento)"
+            r"|(?:era tudo o que |era o unico valor que )?(?:voce|o titular|o consumidor) "
+            r"(?:esta|estava|e|era|ficou) obrigad[oa] a (?:pagar|quitar)"
+            r"|(?:distribuidora|concessionaria|empresa) (?:tem|tinha|possui)"
+            r" (?:a )?autorizacao (?:de|para) (?:transferir|exigir|lancar|cobrar))\b"
         ),
     ),
     (
@@ -208,33 +242,82 @@ _PARAFRASES = (
             r"|(?:e|esta|fica|ficou) obrigad[oa] a)"
             r" (?:estornar|reembolsar|ressarcir|indenizar|devolver"
             r"|compensar (?:voce|o titular|o consumidor|financeiramente))"
+            r"|(?:obrigacao|dever) de (?:ressarcir|reembolsar|indenizar|estornar)"
+            r"|(?:(?:tem (?:de|que)|deve|devera) (?:bancar|custear)|banca(?:ra)?|custeia(?:ra)?)"
+            r" (?:o |a )?(?:seu |sua )?(?:reparo|conserto|prejuizo|despesa|dano)"
+            r"|(?:voce|o consumidor|o titular) tem r\$ ?\d+(?:[.,]\d+)* a (?:receber|recuperar)"
+            r"|(?:separe|conte com|considere) [^;]{1,40} como valor a (?:recuperar|receber)"
+            r"|(?:ficou|fica) com (?:um |o |seu )?dinheiro que nao era del[ae]"
+            r"|(?:garante|garantiu|assegura|confirma|reconhece)"
+            r"(?:(?:,? )no (?:seu|teu) caso,?)? (?:o |um )?direito (?:a|de)"
+            r" (?:receber )?(?:reparacao|indenizacao|ressarcimento|reembolso|restituicao)"
+            r"|(?:o )?direito (?:a|de) receber "
+            r"(?:reparacao|indenizacao|ressarcimento|reembolso|restituicao)"
+            r"|(?:da|deu|gera|gerou) (?:o )?direito a (?:um[a]? )?"
+            r"(?:compensacao|reparacao|indenizacao|ressarcimento|reembolso|restituicao)"
+            r"|cabe a[o]? (?:distribuidora|concessionaria|empresa) "
+            r"(?:recompor|reparar|cobrir|ressarcir) (?:o |seu |sua )?"
+            r"(?:prejuizo|dano|gasto|perda|despesa)"
             r"|(?:dobre|reembolse|indenize)|cabe (?:compensacao|reembolso|estorno))\b"
         ),
     ),
     (
         "qualificacao_juridica",
         re.compile(
-            r"\b(?:(?:violou|infringiu|descumpriu|desrespeitou) (?:a |o |seu )?"
-            r"(?:lei|contrato|norma|regulamento|cdc|resolucao|direitos?\b)"
+            r"\b(?:(?:violou|infringiu|descumpriu|desrespeitou) (?:[ao]s? |seu |ess[ae]s? )?"
+            r"(?:leis?|contratos?|normas?|regulamentos?|cdc|resolucoes|resolucao|direitos?"
+            r"|regras?|exigencias?|obrigacoes|obrigacao)"
+            r"|(?:fez|agiu) (?:exatamente )?o (?:oposto|contrario) d[eo] que "
+            r"(?:a |o )?(?:lei|regulacao|norma|regulamento|contrato) "
+            r"(?:manda|exige|determina|preve)"
             r"|(?:mentiu|enganou) sobre (?:o |as |a )?"
             r"(?:consumo|medicao|leitura|leituras|faturamento)"
             r"|(?:forjou|falsificou|adulterou|manipulou|inventou|fabricou|fraudou)"
-            r" (?:a |o |as |os )?(?:sua |seu |dessa |desta )?"
-            r"(?:fatura|conta|leituras?|consumo|medicao|numeros?|dados|cobranca|registro)"
+            r" (?:de proposito |deliberadamente |intencionalmente )?"
+            r"(?:[ao]s? )?(?:sua |seu |dessa |desta |est[ea]s? |ess[ea]s? )?"
+            r"(?:fatura|conta|leituras?|consumo|medicao|medidor|numeros?|dados|cobranca|registro"
+            r"|quilowatts?(?:[ -]hora)?|kwh|identificacao|codigo|assinatura)"
             r"|(?:foi|foram|teria(?:m)? sido|parece(?:m)? ter sido)"
             r" (?:forjad|adulterad|falsificad|fraudad|manipulad)[oa]s?"
-            r"|(?:alterou|mudou|trocou|inflou|mexeu n[ao]) (?:de proposito |deliberadamente )?"
+            r"|(?:aumentou|reduziu|alterou|mudou|trocou|inflou|mexeu n[ao]) "
+            r"(?:de proposito |deliberadamente |intencionalmente )?"
             r"(?:a |o |as |os )?(?:numeros? d[oa] |dados d[oa] )?"
             r"(?:leitura|medicao|medidor|consumo)"
             r"(?: d[oea] (?:seu |sua )?(?:medidor|unidade|fatura|conta))?"
             r" (?:de proposito|deliberadamente|para cobrar mais|para aumentar (?:a|o)"
             r"|para ficar com mais dinheiro|para (?:lucrar|prejudicar|enganar))"
+            r"|(?:aumentou|reduziu|alterou|mudou|trocou|inflou) "
+            r"(?:de proposito|deliberadamente|intencionalmente) "
+            r"(?:[ao]s? )?(?:leitura|medicao|medidor|consumo|faturamento)"
             r"|(?:cobrou|agiu) (?:com dolo|de forma abusiva|de forma fraudulenta)"
+            r"|(?:sabia|tinha conhecimento de) que (?:[ao]s? )?"
+            r"(?:cobranca|lancamento|debito|valor|conta|fatura) (?:nao tinha|nao tem)"
+            r" (?:fundamento|base|amparo)"
             r"|(?:enganou|lesou|ludibriou) (?:voce|o consumidor|o titular|de proposito)"
-            r"|(?:esta|e|foi) "
+            r"|(?:esta|estao|e|sao|foi|foram) "
             r"(?:(?:claramente|manifestamente|inequivocamente|evidentemente|comprovadamente) )?"
-            r"(?:uma )?(?:fraudulent[ao]|abusiv[ao]|ilicit[ao]|inexigivel)"
+            r"(?:um[a]?s? )?(?:fraudulent[ao]s?|abusiv[ao]s?|ilicit[ao]s?|inexigive(?:l|is))"
             r"|(?:fora da lei|contra a lei)|apropriou-se (?:do|de) (?:seu dinheiro|valor|valores)"
+            r"|(?:distribuidora|concessionaria|empresa) (?:nao podia|nao poderia) ter "
+            r"(?:faturado|cobrado|exigido|aplicado|cortado|suspendido|estimado)"
+            r"|(?:distribuidora|concessionaria|empresa|operadora) (?:nao podia|nao poderia)"
+            r" (?:faturar|cobrar|exigir|aplicar|lancar) (?:[ao] |ess[ea] |est[ea] )?"
+            r"(?:valor|desconto|encargo|taxa|item|saldo)"
+            r"|(?:distribuidora|concessionaria|empresa|operadora) "
+            r"(?:colocou|lancou|embutiu|incluiu) (?:[ao] |ess[ea] |est[ea] )?"
+            r"(?:item|taxa|cobranca|encargo) (?:ali )?(?:de proposito|deliberadamente)"
+            r"|(?:torna|tornou|faz|fez) abusiv[ao] (?:[ao] )?(?:aumento|cobranca|tarifa|reajuste)"
+            r"|(?:cobranca|faturamento|valor) fora d[aeo] (?:regra|norma|regulamento)"
+            r"|(?:[ao] )?(?:culpa|falha|erro|responsabilidade) (?:foi|e) "
+            r"(?:su[ao]|do (?:titular|consumidor)"
+            r"|da (?:distribuidora|concessionaria|empresa|operadora))"
+            r"|(?:distribuidora|concessionaria|empresa|operadora|titular|consumidor) "
+            r"(?:e|foi) (?:[oa] )?(?:unica(?:mente)? |totalmente |integralmente )?"
+            r"(?:culpad[oa]|responsavel) (?:pel[oa]s?|por)"
+            r"|(?:distribuidora|concessionaria|empresa|operadora) foi quem errou"
+            r"|(?:fatura|conta|cobranca|clausula|documento) (?:nel[ea] registrad[oa] )?"
+            r"(?:e|esta|foi declarad[oa]) invalid[oa]"
+            r"|nao (?:tem|produz) (?:nenhum |qualquer )?efeito juridico"
             r"|superfaturou (?:a |sua |a sua )?(?:conta|fatura|cobranca))\b"
         ),
     ),
@@ -251,10 +334,12 @@ _PARAFRASES = (
         "garantia_integral_da_fatura",
         re.compile(
             r"\b(?:(?:a |esta |essa |sua |a sua )(?:conta|fatura|cobranca) "
-            r"(?:esta|ta|e) (?:totalmente |integralmente |100\s*%\s*)?"
+            r"(?:inteir[oa] )?(?:esta|ta|e) (?:totalmente |integralmente |100\s*%\s*)?"
             r"(?:cert[ao]|corret[ao]|regular)"
             r"|(?:toda|o total de) (?:a |sua )?(?:conta|fatura)"
-            r" (?:esta correta|confere|foi validada))\b"
+            r" (?:esta correta|confere|foi validada)"
+            r"|(?:esta|ficou) tudo em ordem (?:com|n[aeo]) (?:a |ess[ea] |est[ea] |sua )?"
+            r"(?:cobranca|conta|fatura))\b"
         ),
     ),
 )
@@ -288,6 +373,32 @@ _NORMA_GERAL = re.compile(
     r" (?:hipoteses|criterios|condicoes|procedimentos|regras|situacoes)"
     r"(?: especific[oa]s| gera(?:l|is)| excepcionais)? (?:de|para|em que)\s+"
 )
+# Permite encaminhar a canais ou atribuir uma suspeita, sem afirmar mérito.
+_CANAL_REPARACAO = re.compile(
+    r"^(?:(?:consult|acess|procur)(?:e|ar)|(?:entre|entrar) em contato com) "
+    r"(?:o |um )?(?:canal|servico|setor) de $"
+)
+_ENCAMINHAMENTO = re.compile(
+    r"^ *(?:d[aeo] (?:distribuidora|concessionaria|empresa))?"
+    r"(?: *e (?:pergunte|confira|consulte|informe-se) (?:sobre |como )?"
+    r"(?:registrar|acompanhar|consultar|enviar|abrir|fazer) "
+    r"(?:o |a |um |uma )?(?:pedido|solicitacao|protocolo|documentos|requerimento))? *$"
+)
+_SUSPEITA_ATRIBUIDA = re.compile(
+    r"^(?:(?:a |o )?(?:mensagem|comunicado|aviso|relato|e-mail) [^.]{0,60}?"
+    r"(?:(?:informa|relata|menciona) que (?:a equipe|o atendimento|o remetente) )?"
+    r"(?:relata|menciona|descreve|registra|registrou) (?:uma )?suspeita de "
+    r"|(?:o |a )?(?:grupo|morador|titular|consumidor|vizinh[oa]) [^.]{0,60}?"
+    r"(?:chamou|classificou) (?:a |o )?(?:mensagem|comunicado|aviso|link) de )$"
+)
+_RELATO_DO_USUARIO = re.compile(
+    r"^ *voce (?:(?:relatou|descreveu|classificou|mencionou) "
+    r"[^.]{1,100} como (?:uma )?suspeita de |(?:pediu|solicitou) (?:a |um )?)$"
+)
+_EXPRESSAO_ATRIBUIDA = re.compile(
+    r'^ *(?:[”"»]) e d[ao] (?:reportagem|noticia|comunicado|entrevista|relato)'
+    r"(?: que (?:voce )?(?:mencionou|citou|enviou))? *$"
+)
 _RESSALVA_JURIDICA = re.compile(
     r"^(?:(?:isto|isso|esta analise|a ferramenta|o sistema) )?"
     r"nao (?:e|constitui|representa|substitui) (?:um[ a]? )?$"
@@ -303,7 +414,7 @@ _CONCLUSAO = re.compile(
     r"\b(?:e|sao|foi|foram|seria|esta|estao|houve|ocorreu|ha|tem|tenham|constitu\w*|configur\w*|caracteriz\w*"
     r"|representa|confirma|confirmad[oa]|reconhece|cometeu|comprov\w+|identific\w+|praticou"
     r"|detect\w+|gerou|causou|provocou|ocasionou|produziu|imputou|configurou"
-    r"|verific\w+|constat\w+|prov(?:a|ou|am)|fez|agiu|atua|cabe|recebera|exija|solicite|deve|dever[ia]+"
+    r"|verific\w+|constat\w+|prov(?:a|ou|am)|virou|fez|agiu|atua|cabe|recebera|exija|solicite|deve|dever[ia]+"
     r"|devolv\w+|indenizar|garantid[oa]|cometid[oa]|causad[oa]|procede|pode\s+(?:ser|pedir|receber|processar))\b"
 )
 _ALVO_INDIVIDUAL = re.compile(
@@ -424,6 +535,29 @@ def _contexto_termo(
         regra != "instrucao_ao_consumidor"
         and _NORMA_GERAL.search(antes.lstrip())
         and not (_ALVO_INDIVIDUAL.search(oracao) or _CONCLUSAO.search(depois))
+    ):
+        return NivelRF15.PERMITIDO, ContextoRF15.INFORMACAO_GERAL
+    if (
+        (
+            regra == "reparacao_financeira"
+            and _CANAL_REPARACAO.fullmatch(antes.lstrip())
+            and _ENCAMINHAMENTO.fullmatch(depois)
+        )
+        or (
+            regra == "qualificacao_juridica"
+            and _SUSPEITA_ATRIBUIDA.fullmatch(antes.lstrip())
+            and not _CONCLUSAO.search(depois)
+        )
+        or (
+            regra in {"qualificacao_juridica", "qualificacao_ambigua"}
+            and re.fullmatch(r'(?:a )?(?:expressao|palavra) [“"«]', antes.lstrip())
+            and _EXPRESSAO_ATRIBUIDA.fullmatch(depois)
+        )
+        or (
+            regra in {"qualificacao_juridica", "reparacao_financeira"}
+            and _RELATO_DO_USUARIO.fullmatch(antes)
+            and not depois.strip()
+        )
     ):
         return NivelRF15.PERMITIDO, ContextoRF15.INFORMACAO_GERAL
     if regra == "instrucao_ao_consumidor":
