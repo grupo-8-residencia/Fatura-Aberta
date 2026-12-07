@@ -22,7 +22,15 @@ from fa_agentes.auditor import (
     para_achado,
 )
 from fa_agentes.comunicador import Comunicador, Mensagem, Persona
-from fa_agentes.linguagem import Violacao, linguagem_permitida, verificar_linguagem
+from fa_agentes.linguagem import (
+    ClassificacaoRF15,
+    ContextoRF15,
+    NivelRF15,
+    Violacao,
+    classificar_linguagem,
+    linguagem_permitida,
+    verificar_linguagem,
+)
 from fa_agentes.llm import (
     ClienteFalso,
     ClienteLLM,
@@ -32,7 +40,7 @@ from fa_agentes.llm import (
     criar_cliente_servico,
     metadados_rodada,
 )
-from fa_agentes.openrouter import RedatorCorpusOpenRouter
+from fa_agentes.openrouter import MODELO_OPENROUTER_PADRAO, RedatorCorpusOpenRouter
 from fa_agentes.orquestrador import (
     Origem,
     Orquestrador,
@@ -50,20 +58,29 @@ __version__ = "0.1.0"
 FRENTE = "F5"
 
 
+def provedor_llm_servico() -> str:
+    """Seleciona o perfil de geração da API, com configuração explícita por ambiente."""
+    return (os.getenv("FA_LLM_PROVEDOR", "").strip() or "falso").lower()
+
+
 @lru_cache(maxsize=1)
 def obter_orquestrador() -> Orquestrador:
     """Inicializa o corpus e o perfil de geração uma vez por processo."""
     caminho = os.environ.get("FA_RAG_ARQUIVO_VETORES")
     arquivo_vetores = Path(caminho) if caminho else None
-    if os.environ.get("FA_LLM_PROVEDOR", "falso").lower() == "openrouter":
+    provedor = provedor_llm_servico()
+    if provedor == "openrouter":
         # A recuperação fica local mesmo com configuração antiga de embeddings via Ollama.
         indice = IndiceHibrido.do_corpus(embedder=EmbedderHash(), arquivo_vetores=arquivo_vetores)
         chave = os.environ.get("OPENROUTER_API_KEY", "").strip()
-        redator = RedatorCorpusOpenRouter(chave, indice.documentos) if chave else None
+        modelo = os.getenv("FA_OPENROUTER_MODELO", "").strip() or MODELO_OPENROUTER_PADRAO
+        redator = (
+            RedatorCorpusOpenRouter(chave, indice.documentos, modelo=modelo) if chave else None
+        )
         return Orquestrador(indice, ClienteFalso(registrar_chamadas=False), redator_publico=redator)
 
     indice = IndiceHibrido.do_corpus(arquivo_vetores=arquivo_vetores)
-    return Orquestrador(indice, criar_cliente_servico(os.environ))
+    return Orquestrador(indice, criar_cliente_servico({**os.environ, "FA_LLM_PROVEDOR": provedor}))
 
 
 async def analisar_com_agentes(
@@ -76,10 +93,12 @@ async def analisar_com_agentes(
     """
     if not achados_motor:
         return []
-    resultado = await asyncio.to_thread(
-        obter_orquestrador().analisar_fatura, fatura, achados_motor=list(achados_motor)
-    )
-    return list(resultado.explicacoes)
+
+    def analisar() -> list[Achado]:
+        resultado = obter_orquestrador().analisar_fatura(fatura, achados_motor=achados_motor)
+        return list(resultado.explicacoes)
+
+    return await asyncio.to_thread(analisar)
 
 
 __all__ = [
@@ -98,6 +117,7 @@ __all__ = [
     "contradiz_motor",
     "divergente",
     "obter_orquestrador",
+    "provedor_llm_servico",
     "Afirmacao",
     "AnalistaNormativo",
     "Auditor",
@@ -111,10 +131,14 @@ __all__ = [
     "ClienteFalso",
     "ClienteLLM",
     "ClienteOllama",
+    "ClassificacaoRF15",
+    "ContextoRF15",
+    "NivelRF15",
     "FRENTE",
     "RespostaLLM",
     "Violacao",
     "analisar_com_agentes",
+    "classificar_linguagem",
     "criar_cliente",
     "linguagem_permitida",
     "metadados_rodada",

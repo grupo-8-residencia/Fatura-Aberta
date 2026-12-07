@@ -18,3 +18,5 @@
 4. Dúvida se algo é pessoal? Não commite e pergunte ao Tech Lead.
 
 Veja a [política de dados](https://grupo-8-residencia.github.io/Fatura-Aberta/conformidade/politica-de-dados/).
+
+Origem, rótulos, limitações e integridade dos conjuntos de faturas: [dataset card](benchmark/DATASET_CARD.md).

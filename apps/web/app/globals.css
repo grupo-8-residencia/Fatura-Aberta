@@ -16,6 +16,11 @@
   --color-ok: #14532d;
   --color-alert: #7f1d1d;
   --color-inconclusive: #7a4a00;
+  --color-online: #14532d;
+  --color-offline: #7f1d1d;
+  --color-amber: #f59e0b;
+  --color-amber-light: #fef3c7;
+  --color-amber-dark: #7a4a00;
   --faisca-cabeca: #14211e;
   --faisca-olho: #ffffff;
   --faisca-contorno: #7a4a00;
@@ -41,6 +46,11 @@
   --color-ok: #4ade9a;
   --color-alert: #fecaca;
   --color-inconclusive: #fbbf24;
+  --color-online: #4ade9a;
+  --color-offline: #fecaca;
+  --color-amber: #f59e0b;
+  --color-amber-light: #fef3c7;
+  --color-amber-dark: #7a4a00;
   --faisca-cabeca: #eaf1ee;
   --faisca-olho: #0f1715;
   --faisca-contorno: #f59e0b;
@@ -62,6 +72,11 @@
     --color-ok: #4ade9a;
     --color-alert: #fecaca;
     --color-inconclusive: #fbbf24;
+    --color-online: #4ade9a;
+    --color-offline: #fecaca;
+    --color-amber: #f59e0b;
+    --color-amber-light: #fef3c7;
+    --color-amber-dark: #7a4a00;
     --faisca-cabeca: #eaf1ee;
     --faisca-olho: #0f1715;
     --faisca-contorno: #f59e0b;
@@ -236,11 +251,21 @@ a {
 }
 
 .connection-status--online {
-  color: var(--color-ok);
+  color: var(--color-online);
 }
 
 .connection-status--offline {
-  color: var(--color-alert);
+  color: var(--color-offline);
+}
+
+.theme-toggle {
+  gap: 8px;
+}
+
+.theme-toggle svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
 }
 
 .connection-symbol {
@@ -640,6 +665,34 @@ a {
   margin-top: 32px;
 }
 
+.form-section {
+  min-width: 0;
+  border: 1px solid var(--color-control-border);
+  border-radius: 12px;
+}
+
+.form-section > summary {
+  min-height: 44px;
+  padding: 12px 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.form-section > summary:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.form-section-fields {
+  display: grid;
+  gap: 16px;
+  padding: 8px 16px 16px;
+}
+
+.form-section > fieldset {
+  border: 0;
+}
+
 .confirmation-actions {
   display: flex;
   align-items: flex-start;
@@ -799,6 +852,26 @@ a {
 
 .search-field label {
   font-weight: 700;
+}
+
+.search-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-input-wrap .input {
+  width: 100%;
+  padding-inline-start: 44px;
+}
+
+.search-input-wrap svg {
+  position: absolute;
+  left: 14px;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+  color: var(--color-text-secondary);
 }
 
 .filter-row {
@@ -1595,6 +1668,7 @@ a {
   }
 
   .confirmation-form .field:first-child,
+  .confirmation-form .form-section,
   .confirmation-form .items-fieldset,
   .confirmation-form .privacy-note,
   .confirmation-actions {

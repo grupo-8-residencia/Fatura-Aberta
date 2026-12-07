@@ -29,8 +29,9 @@ digitação. Fotos reais ainda não foram medidas.
 | Páginas do PDF | 5 | `FA_PDF_MAX_PAGINAS` | HTTP 422 com `motivo: pdf_muitas_paginas` |
 | Formato | começa com `%PDF-` | – | HTTP 422 |
 | Pergunta | 3 a 500 caracteres | – | HTTP 422 |
-| Tempo dos agentes | 15 s | `FA_AGENTES_TIMEOUT_S` | resposta de abstenção com os achados do motor |
-| Análises simultâneas dos agentes | 2 | `FA_AGENTES_CONCORRENCIA` | quem espera gasta o próprio prazo |
+| Tempo de execução dos agentes | 15 s (extrativo/OpenRouter), 60 s (Ollama) | `FA_AGENTES_TIMEOUT_S` | prazo contado após adquirir a vaga, com abstenção e preservação dos achados do motor ao expirar |
+| Fila dos agentes | 2 s | `FA_AGENTES_FILA_TIMEOUT_S` | abstenção com os achados do motor ao expirar |
+| Análises simultâneas dos agentes | 2 (extrativo/OpenRouter), 1 (Ollama) | `FA_AGENTES_CONCORRENCIA` | a requisição aguarda uma vaga até o prazo da fila |
 | Leituras simultâneas de PDF | 2 (vagas próprias, separadas das dos agentes) | `FA_PDF_CONCORRENCIA` | quem espera gasta o próprio prazo (30 s, `FA_EXTRACAO_TIMEOUT_S`); depois, HTTP 504 |
 
 Não há limite de taxa (rate limit) implementado. O parser lê apenas faturas **Neoenergia Brasília,

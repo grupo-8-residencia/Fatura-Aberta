@@ -52,4 +52,7 @@ flowchart LR
 - **S3:** resultados de `B2` e `B3` com IC de 95% e teste de McNemar (resultado negativo também é válido e documentado).
 - **S4:** `B5` reduz afirmações sem suporte em `≥ 30%` sobre `B4` sem perda de correção; caso contrário, `B4` torna-se a arquitetura do produto e o achado negativo entra no relatório científico.
 
-Veja [métricas](metricas.md) e [resultados](resultados.md).
+Veja [métricas](metricas.md), [resultados](resultados.md) e o
+[relatório S6 de latência dos agentes](relatorio-s6-latencia-agentes.md).
+
+O [dataset card do benchmark](https://github.com/grupo-8-residencia/Fatura-Aberta/blob/dev/dados/benchmark/DATASET_CARD.md) documenta a origem sintética, os rótulos e as limitações dos conjuntos de 30 e 200 faturas.
