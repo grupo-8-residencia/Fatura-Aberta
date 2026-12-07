@@ -1422,7 +1422,19 @@ export default function FaturaAberta() {
               </span>
               {online ? "Online" : "Offline"}
             </p>
-            <Botao variante="secondary" onClick={() => setTema(proximoTema)}>
+            <Botao variante="secondary" className="theme-toggle" onClick={() => setTema(proximoTema)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {tema === "light" ? (
+                  <>
+                    <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
+                  </>
+                ) : (
+                  <>
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+                  </>
+                )}
+              </svg>
               Tema: {tema === "light" ? "claro" : "escuro"}
             </Botao>
             <Botao
@@ -1683,14 +1695,20 @@ export default function FaturaAberta() {
                       <h2 id="busca-titulo">Encontre uma checagem</h2>
                       <div className="search-field">
                         <label htmlFor="busca">Buscar nas checagens</label>
-                        <input
-                          id="busca"
-                          className="input"
-                          type="search"
-                          value={busca}
-                          onChange={(e) => setBusca(e.target.value)}
-                          aria-describedby="busca-ajuda contagem"
-                        />
+                        <div className="search-input-wrap">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                            <circle cx="10.8" cy="10.8" r="6.8" />
+                            <path d="m16 16 5 5" />
+                          </svg>
+                          <input
+                            id="busca"
+                            className="input"
+                            type="search"
+                            value={busca}
+                            onChange={(e) => setBusca(e.target.value)}
+                            aria-describedby="busca-ajuda contagem"
+                          />
+                        </div>
                         <span className="field-hint" id="busca-ajuda">
                           Digite para filtrar as checagens.
                         </span>
