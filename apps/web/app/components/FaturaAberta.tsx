@@ -1684,27 +1684,34 @@ export default function FaturaAberta() {
                   <p>O que foi possível verificar, item por item.</p>
                   {estado === "pronto" && (
                     <div className="heading-actions">
-                      <Botao variante="secondary" onClick={() => setDestino("fatura")}>
-                        Editar dados
-                      </Botao>
-                      <Botao variante="secondary" onClick={() => baixarRelatorio(relatorio(), conferidos.mesReferencia)}>
+                      <Botao onClick={() => baixarRelatorio(relatorio(), conferidos.mesReferencia)}>
                         Baixar relatório
                       </Botao>
-                      <Botao variante="secondary" onClick={() => imprimirRelatorio(relatorio())}>
-                        Imprimir ou salvar em PDF
-                      </Botao>
-                      {typeof navigator.share === "function" && (
-                        <Botao variante="secondary" onClick={() => void compartilharRelatorio()}>
-                          Compartilhar relatório
-                        </Botao>
-                      )}
-                      {retornoCompartilhamento && <p role="status">{retornoCompartilhamento}</p>}
-                      <Botao variante="danger" onClick={(evento) => {
-                        evento.currentTarget.focus({ preventScroll: true });
-                        setModalLimpar(true);
+                      <details className="actions-menu" onKeyDown={(evento) => {
+                        if (evento.key !== "Escape") return;
+                        evento.currentTarget.open = false;
+                        evento.currentTarget.querySelector("summary")?.focus();
                       }}>
-                        Limpar dados
-                      </Botao>
+                        <summary>Mais ações</summary>
+                        <div className="actions-menu-panel">
+                          <Botao variante="secondary" onClick={() => setDestino("fatura")}>Editar dados</Botao>
+                          <Botao variante="secondary" onClick={() => imprimirRelatorio(relatorio())}>
+                            Imprimir ou salvar em PDF
+                          </Botao>
+                          {typeof navigator.share === "function" && (
+                            <Botao variante="secondary" onClick={() => void compartilharRelatorio()}>
+                              Compartilhar relatório
+                            </Botao>
+                          )}
+                          <Botao variante="danger" onClick={(evento) => {
+                            evento.currentTarget.focus({ preventScroll: true });
+                            setModalLimpar(true);
+                          }}>
+                            Limpar dados
+                          </Botao>
+                        </div>
+                      </details>
+                      {retornoCompartilhamento && <p role="status">{retornoCompartilhamento}</p>}
                     </div>
                   )}
                 </div>
