@@ -10,7 +10,7 @@ test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
   await page.getByRole("button", { name: "Começar", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Resumo" })).toBeVisible();
   await expect(page.getByText("Nenhuma fatura enviada ainda. Comece com PDF, foto ou digitação.")).toBeVisible();
-  await page.locator("#pdf-fatura").setInputFiles(pdf);
+  await page.locator("#arquivo-fatura").setInputFiles(pdf);
   const enviar = page.getByRole("button", { name: "Enviar arquivo para leitura" });
   await expect(enviar).toBeDisabled();
   await page.getByRole("checkbox", { name: /concordo com o processamento/i }).check();
@@ -47,14 +47,14 @@ test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Resposta à sua pergunta" })).toBeVisible();
   expect(await page.locator(".decision-card").count()).toBeGreaterThan(2);
 
-  await page.getByRole("button", { name: "Nível B", exact: true }).click();
+  await page.getByRole("button", { name: /^Nível B \(/ }).click();
   const cartaoNivelB = page.locator(".decision-card", { hasText: "Tarifa TUSD+TE" });
   await expect(cartaoNivelB).toBeVisible();
   await expect(cartaoNivelB.locator(".level-badge--b")).toBeVisible();
   await expect(cartaoNivelB).toContainText(/REH/i);
   await expect(cartaoNivelB).toContainText("2026-10-29");
   await expect(page.locator(".decision-card", { hasText: "Bandeira tarifária" })).toBeVisible();
-  await page.getByRole("button", { name: "Todos", exact: true }).click();
+  await page.getByRole("button", { name: /^Todos \(/ }).click();
 
   const download = page.waitForEvent("download");
   await page.getByRole("button", { name: "Baixar relatório" }).click();
@@ -95,7 +95,7 @@ test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
     const { axe } = window as Window & { axe?: typeof axeCore };
     if (!axe) throw new Error("Axe não foi carregado.");
     const resultado = await axe.run(document, {
-      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] },
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
     });
     return resultado.violations.map(({ id }) => id);
   });
@@ -132,12 +132,12 @@ test("formulário responde a telas estreitas, paisagem e teclado", async ({ brow
       const { axe } = window as Window & { axe?: typeof axeCore };
       if (!axe) throw new Error("Axe não foi carregado.");
       const resultado = await axe.run(document, {
-        runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] },
+        runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
       });
       return resultado.violations.map(({ id, nodes }) => ({ id, elementos: nodes.map(({ target }) => target) }));
     });
     expect(await inspecionarAcessibilidade()).toEqual([]);
-    await page.getByRole("button", { name: /Tema: claro/ }).click();
+    await page.getByRole("button", { name: "Modo escuro" }).click();
     expect(await inspecionarAcessibilidade()).toEqual([]);
   } finally {
     await context.close();
@@ -164,9 +164,8 @@ test("mostra erros de várias seções no mesmo envio", async ({ page }) => {
   await page.getByRole("button", { name: "Começar", exact: true }).click();
   await page.getByRole("button", { name: "Usar exemplo fictício" }).click();
   await page.getByRole("checkbox", { name: /concordo com o processamento/i }).check();
-  const secoes = page.locator(".form-section");
-  const tributos = secoes.nth(0);
-  const itens = secoes.nth(2);
+  const tributos = page.locator(".form-section", { has: page.getByText("Tributos informados na fatura") });
+  const itens = page.locator(".form-section", { has: page.getByText(/Itens cobrados \(/) });
   await tributos.locator("summary").click();
   await page.locator("#aliquotaIcms").fill("abc");
   await tributos.locator("summary").click();
@@ -177,5 +176,50 @@ test("mostra erros de várias seções no mesmo envio", async ({ page }) => {
   await expect(tributos).toHaveJSProperty("open", true);
   await expect(itens).toHaveJSProperty("open", true);
   await expect(page.locator("#aliquotaIcms")).toBeFocused();
-  await expect(page.getByText("Informe a descrição do item 1.")).toBeVisible();
+  await expect(page.locator(".field-error", { hasText: "Informe a descrição do item 1." })).toBeVisible();
+  const resumo = page.locator(".error-summary");
+  await expect(resumo).toContainText("Revise 2 campos antes de continuar");
+  await resumo.getByRole("link", { name: "Informe a descrição do item 1." }).click();
+  await expect(itens.locator('input[id$="-descricao"]').first()).toBeFocused();
+});
+
+test("passa no axe (WCAG 2.2 AA) no início, na confirmação, offline e no tema escuro", async ({ page, context }) => {
+  const inspecionar = async () => {
+    await page.evaluate(axeCore.source);
+    return page.evaluate(async () => {
+      const { axe } = window as Window & { axe?: typeof axeCore };
+      if (!axe) throw new Error("Axe não foi carregado.");
+      const resultado = await axe.run(document, {
+        runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+      });
+      return resultado.violations.map(({ id, nodes }) => ({ id, elementos: nodes.map(({ target }) => target) }));
+    });
+  };
+  await page.goto("/");
+  expect(await inspecionar()).toEqual([]);
+  await page.getByRole("button", { name: "Começar", exact: true }).click();
+  expect(await inspecionar()).toEqual([]);
+
+  // Sem consentimento e com campos vazios: o foco vai ao consentimento e o resumo lista os erros.
+  await page.getByRole("button", { name: "Digitar os dados" }).click();
+  await page.getByRole("button", { name: "Confirmar e conferir" }).click();
+  await expect(page.locator("#consentimento")).toBeFocused();
+  await expect(page.locator(".error-summary")).toBeVisible();
+  expect(await inspecionar()).toEqual([]);
+
+  await context.setOffline(true);
+  await expect(page.getByText(/Você está offline\./)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Confirmar e conferir" })).toBeDisabled();
+  expect(await inspecionar()).toEqual([]);
+  await context.setOffline(false);
+
+  await page.getByRole("button", { name: "Modo escuro" }).click();
+  await expect(page.getByRole("button", { name: "Modo escuro" })).toHaveAttribute("aria-pressed", "true");
+  expect(await inspecionar()).toEqual([]);
+
+  // 1.4.12: com o espaçamento de texto ampliado, nada transborda na largura de 320 px.
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addStyleTag({ content: "* { line-height: 1.5 !important; letter-spacing: 0.12em !important;" +
+    " word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }" });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 });

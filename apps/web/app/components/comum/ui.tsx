@@ -1,6 +1,6 @@
 import { forwardRef } from "react";
 import type { ButtonHTMLAttributes } from "react";
-import type { Nivel } from "../lib/api";
+import type { Nivel } from "../../lib/api";
 
 type Variante = "primary" | "secondary" | "danger";
 

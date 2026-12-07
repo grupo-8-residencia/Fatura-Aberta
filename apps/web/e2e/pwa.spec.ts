@@ -100,6 +100,7 @@ test("nova versão espera o usuário atualizar", async ({ page }, info) => {
     if (!endereco || typeof endereco === "string") throw new Error("Servidor local sem porta HTTP.");
     await page.goto(`http://127.0.0.1:${endereco.port}/`);
     await page.getByRole("button", { name: "Começar", exact: true }).click();
+    await page.getByRole("button", { name: "Digitar os dados" }).click();
     await page.locator("#mesReferencia").fill("07/2026");
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
 

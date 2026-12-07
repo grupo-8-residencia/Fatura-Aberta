@@ -1,0 +1,330 @@
+/* Tela Fatura: envio do arquivo e formulário de confirmação. */
+
+/* ---------------------------------------------------------------- confirmação */
+.confirmation-card {
+  max-width: 760px;
+}
+
+.confirmation-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.confirmation-intro h2 {
+  margin: 0;
+}
+
+.confirmation-intro p:last-child {
+  margin: 8px 0 0;
+  color: var(--color-text-secondary);
+}
+
+.step-marker {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-weight: 700;
+}
+
+.confirmation-form {
+  display: grid;
+  gap: 24px;
+  margin-top: 32px;
+}
+
+.form-section {
+  min-width: 0;
+  border: 1px solid var(--color-control-border);
+  border-radius: 12px;
+}
+
+.form-section > summary {
+  min-height: 44px;
+  padding: 12px 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.form-section > summary:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.form-section-fields {
+  display: grid;
+  gap: 16px;
+  padding: 8px 16px 16px;
+}
+
+.form-section > fieldset {
+  border: 0;
+}
+
+.confirmation-actions {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 24px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.confirmation-actions p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.89rem;
+}
+
+.privacy-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--color-control-border);
+  border-radius: 8px;
+  font-size: 0.89rem;
+}
+
+.privacy-note span {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- itens */
+.items-fieldset {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--color-control-border);
+  border-radius: 12px;
+}
+
+.items-fieldset legend {
+  padding-inline: 4px;
+  font-weight: 700;
+}
+
+.item-row {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--color-divider);
+  border-radius: 8px;
+  background: var(--color-background);
+}
+
+.item-row-heading,
+.items-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.items-footer p {
+  margin: 0;
+}
+
+.item-row-fields {
+  display: grid;
+  gap: 12px;
+}
+
+@media (min-width: 900px) {
+  .confirmation-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .item-row-fields {
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+  }
+
+  .confirmation-form .field:first-child,
+  .confirmation-form .form-section,
+  .confirmation-form .items-fieldset,
+  .confirmation-form .privacy-note,
+  .confirmation-actions {
+    grid-column: 1 / -1;
+  }
+}
+
+.pdf-upload { margin-block-end: 1rem; }
+
+/* Envio de arquivo, consentimento e medidores. */
+.fluxo-arquivos,
+.fluxo-medidores {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  margin-block: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--color-divider);
+  border-radius: 12px;
+}
+
+.fluxo-arquivos h3,
+.fluxo-arquivos p {
+  margin: 0;
+}
+
+.fluxo-arquivos input[type="file"] {
+  max-width: 100%;
+}
+
+.fluxo-arquivos strong {
+  overflow-wrap: anywhere;
+}
+
+.fluxo-acoes {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.fluxo-acoes .button {
+  max-width: 100%;
+}
+
+.fluxo-medidores {
+  grid-column: 1 / -1;
+}
+
+.fluxo-medidores > div {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.fluxo-consentimento {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.fluxo-consentimento input {
+  flex: 0 0 auto;
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-primary);
+}
+
+.decision-registro summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+}
+
+@media (min-width: 900px) {
+  .confirmation-form .item-row-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.relatorio-impressao {
+  display: none;
+}
+
+@media print {
+  body:has(> .relatorio-impressao) > :not(.relatorio-impressao) {
+    display: none !important;
+  }
+
+  .relatorio-impressao {
+    display: block;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    color: black;
+    background: white;
+    font: 11pt/1.5 system-ui;
+  }
+}
+
+/* Etapas 1 e 2: número no título; o leitor de tela ouve "Etapa 1". */
+.confirmation-intro h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.step-number {
+  display: inline-grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+  font-size: 1rem;
+}
+
+/* Lista de erros no topo da etapa 2 (WCAG 3.3.1). */
+.error-summary {
+  margin-block: 16px;
+  padding: 16px;
+  border: 2px solid var(--color-alert);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+
+.error-summary h3 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+
+.error-summary ul {
+  margin: 0;
+  padding-inline-start: 1.25rem;
+}
+
+.error-summary li + li {
+  margin-top: 4px;
+}
+
+.error-summary a {
+  color: var(--color-alert);
+  font-weight: 700;
+}
+
+/* A câmera só aparece em aparelhos de toque; no computador ela repetiria o seletor de arquivo. */
+@media (hover: hover) and (pointer: fine) {
+  .so-toque {
+    display: none;
+  }
+}
+
+.confirmation-form .aviso-envio {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+/* Etapa 1 recolhida depois que os dados aparecem para conferência. */
+.etapa-concluida {
+  margin-top: 16px;
+}
+
+/* O envio e os botões ficam dentro da borda do bloco recolhido, como nas outras seções. */
+.etapa-concluida > :not(summary) {
+  margin: 0 16px 16px;
+}
