@@ -6,6 +6,7 @@ import { Faisca, type EstadoFaisca } from "./Faisca";
 import { Botao, SeloNivel } from "./ui";
 import Instalacao from "./Instalacao";
 import { baixarRelatorio, imprimirRelatorio, textoRelatorio } from "../lib/relatorio";
+import { organizarResposta, type ItemResposta } from "../lib/resposta";
 import "./fluxo.css";
 import {
   analisarFatura,
@@ -1104,6 +1105,53 @@ function mensagemFalha(erro: unknown, alternativa: string): string {
     : alternativa;
 }
 
+function ItemDaResposta({ item }: { item: ItemResposta }) {
+  return (
+    <>
+      <p>
+        {item.rotulo && <strong>{item.rotulo}: </strong>}
+        {item.texto}
+      </p>
+      {item.valores && <p className="pergunta-detalhe">{item.valores}</p>}
+      {item.fonte && <p className="pergunta-detalhe">Fonte: {item.fonte}</p>}
+    </>
+  );
+}
+
+/** Mostra a resposta de /perguntar em blocos legíveis; o texto vem da API, linha por linha. */
+function RespostaFormatada({ texto }: { texto: string }) {
+  const resposta = useMemo(() => organizarResposta(texto), [texto]);
+  return (
+    <div className="pergunta-texto">
+      {resposta.pergunta && (
+        <p className="pergunta-detalhe">
+          Sua pergunta: <q>{resposta.pergunta}</q>
+        </p>
+      )}
+      {resposta.resumo && (
+        <div className="pergunta-resumo">
+          <h3>Resultado da conferência</h3>
+          <ItemDaResposta item={resposta.resumo} />
+        </div>
+      )}
+      {resposta.blocos.map((bloco, i) => {
+        if (bloco.tipo === "titulo") return <h3 key={i}>{bloco.texto}</h3>;
+        if (bloco.tipo === "nota") return <p key={i} className="pergunta-detalhe">{bloco.texto}</p>;
+        if (bloco.tipo === "paragrafo") return <p key={i}>{bloco.texto}</p>;
+        return (
+          <ul key={i} className="pergunta-lista">
+            {bloco.itens.map((item, j) => (
+              <li key={j}>
+                <ItemDaResposta item={item} />
+              </li>
+            ))}
+          </ul>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function FaturaAberta() {
   const temaPadrao = useSyncExternalStore(assinarPreferencias, temaDoNavegador, () => "light" as Tema);
   const onboardingPendente = useSyncExternalStore(
@@ -1682,7 +1730,7 @@ export default function FaturaAberta() {
                                     : "."}
                                 </p>
                               )}
-                              <pre className="pergunta-texto">{respostaPergunta.resposta}</pre>
+                              <RespostaFormatada texto={respostaPergunta.resposta} />
                               {respostaPergunta.citacoes.length > 0 && (
                                 <ul className="pergunta-fontes">
                                   {respostaPergunta.citacoes.map((c, i) => (
