@@ -6,6 +6,7 @@ import { Faisca, type EstadoFaisca } from "./Faisca";
 import { Botao, SeloNivel } from "./ui";
 import Instalacao from "./Instalacao";
 import { baixarRelatorio, imprimirRelatorio, textoRelatorio } from "../lib/relatorio";
+import { organizarResposta, type ItemResposta } from "../lib/resposta";
 import "./fluxo.css";
 import {
   analisarFatura,
@@ -19,6 +20,7 @@ import {
   faturaParaDados,
   RESULTADOS_SEM_CONCLUSAO,
   formatarData,
+  formatarVigencia,
   type RegistroAuditavel,
   montarDecisoes,
   perguntar,
@@ -1141,6 +1143,53 @@ function mensagemFalha(erro: unknown, alternativa: string): string {
     : alternativa;
 }
 
+function ItemDaResposta({ item }: { item: ItemResposta }) {
+  return (
+    <>
+      <p>
+        {item.rotulo && <strong>{item.rotulo}: </strong>}
+        {item.texto}
+      </p>
+      {item.valores && <p className="pergunta-detalhe">{item.valores}</p>}
+      {item.fonte && <p className="pergunta-detalhe">Fonte: {item.fonte}</p>}
+    </>
+  );
+}
+
+/** Mostra a resposta de /perguntar em blocos legíveis; o texto vem da API, linha por linha. */
+function RespostaFormatada({ texto }: { texto: string }) {
+  const resposta = useMemo(() => organizarResposta(texto), [texto]);
+  return (
+    <div className="pergunta-texto">
+      {resposta.pergunta && (
+        <p className="pergunta-detalhe">
+          Sua pergunta: <q>{resposta.pergunta}</q>
+        </p>
+      )}
+      {resposta.resumo && (
+        <div className="pergunta-resumo">
+          <h3>Resultado da conferência</h3>
+          <ItemDaResposta item={resposta.resumo} />
+        </div>
+      )}
+      {resposta.blocos.map((bloco, i) => {
+        if (bloco.tipo === "titulo") return <h3 key={i}>{bloco.texto}</h3>;
+        if (bloco.tipo === "nota") return <p key={i} className="pergunta-detalhe">{bloco.texto}</p>;
+        if (bloco.tipo === "paragrafo") return <p key={i}>{bloco.texto}</p>;
+        return (
+          <ul key={i} className="pergunta-lista">
+            {bloco.itens.map((item, j) => (
+              <li key={j}>
+                <ItemDaResposta item={item} />
+              </li>
+            ))}
+          </ul>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function FaturaAberta() {
   const temaPadrao = useSyncExternalStore(assinarPreferencias, temaDoNavegador, () => "light" as Tema);
   const onboardingPendente = useSyncExternalStore(
@@ -1635,27 +1684,34 @@ export default function FaturaAberta() {
                   <p>O que foi possível verificar, item por item.</p>
                   {estado === "pronto" && (
                     <div className="heading-actions">
-                      <Botao variante="secondary" onClick={() => setDestino("fatura")}>
-                        Editar dados
-                      </Botao>
-                      <Botao variante="secondary" onClick={() => baixarRelatorio(relatorio(), conferidos.mesReferencia)}>
+                      <Botao onClick={() => baixarRelatorio(relatorio(), conferidos.mesReferencia)}>
                         Baixar relatório
                       </Botao>
-                      <Botao variante="secondary" onClick={() => imprimirRelatorio(relatorio())}>
-                        Imprimir ou salvar em PDF
-                      </Botao>
-                      {typeof navigator.share === "function" && (
-                        <Botao variante="secondary" onClick={() => void compartilharRelatorio()}>
-                          Compartilhar relatório
-                        </Botao>
-                      )}
-                      {retornoCompartilhamento && <p role="status">{retornoCompartilhamento}</p>}
-                      <Botao variante="danger" onClick={(evento) => {
-                        evento.currentTarget.focus({ preventScroll: true });
-                        setModalLimpar(true);
+                      <details className="actions-menu" onKeyDown={(evento) => {
+                        if (evento.key !== "Escape") return;
+                        evento.currentTarget.open = false;
+                        evento.currentTarget.querySelector("summary")?.focus();
                       }}>
-                        Limpar dados
-                      </Botao>
+                        <summary>Mais ações</summary>
+                        <div className="actions-menu-panel">
+                          <Botao variante="secondary" onClick={() => setDestino("fatura")}>Editar dados</Botao>
+                          <Botao variante="secondary" onClick={() => imprimirRelatorio(relatorio())}>
+                            Imprimir ou salvar em PDF
+                          </Botao>
+                          {typeof navigator.share === "function" && (
+                            <Botao variante="secondary" onClick={() => void compartilharRelatorio()}>
+                              Compartilhar relatório
+                            </Botao>
+                          )}
+                          <Botao variante="danger" onClick={(evento) => {
+                            evento.currentTarget.focus({ preventScroll: true });
+                            setModalLimpar(true);
+                          }}>
+                            Limpar dados
+                          </Botao>
+                        </div>
+                      </details>
+                      {retornoCompartilhamento && <p role="status">{retornoCompartilhamento}</p>}
                     </div>
                   )}
                 </div>
@@ -1731,14 +1787,13 @@ export default function FaturaAberta() {
                                     : "."}
                                 </p>
                               )}
-                              <pre className="pergunta-texto">{respostaPergunta.resposta}</pre>
+                              <RespostaFormatada texto={respostaPergunta.resposta} />
                               {respostaPergunta.citacoes.length > 0 && (
                                 <ul className="pergunta-fontes">
                                   {respostaPergunta.citacoes.map((c, i) => (
                                     <li key={`${c.ato}-${c.dispositivo}-${i}`}>
                                       <a href={c.url} rel="noreferrer" target="_blank">{c.ato}, {c.dispositivo}</a>
-                                      {" · vigência desde "}{formatarData(c.vigencia_inicio)}
-                                      {c.vigencia_fim && ` até ${formatarData(c.vigencia_fim)}`}
+                                      {" · "}{formatarVigencia(c.vigencia_inicio, c.vigencia_fim)}
                                     </li>
                                   ))}
                                 </ul>

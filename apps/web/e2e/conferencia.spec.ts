@@ -70,6 +70,36 @@ test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
   const detalhes = await page.locator(".decision-registro summary").first().boundingBox();
   expect(detalhes?.height).toBeGreaterThanOrEqual(44);
 
+  await expect(page.getByRole("button", { name: "Limpar dados" })).toBeHidden();
+  const menu = page.locator(".actions-menu");
+  const maisAcoes = menu.locator("summary");
+  const painel = menu.locator(".actions-menu-panel");
+  const editarDados = menu.getByRole("button", { name: "Editar dados" });
+  await maisAcoes.press("Enter");
+  await expect(editarDados).toBeVisible();
+  for (const width of [320, 360, 390, 414, 479, 480, 481]) {
+    await page.setViewportSize({ width, height: 568 });
+    const caixa = await painel.boundingBox();
+    if (!caixa) throw new Error(`Painel de ações invisível em ${width} px.`);
+    expect(caixa.x, `borda esquerda em ${width} px`).toBeGreaterThanOrEqual(0);
+    expect(caixa.x + caixa.width, `borda direita em ${width} px`).toBeLessThanOrEqual(width);
+  }
+  await page.setViewportSize({ width: 320, height: 568 });
+  await editarDados.focus();
+  await page.keyboard.press("Escape");
+  await expect(menu).not.toHaveAttribute("open", "");
+  await expect(maisAcoes).toBeFocused();
+  await maisAcoes.click();
+  await page.evaluate(axeCore.source);
+  const violacoes = await page.evaluate(async () => {
+    const { axe } = window as Window & { axe?: typeof axeCore };
+    if (!axe) throw new Error("Axe não foi carregado.");
+    const resultado = await axe.run(document, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] },
+    });
+    return resultado.violations.map(({ id }) => id);
+  });
+  expect(violacoes).toEqual([]);
   await page.getByRole("button", { name: "Limpar dados" }).click();
   await page.getByRole("button", { name: "Limpar", exact: true }).click();
   await page.getByRole("navigation").getByRole("button", { name: "Conferência" }).click();
