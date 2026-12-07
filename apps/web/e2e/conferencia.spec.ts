@@ -8,6 +8,8 @@ const pdf = path.resolve(process.cwd(), "../../docs/assets/demo-s5/fatura-sintet
 test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Começar", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Resumo" })).toBeVisible();
+  await expect(page.getByText("Nenhuma fatura enviada ainda. Comece com PDF, foto ou digitação.")).toBeVisible();
   await page.locator("#pdf-fatura").setInputFiles(pdf);
   const enviar = page.getByRole("button", { name: "Enviar arquivo para leitura" });
   await expect(enviar).toBeDisabled();
@@ -21,6 +23,9 @@ test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
   await expect(page.getByText(/campos lidos do PDF/i)).toBeVisible();
   await expect(page.locator("#mesReferencia")).toHaveValue("06/2026");
   await expect(page.locator("#bandeira")).toHaveValue("Amarela");
+  const dadosDaFatura = page.getByRole("region", { name: "Dados da fatura", exact: true });
+  await expect(dadosDaFatura).toContainText("06/2026");
+  await expect(dadosDaFatura.locator(".tariff-flag--amarela")).toContainText("Amarela");
   await expect(page.locator("#aliquotaIcms")).toHaveValue("12,00");
   await page.locator("#pergunta").fill("O consumo informado confere com as leituras do medidor?");
   const rede = page.waitForResponse((response) =>
@@ -37,6 +42,8 @@ test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
   ).quantidade)).toBe(120);
 
   await expect(page.getByRole("heading", { name: "Cartões de decisão" })).toBeVisible();
+  await expect(page.getByText("Resultado disponível para esta fatura.")).toBeVisible();
+  await expect(page.locator(".summary-card-total")).toContainText("130,40");
   await expect(page.getByRole("heading", { name: "Resposta à sua pergunta" })).toBeVisible();
   expect(await page.locator(".decision-card").count()).toBeGreaterThan(2);
 
