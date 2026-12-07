@@ -37,6 +37,14 @@ gravada em 04/12/2026 com PDF e foto sintéticos. O vídeo e as capturas mostram
 
 ## Evidência da integração
 
+### Rodada local com OCR e Ollama em 07/12/2026
+
+O PDF de junho de 2026 retornou 120 kWh e R$ 130,40. A análise produziu cinco achados de nível A e dois de nível B. Ao perguntar como ajustar o consumo para um intervalo superior a 33 dias, a interface mostrou a resposta auditada com a citação do art. 285 da REN ANEEL nº 1.000/2021. O log da mesma requisição registra a busca no índice e a geração pelo `qwen2.5:3b`, com `do_cache=false`. A foto de março voltou para confirmação com 84 kWh e R$ 83,40.
+
+[Vídeo da jornada (MP4)](../assets/demo-s6/integracao-local/jornada.mp4) · [Relatório exportado pela interface](../assets/demo-s6/integracao-local/relatorio-baixado.txt) · [Respostas das quatro rotas](../assets/demo-s6/integracao-local/respostas-api.json) · [Eventos correlacionados da API](../assets/demo-s6/integracao-local/eventos-api.jsonl).
+
+### Rodada pública de 04/12/2026
+
 O JSON histórico contém três respostas HTTP 200 com identificadores próprios, correspondentes à extração do PDF, à análise e à pergunta. A captura 08 e a mensagem de confirmação no log registram a leitura da foto. O gravador de 04/12 omitia a resposta da rota `/api/extrair-foto`. O console registrou zero erros.
 
 | Evidência | Arquivo |
@@ -76,11 +84,20 @@ node apps/web/node_modules/playwright/cli.js install chromium
 node scripts/demo/capturar_demo_s6.mjs ./gravacao-s6 .
 ```
 
-O destino padrão é o serviço público. Para usar a aplicação local, suba o perfil desejado e defina `FA_WEB_URL=http://127.0.0.1:3000` antes de gravar. A primeira requisição ao Render pode demorar enquanto a instância acorda.
+O destino padrão é o serviço público. Para reproduzir localmente com OCR em português e resposta extrativa, execute `docker compose up --build --wait` e defina `FA_WEB_URL=http://127.0.0.1:3000` antes de gravar. A primeira requisição ao Render pode demorar enquanto a instância acorda.
 
 O gravador aguarda as quatro chamadas da interface, exige HTTP 200 e salva o identificador de cada resposta em `respostas-api.json`. Para a fatura de exemplo, ele exige achados dos níveis A e B, uma resposta com citação e a participação dos agentes no rastro. O vídeo identifica a origem da resposta recebida.
 
-Para demonstrar a geração local com a fatura, siga `docs/operacao/ollama-local.md` na revisão que integra o Ollama da S6. Compare a origem observada na pergunta com o evento de chamada real ao modelo pelo mesmo request-id. O campo `analista_auditado` indica que o Auditor aprovou a redação. O campo `pesquisador_extrativo` identifica a resposta com trechos do corpus. Um registro de resposta extrativa sozinho não comprova geração pelo modelo.
+### Gravar a jornada com geração local
+
+Suba o [perfil Ollama](ollama-local.md), instale o Chromium como acima e, na raiz do repositório, execute:
+
+```bash
+FA_WEB_URL=http://127.0.0.1:3000 FA_E2E_OLLAMA=1 \
+  node scripts/demo/capturar_demo_s6.mjs .local/demo-ollama .
+```
+
+O gravador faz a pergunta sobre um intervalo entre leituras superior a 33 dias. Ele verifica em `/perguntar` que a resposta do Analista foi aprovada pelo Auditor e que a citação inclui o art. 285. A pasta escolhida recebe o vídeo, as capturas, o relatório, o log e o JSON das quatro rotas. Use o `request_id` de `/api/perguntar` para localizar no log da API os eventos `rag`, `llm` e `agente`. No evento `llm`, confira o modelo, `status=ok` e `do_cache=false` para demonstrar a chamada local.
 
 ## Limites desta demonstração
 

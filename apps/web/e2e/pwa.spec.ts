@@ -101,6 +101,7 @@ test("nova versão espera o usuário atualizar", async ({ page }, info) => {
     await page.goto(`http://127.0.0.1:${endereco.port}/`);
     await page.getByRole("button", { name: "Começar", exact: true }).click();
     await page.locator("#mesReferencia").fill("07/2026");
+    await expect(page.locator("#mesReferencia")).toHaveValue("07/2026");
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
 
     rastreio = "test-versao-2";

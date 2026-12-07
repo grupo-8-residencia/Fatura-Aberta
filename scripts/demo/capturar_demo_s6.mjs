@@ -7,6 +7,7 @@
  *   node apps/web/node_modules/playwright/cli.js install chromium
  *   node scripts/demo/capturar_demo_s6.mjs ./gravacao-s6 .
  * Variável: FA_WEB_URL (padrão https://fatura-aberta.onrender.com; use http://127.0.0.1:3000 para o Compose).
+ * FA_E2E_OLLAMA=1 usa a pergunta sobre o art. 285 e exige uma resposta auditada do modelo.
  * Saída: capturas 01 a 08, jornada-s6.webm, respostas-api.json, log-demo.txt e o relatório baixado.
  */
 import assert from "node:assert/strict";
@@ -25,7 +26,10 @@ assert.ok(["http:", "https:"].includes(endereco.protocol) && !endereco.username 
 const base = endereco.origin;
 const PDF = path.join(raiz, "docs/assets/demo-s5/fatura-sintetica-demo.pdf");
 const FOTO = path.join(raiz, "dados/benchmark/sinteticas/fotos/foto-01.jpg");
-const PERGUNTA = "O consumo informado confere com as leituras do medidor?";
+const exigirOllama = process.env.FA_E2E_OLLAMA === "1";
+const PERGUNTA = exigirOllama
+  ? "Como o consumo desta fatura deve ser ajustado se o intervalo entre leituras passar de 33 dias?"
+  : "O consumo informado confere com as leituras do medidor?";
 fs.mkdirSync(out, { recursive: true });
 
 const log = [];
@@ -129,6 +133,10 @@ try {
   assert.ok(pergunta.resposta?.trim() && pergunta.citacoes?.some((c) => c.ato && c.dispositivo && c.vigencia_inicio),
     "A resposta da demonstração deve citar uma norma vigente");
   assert.ok(["analista_auditado", "pesquisador_extrativo"].includes(pergunta.origem), "Origem inesperada");
+  if (exigirOllama) {
+    assert.equal(pergunta.origem, "analista_auditado", "O Auditor precisa aprovar a resposta do modelo");
+    assert.ok(pergunta.citacoes.some((c) => c.dispositivo === "art. 285"), "Faltou a fonte da regra de leitura");
+  }
   for (const agente of ["Motor", "Pesquisador", "Analista", "Auditor", "Comunicador"]) {
     assert.ok(pergunta.rastro?.some((passo) => passo.agente === agente), `Falta ${agente} no rastro`);
   }
@@ -164,6 +172,7 @@ try {
   await legenda("9. O relatório pode ser baixado para pedir esclarecimento à distribuidora");
 
   // Segunda modalidade: foto.
+  await p.getByText("Mais ações", { exact: true }).click();
   await p.getByRole("button", { name: "Editar dados" }).click();
   const foto = p.locator("#foto-fatura");
   await foto.scrollIntoViewIfNeeded();
