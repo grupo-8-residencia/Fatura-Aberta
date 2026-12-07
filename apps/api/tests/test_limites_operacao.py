@@ -17,6 +17,25 @@ def test_limite_de_bytes_antes_da_leitura_json() -> None:
     assert resposta.headers["x-content-type-options"] == "nosniff"
 
 
+@pytest.mark.parametrize("rota", ["/analisar", "/perguntar"])
+def test_limite_de_itens_da_fatura_configuravel(monkeypatch: pytest.MonkeyPatch, rota: str) -> None:
+    monkeypatch.setattr(api_main, "ITENS_MAXIMOS_FATURA", 1)
+    fatura = {
+        "distribuidora": "Distribuidora Sintética",
+        "mes_referencia": "2026-03-01",
+        "consumo_kwh": "50",
+        "itens": [
+            {"descricao": "Energia", "valor": "40"},
+            {"descricao": "Bandeira", "valor": "10"},
+        ],
+        "total": "50",
+    }
+    pedido = fatura if rota == "/analisar" else {"pergunta": "Qual a regra?", "fatura": fatura}
+    resposta = TestClient(api_main.app).post(rota, json=pedido)
+    assert resposta.status_code == 422
+    assert resposta.json() == {"detail": "A fatura excede o limite de 1 itens."}
+
+
 def test_limite_por_cliente_indica_quando_tentar_novamente() -> None:
     app = FastAPI()
 

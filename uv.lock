@@ -410,10 +410,14 @@ version = "0.1.0"
 source = { editable = "packages/rag" }
 dependencies = [
     { name = "fa-contratos" },
+    { name = "httpx2" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "fa-contratos", editable = "packages/contratos" }]
+requires-dist = [
+    { name = "fa-contratos", editable = "packages/contratos" },
+    { name = "httpx2" },
+]
 
 [[package]]
 name = "fastapi"

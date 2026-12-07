@@ -160,17 +160,16 @@ verificação de sanidade do avaliador (trocar valores de propósito) fez a taxa
 
 | Decisão | Critério | O que acontece |
 |---|---|---|
-| **Go** | Todos os campos-chave ≥ 90% nas 40 fotos | A foto segue com VLM e confirmação obrigatória do usuário. |
-| **Pivot** | Algum campo-chave < 90% | OCR mais formulário de confirmação. O formulário já existe (`confirmar()`); o OCR entra como outro `ExtratorDeFoto`, sem mudar o resto do fluxo. |
-| **No-Go** | Menos de 40 fotos até o fim da S5 | A medição não vale como gate; registrar a amostra parcial como exploratória e replanejar com a F1. |
+| **Go** | Todos os campos-chave ≥ 90% em pelo menos 40 fotos reais avaliáveis | A leitura com VLM segue com confirmação obrigatória. |
+| **Pivot** | Algum campo-chave < 90% numa rodada com amostra suficiente | Adotar OCR com formulário de confirmação. O Tesseract já atende a leitura no serviço público. |
+| **No-Go da medição** | Menos de 40 fotos reais avaliáveis até o fim da S5 | Registrar a amostra parcial como exploratória e replanejar a homologação com a F1. |
 
 **Resultado medido:** os seis campos-chave passaram nos dois modelos, então o critério Go foi
 atingido nas fotos sintéticas. Recomendação técnica: `qwen2.5vl:3b` tem os mesmos acertos nos
 campos-chave, leitura de itens melhor e é cerca de 3,4 vezes mais rápido nesta GPU. Hoje o código
 usa `qwen2.5vl:3b` como padrão (`packages/extracao/src/fa_extracao/vlm.py`), escolhido pela medição.
 
-**Decisão do time:** pendente. Um Go nas fotos sintéticas precisa ser confirmado com fotos reais
-antes de a foto sair de "em validação" no produto. O ensaio com fotos reais de 02/12/2026 teve no
-máximo 9 fotos candidatas, abaixo das 40 do gate. A proposta em discussão, de 07/12/2026, está na
-[ADR-004](../arquitetura/decisoes/adr-004-leitura-de-foto.md): registrar a medição real como
-exploratória e seguir com OCR mais formulário de confirmação, mantendo o VLM local como opção.
+**Decisão do time pendente.** O ensaio com fotos reais de 02/12/2026 teve no máximo 9 fotos candidatas,
+abaixo das 40 exigidas para homologação. A proposta de 07/12/2026 é registrar a medição como
+exploratória e manter OCR com confirmação no serviço público, com VLM como opção local.
+[ADR-004](../arquitetura/decisoes/adr-004-leitura-de-foto.md)
