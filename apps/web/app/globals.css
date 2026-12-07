@@ -1649,11 +1649,23 @@ a {
 
 .pdf-upload { margin-block-end: 1rem; }
 .pergunta-texto {
-  white-space: pre-wrap;
   overflow-wrap: anywhere;
-  font: inherit;
   margin: 0.5rem 0;
 }
+.pergunta-texto p { margin: 0.25rem 0; }
+.pergunta-texto h3 { margin: 1rem 0 0.25rem; font-size: 1rem; }
+.pergunta-detalhe { color: var(--color-text-secondary); font-size: 0.9375rem; }
+.pergunta-resumo {
+  margin: 0.75rem 0;
+  padding: 12px 16px;
+  border: 1px solid var(--color-control-border);
+  border-inline-start: 4px solid var(--color-primary);
+  border-radius: 12px;
+  background: var(--color-surface);
+}
+.pergunta-resumo h3 { margin-top: 0; }
+.pergunta-lista { margin: 0.25rem 0; padding-inline-start: 1.25rem; }
+.pergunta-lista li + li { margin-top: 0.5rem; }
 .pergunta-fontes { margin: 0.5rem 0 0; padding-inline-start: 1.25rem; }
 
 :root {
