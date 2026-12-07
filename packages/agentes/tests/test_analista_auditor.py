@@ -17,7 +17,7 @@ from fa_agentes import (
     para_achado,
     responder_com_auditoria,
 )
-from fa_contratos import Achado, Citacao, Nivel
+from fa_contratos import Achado, Categoria, Citacao, Nivel
 from fa_rag import DocumentoNormativo, IndiceHibrido
 from fa_rag.sintese import TEXTO_ABSTENCAO
 
@@ -256,11 +256,23 @@ def test_pipeline_pergunta_fora_do_corpus_se_abstem() -> None:
     assert res.abstencao
 
 
-def test_para_achado_abstencao_vira_nivel_c_e_resposta_vira_nivel_b() -> None:
+def test_para_achado_registra_explicacao_e_abstencao_de_nivel_c() -> None:
+    data_antes = date.today()
     abst = para_achado("Prazo", Auditor().auditar(_relatorio(docs=())))
     assert abst.abstencao and abst.nivel == Nivel.C and not abst.citacoes
+    assert abst.categoria is Categoria.DADOS_INSUFICIENTES
+    assert abst.registro is not None
+    assert abst.registro.regra_aplicada == "C: abstenção normativa"
     ok = para_achado(
         "Prazo",
         Auditor().auditar(_relatorio(_afirmacao(TEXTO_OK, FATURA_VIGENTE), docs=(FATURA_VIGENTE,))),
     )
     assert not ok.abstencao and ok.nivel == Nivel.C and ok.citacoes == [FATURA_VIGENTE.citacao]
+    assert ok.categoria is Categoria.VERIFICACAO_NECESSARIA
+    assert ok.registro is not None
+    assert ok.registro.regra_aplicada == "C: fundamentação normativa auditada (RF-12/RF-15)"
+    for registro in (abst.registro, ok.registro):
+        assert registro.data_consulta is not None
+        assert data_antes <= registro.data_consulta <= date.today()
+        assert registro.limitacoes
+        assert registro.calculo is None

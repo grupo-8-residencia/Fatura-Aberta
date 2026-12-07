@@ -30,7 +30,7 @@ from fa_agentes import (
     openrouter,
     verificar_linguagem,
 )
-from fa_contratos import Achado, Citacao, Fatura, ItemFatura, Nivel
+from fa_contratos import Achado, Categoria, Citacao, Fatura, ItemFatura, Nivel
 from fa_rag import DocumentoNormativo, EmbedderHash, IndiceHibrido
 
 DATA = date(2024, 5, 10)
@@ -339,11 +339,18 @@ def test_fatura_que_confere_nao_aciona_os_agentes() -> None:
 def test_fatura_divergente_recebe_norma_e_minuta_sem_mudar_o_veredito() -> None:
     texto = "A soma dos valores das linhas da fatura deve corresponder ao valor total devido."
     orq = Orquestrador(_indice(), _llm((texto, ["ren1000-art-327"])), motor=_motor)
+    data_antes = date.today()
     res = orq.analisar_fatura(_fatura("55"), persona=Persona.MARCIA)
     assert res.veredito == "diverge_A"
     assert res.origens["Total da fatura"] == Origem.ANALISTA_AUDITADO
     explic = res.explicacoes[0]
     assert explic.nivel is Nivel.C and explic.citacoes[0].dispositivo == "art. 327"
+    assert explic.categoria is Categoria.VERIFICACAO_NECESSARIA
+    assert explic.registro is not None
+    assert explic.registro.regra_aplicada == "C: fundamentação normativa auditada (RF-12/RF-15)"
+    assert explic.registro.data_consulta is not None
+    assert data_antes <= explic.registro.data_consulta <= date.today()
+    assert explic.registro.limitacoes
     assert "Minuta de pedido de esclarecimento" in res.mensagem.texto
     assert "40" in res.mensagem.texto and "55" in res.mensagem.texto
 
@@ -362,6 +369,26 @@ def test_auditor_barra_texto_que_contradiz_o_motor() -> None:
     res = orq.analisar_fatura(_fatura("55"))
     assert res.origens["Total da fatura"] == Origem.PESQUISADOR_EXTRATIVO
     assert res.veredito == "diverge_A"
+    registro = res.explicacoes[0].registro
+    assert registro is not None
+    assert registro.regra_aplicada == "C: resposta extrativa do corpus normativo (T5)"
+
+
+def test_fatura_sem_norma_vigente_registra_abstencao() -> None:
+    fatura = _fatura("55").model_copy(update={"mes_referencia": date(2021, 6, 1)})
+    orq = Orquestrador(_indice(), _llm(), motor=_motor)
+    data_antes = date.today()
+    resultado = orq.analisar_fatura(fatura)
+
+    explicacao = resultado.explicacoes[0]
+    assert resultado.origens[explicacao.item] == Origem.ABSTENCAO
+    assert explicacao.abstencao and explicacao.nivel is Nivel.C and not explicacao.citacoes
+    assert explicacao.categoria is Categoria.DADOS_INSUFICIENTES
+    assert explicacao.registro is not None
+    assert explicacao.registro.regra_aplicada == "C: abstenção normativa"
+    assert explicacao.registro.data_consulta is not None
+    assert data_antes <= explicacao.registro.data_consulta <= date.today()
+    assert explicacao.registro.limitacoes
 
 
 def test_orquestrador_sem_motor_exige_achados() -> None:

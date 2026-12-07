@@ -27,14 +27,14 @@ from dataclasses import dataclass, field
 from datetime import date
 
 from fa_agentes.analista import AnalistaNormativo, consulta_do_achado
-from fa_agentes.auditor import Auditor, Problema, divergente
+from fa_agentes.auditor import Auditor, Problema, achado_normativo, divergente
 from fa_agentes.comunicador import Comunicador, Mensagem, Persona, texto_so_referencias
 from fa_agentes.linguagem import verificar_linguagem
 from fa_agentes.llm import ClienteLLM
 from fa_agentes.observabilidade import registrar_evento
 from fa_agentes.openrouter import RedatorCorpusOpenRouter
 from fa_agentes.pesquisador import Evidencias, Pesquisador
-from fa_contratos import Achado, Citacao, Fatura, Nivel
+from fa_contratos import Achado, Citacao, Fatura
 from fa_rag import IndiceHibrido
 from fa_rag.sintese import LIMIAR_PADRAO, Resposta
 
@@ -361,32 +361,32 @@ class Orquestrador:
         origens: dict[str, str] = {}
         motivos: dict[str, tuple[str, ...]] = {}
         for a in alvo:
+            data_consulta = date.today()
             resposta, origem, _, problemas, ev = self._resolver(
                 consulta_do_achado(a), fatura.mes_referencia, rastro, achado=a
             )
             origens[a.item] = origem
             motivos[a.item] = tuple(sorted({p.motivo.value for p in problemas}))
-            if resposta.abstencao:
-                explicacoes.append(
-                    Achado(
-                        item=a.item,
-                        nivel=Nivel.C,
-                        descricao=(
-                            "Sem dispositivo vigente no corpus que trate deste item "
-                            f"({ev.motivo_abstencao}); cabe pedido de esclarecimento."
-                        ),
-                        abstencao=True,
-                    )
+            descricao = (
+                "Sem dispositivo vigente no corpus que trate deste item "
+                f"({ev.motivo_abstencao}); cabe pedido de esclarecimento."
+                if resposta.abstencao
+                else None
+            )
+            regra_extrativa = (
+                "C: resposta extrativa do corpus normativo (T5)"
+                if origem == Origem.PESQUISADOR_EXTRATIVO
+                else None
+            )
+            explicacoes.append(
+                achado_normativo(
+                    a.item,
+                    resposta,
+                    data_consulta=data_consulta,
+                    regra_aplicada=regra_extrativa,
+                    descricao=descricao,
                 )
-            else:
-                explicacoes.append(
-                    Achado(
-                        item=a.item,
-                        nivel=Nivel.C,  # análise normativa citada; B é a tabela da ANEEL
-                        descricao=resposta.texto,
-                        citacoes=list(resposta.citacoes),
-                    )
-                )
+            )
         with rastro.passo("Comunicador", f"adaptar para {Persona(persona).value}") as d:
             msg = self.comunicador.comunicar_fatura(
                 persona, achados_motor=achados, explicacoes=explicacoes

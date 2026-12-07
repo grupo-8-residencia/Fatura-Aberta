@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import json
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 from enum import StrEnum
 from typing import Any
@@ -23,7 +23,7 @@ from typing import Any
 from fa_agentes.analista import Afirmacao, RelatorioAnalise
 from fa_agentes.linguagem import verificar_linguagem
 from fa_agentes.llm import ClienteLLM
-from fa_contratos import Achado, Citacao, Nivel
+from fa_contratos import Achado, Categoria, Citacao, Nivel, RegistroAuditavel
 from fa_rag import DocumentoNormativo
 from fa_rag.sintese import TEXTO_ABSTENCAO, Resposta
 from fa_rag.texto import tokenizar
@@ -94,6 +94,7 @@ class ResultadoAuditoria:
     resposta: Resposta
     problemas: tuple[Problema, ...]
     afirmacoes_aprovadas: tuple[Afirmacao, ...]
+    data_consulta: date = field(default_factory=date.today)
 
     @property
     def abstencao(self) -> bool:
@@ -183,6 +184,7 @@ class Auditor:
 
         Com ``achado`` (fluxo de fatura), também barra texto que contradiz o veredito do motor.
         """
+        data_consulta = date.today()
         contexto = {d.id: d for d in relatorio.dispositivos}
         problemas: list[Problema] = []
         aprovadas: list[Afirmacao] = []
@@ -195,7 +197,9 @@ class Auditor:
             else:
                 aprovadas.append(a)
         if problemas or not aprovadas:
-            return ResultadoAuditoria(Resposta(TEXTO_ABSTENCAO, (), True), tuple(problemas), ())
+            return ResultadoAuditoria(
+                Resposta(TEXTO_ABSTENCAO, (), True), tuple(problemas), (), data_consulta
+            )
         citacoes: list[Citacao] = []
         ids: list[str] = []
         linhas = ["Afirmações conferidas com os dispositivos vigentes na data de referência:"]
@@ -210,7 +214,44 @@ class Auditor:
             "Isto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura."
         )
         resposta = Resposta("\n".join(linhas), tuple(citacoes), False, tuple(ids))
-        return ResultadoAuditoria(resposta, (), tuple(aprovadas))
+        return ResultadoAuditoria(resposta, (), tuple(aprovadas), data_consulta)
+
+
+def achado_normativo(
+    item: str,
+    resposta: Resposta,
+    *,
+    data_consulta: date,
+    regra_aplicada: str | None = None,
+    descricao: str | None = None,
+) -> Achado:
+    """Monta o achado de nível C na forma do contrato v1.1.
+
+    A data registra a consulta ao corpus local, cuja vigência é conferida separadamente.
+    """
+    if resposta.abstencao:
+        categoria = Categoria.DADOS_INSUFICIENTES
+        regra = "C: abstenção normativa"
+        limitacao = "A consulta não reuniu evidência suficiente para explicar este item."
+    else:
+        categoria = Categoria.VERIFICACAO_NECESSARIA
+        regra = "C: fundamentação normativa auditada (RF-12/RF-15)"
+        limitacao = (
+            "A aplicação ao caso depende dos dados da fatura e de esclarecimentos adicionais."
+        )
+    return Achado(
+        item=item,
+        nivel=Nivel.C,
+        descricao=descricao if descricao is not None else resposta.texto,
+        citacoes=[] if resposta.abstencao else list(resposta.citacoes),
+        abstencao=resposta.abstencao,
+        categoria=categoria,
+        registro=RegistroAuditavel(
+            regra_aplicada=regra_aplicada or regra,
+            data_consulta=data_consulta,
+            limitacoes=["Consulta restrita ao corpus normativo local.", limitacao],
+        ),
+    )
 
 
 def para_achado(item: str, resultado: ResultadoAuditoria) -> Achado:
@@ -219,7 +260,4 @@ def para_achado(item: str, resultado: ResultadoAuditoria) -> Achado:
     O nível B é reservado ao confronto com a tabela tarifária oficial da ANEEL (motor); a
     exposição da norma com ato, dispositivo e vigência é nível C (RF-12, fronteira jurídica).
     """
-    r = resultado.resposta
-    if r.abstencao:
-        return Achado(item=item, nivel=Nivel.C, descricao=r.texto, abstencao=True)
-    return Achado(item=item, nivel=Nivel.C, descricao=r.texto, citacoes=list(r.citacoes))
+    return achado_normativo(item, resultado.resposta, data_consulta=resultado.data_consulta)
