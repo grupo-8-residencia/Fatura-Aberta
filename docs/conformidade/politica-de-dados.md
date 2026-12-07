@@ -29,7 +29,28 @@
 
 ## Onde ficam as faturas reais
 
-Em uma **pasta privada do Google Drive do projeto**, fora do Git, com acesso restrito aos integrantes
-autorizados na coleta. Base legal, controlador e operadores, prazo de exclusão (18/12/2026) e canal dos
-titulares estão no [RIPD simplificado](ripd.md). TODO (F1): registrar a revisão formal das permissões da
-pasta.
+As 15 faturas reais coletadas para as atividades de desenvolvimento e validação do projeto permanecem em uma subpasta privada do Google Drive, fora do Git, com acesso restrito aos integrantes autorizados.
+
+### Revisão das permissões de acesso
+
+Em 25/11/2026, a F1 realizou a revisão das permissões de compartilhamento dos documentos coletados.
+
+Durante essa revisão, identificou-se que a pasta principal do projeto possuía configuração de acesso geral por link.
+
+Conforme registro da F1 no RIPD e revisão por pares realizada por Talita no PR #207, a subpasta destinada às 15 faturas reais foi configurada em modo restrito, com compartilhamento público por link desativado e acesso concedido exclusivamente aos integrantes autorizados.
+
+Esse registro refere-se à subpasta das faturas reais e não constitui confirmação da regularização das permissões da pasta principal.
+
+A relação dos integrantes autorizados e os registros detalhados das permissões deverão permanecer no controle privado da equipe, sem divulgação de dados pessoais ou links de acesso no repositório.
+
+As permissões deverão ser reavaliadas quando houver alterações nos compartilhamentos ou nos integrantes autorizados.
+
+### Retenção e descarte
+
+O armazenamento temporário das faturas reais destinadas à pesquisa não se confunde com a política de retenção zero da aplicação, estabelecida no RNF-01.
+
+As faturas reais armazenadas no Google Drive e as respectivas cópias locais deverão ser excluídas ao término das atividades do Challenge 2, respeitando o prazo máximo de 18/12/2026.
+
+A comprovação do descarte deverá ser registrada na issue #3, sem exposição de informações pessoais.
+
+As informações sobre base legal, agentes de tratamento, procedimentos de exclusão e canal dos titulares estão documentadas no [RIPD simplificado](ripd.md), observadas as pendências de validação jurídica nele registradas.
