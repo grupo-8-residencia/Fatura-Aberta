@@ -2,10 +2,10 @@
 
 !!! warning "Rascunho de estrutura (07/12/2026)"
     Esta página organiza o relatório final da S7 ([#48](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/48)).
-    Os números já publicados nas sprints anteriores aparecem com a página de origem. As seções marcadas
-    como **Pendente** dependem da rodada final B1–B5 (#48), do estudo com usuários
-    ([#47](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/47)) ou de decisões da equipe.
-    Nenhum número desta página foi recalculado para o rascunho.
+    Os números já publicados nas sprints anteriores aparecem com a página de origem. A #48 segue
+    aberta até a execução da rodada final B1–B5 e a conclusão do relatório. Outras seções pendentes
+    dependem do estudo com usuários ([#47](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/47))
+    ou de decisões da equipe.
 
 ## Resumo
 
@@ -38,9 +38,16 @@ encaminha as dúvidas para a distribuidora, o Procon-DF ou a Defensoria Pública
 | **B** | Comparação com a tabela oficial da ANEEL vigente no mês |
 | **C** | Referência normativa citada, ou abstenção quando não há dispositivo vigente |
 
-Cada achado traz uma das 5 categorias e um registro auditável (regra aplicada, cálculo, data da
-consulta e limitações), no contrato `Achado` v1.1. A linguagem segue o RF-15: nenhuma qualificação
-jurídica da cobrança nem estimativa de valor a receber.
+O contrato `Achado` v1.1 prevê cinco categorias e um registro auditável. O motor registra a regra
+aplicada, o cálculo quando houver valores comparáveis e as limitações dos níveis A e B. No nível B,
+registra também a data de obtenção da tabela. Após a integração do
+[#272](https://github.com/grupo-8-residencia/Fatura-Aberta/pull/272), os achados gerados no nível C
+trazem categoria, regra, data da consulta ao corpus e limitações nos caminhos auditado, extrativo
+e de abstenção. O campo de cálculo fica vazio no nível C.
+
+O RF-15 restringe a linguagem de conclusão automática. O verificador reduz o risco de emitir
+qualificações jurídicas ou estimativas de valor a receber. A seção 5.8 registra as limitações
+observadas.
 
 !!! note "Pendente"
     Uma figura da jornada (envio, confirmação, conferência e pergunta), reaproveitando as capturas da
@@ -59,9 +66,12 @@ de vigência e quatro agentes (Pesquisador, Analista, Auditor e Comunicador) par
 | [ADR-003](../arquitetura/decisoes/adr-003-modelo-produto.md) Modelo do produto | proposta |
 | ADR-004 Leitura de foto ([#271](https://github.com/grupo-8-residencia/Fatura-Aberta/pull/271)) | proposta, em revisão |
 
+O perfil padrão da imagem do Render é o extrativo. O OpenRouter é opcional e pode ser ativado
+para perguntas avulsas sobre normas públicas.
+[Configuração do Render](../operacao/deploy-observabilidade-carga.md#ativar-openrouter-gratuito-no-render)
+
 !!! note "Pendente"
-    Atualizar os status depois da reunião da equipe, incluindo a escolha do OpenRouter como padrão em
-    produção (#270 e #272).
+    Atualizar o status das ADRs depois da reunião da equipe.
 
 ## 4. Protocolo experimental
 
@@ -73,11 +83,18 @@ O protocolo completo está em [Avaliação: protocolo B1–B5](index.md) e [Mét
   comparações pareadas (α = 0,05).
 - **Juiz LLM:** só vale se o Kappa de Cohen contra anotação humana for ≥ 0,75.
 
-!!! warning "Pendente: nomenclatura"
-    As rodadas da S3 e da S4 usaram os rótulos T1 a T5, e o protocolo usa B1 a B5. O relatório precisa
-    de uma tabela única de correspondência, confirmada pela F5. Proposta a conferir: T1 = LLM sem RAG,
-    T2 = RAG sem LLM (extrativo), T3 ≈ B2 (LLM + RAG sem vigência), T4 ≈ B3 (LLM + RAG com vigência),
-    B4 = Analista sem Auditor, B5 = Analista com Auditor e T5 = os quatro agentes do produto.
+O protocolo B1–B5 define o B1 como motor determinístico e o B2 como LLM com RAG sem filtro de
+vigência. O B3 filtra a vigência na busca RAG e passa as saídas do motor ao LLM. O B4 redige com o
+Analista e o B5 acrescenta o Auditor. [Definições do protocolo](index.md)
+
+Na primeira rodada da S3, a tabela histórica chama de B2 e B3 duas variantes de recuperação sem
+LLM gerador, respectivamente sem e com filtro de vigência. Na rodada final da S3, T3 e T4
+usaram geração e correspondem a B2 e B3 no protocolo. T1 usou apenas o LLM, e T2 usou RAG
+extrativo. Na S4, T5 combinou os quatro agentes e usou o extrato do Pesquisador como reserva quando
+o Auditor barrou o rascunho. Os resultados abaixo mantêm os rótulos de cada rodada.
+[Primeira rodada da S3](resultados.md#s3-b1-b2-e-b3) ·
+[Rodada final da S3](relatorio-s3-final.md#os-quatro-testes) ·
+[T5 na S4](relatorio-s4.md#rodada-t5-sistema-multiagentes-corpus-de-39-dispositivos)
 
 ## 5. Resultados
 
@@ -156,9 +173,22 @@ O T5 supera o B5 (p = 8,8×10⁻⁵), mas não difere de forma significativa do 
 
 ### 5.8 Linguagem (RF-15)
 
+O [#272](https://github.com/grupo-8-residencia/Fatura-Aberta/pull/272) integrou os três níveis de
+classificação contextual (permitido, exige revisão e proibido). O Auditor rejeita os rascunhos nos
+dois últimos níveis. Na checagem de 18 frases sintéticas, o classificador acertou as seis de cada
+nível. O replay do T5 na S4 registrou 112 acertos em 120 perguntas e zero violações de RF-15
+detectadas pelo verificador.
+
+Em uma sondagem de revisão do commit `3b98dbf` com frases novas, o classificador marcou como
+permitidas sete das 12 conclusões vedadas. O teste avaliou a classificação das frases, sem medir
+quantas chegariam à resposta final. O RF-15 automático reduz o risco e ainda deixa passar
+paráfrases vedadas.
+[Sondagem da revisão](https://github.com/grupo-8-residencia/Fatura-Aberta/pull/272#pullrequestreview-6222349475)
+
 !!! note "Pendente"
-    Resultado da classificação em três níveis (#195, PR #272) numa amostra independente, com a contagem
-    de falsos negativos em conclusões vedadas.
+    A [#195](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/195) segue aberta para medir
+    falsos negativos em uma nova amostra, escrita por outra pessoa sem acesso aos padrões, e obter
+    a revisão da Raissa.
 
 ### 5.9 Calibração do juiz LLM
 
@@ -170,11 +200,20 @@ regras determinísticas, e não o juiz.
 
 - **Custo:** as chamadas ao OpenRouter gratuito custaram US$ 0,00, com teto de preço zero
   ([deploy, observabilidade e carga](../operacao/deploy-observabilidade-carga.md)).
-- **Ollama local:** na jornada do gate da S6, a primeira chamada levou 12,7 s e a repetição, com o modelo
-  carregado, 3,9 s (`qwen2.5:3b`, uma máquina; [demonstração da S6](../operacao/demo-s6.md)).
+- Na **jornada local da S6**, em uma máquina com `qwen2.5:3b`, a API registrou 12,75 s no primeiro
+  `POST /perguntar` e 3,85 s na repetição com o modelo já carregado. As chamadas ao Ollama levaram
+  12,74 s e 3,84 s, respectivamente, ambas sem cache de resposta. A demonstração está no
+  [#279, pendente de integração](https://github.com/grupo-8-residencia/Fatura-Aberta/pull/279).
+  [Log da primeira execução](https://github.com/grupo-8-residencia/Fatura-Aberta/blob/e0e2acde42ddb96199d90a85e1830cbed697af49/docs/assets/demo-s6/ollama-local/logs/api-1-primeira-subida.log) ·
+  [Log após o reinício](https://github.com/grupo-8-residencia/Fatura-Aberta/blob/e0e2acde42ddb96199d90a85e1830cbed697af49/docs/assets/demo-s6/ollama-local/logs/api-2-depois-do-reinicio.log)
+- O [#270](https://github.com/grupo-8-residencia/Fatura-Aberta/pull/270) publicou o **benchmark de
+  latência** de `POST /analisar` com `qwen2.5:1.5b` aquecido. Em um Apple M4, o p95 foi de 3,512 s
+  na GPU Metal e 7,339 s na CPU, com zero timeouts em 20 requisições por modo.
+  [Relatório de latência da S6](relatorio-s6-latencia-agentes.md)
 
 !!! note "Pendente"
-    Metas de latência com GPU e CPU (#188, PR #270), depois da aprovação da equipe.
+    A equipe ainda precisa aprovar os limites de p95 propostos para repetir o benchmark, de até
+    3,6 s na GPU Metal e 7,4 s na CPU.
 
 ### 5.11 Estudo com usuários (S7)
 
@@ -203,6 +242,8 @@ regras determinísticas, e não o juiz.
 - **Afirmações sem suporte "por construção":** o B5 e o T5 só emitem o que passou nas mesmas regras que
   definem "sem suporte"; erros que passam nessas regras não são vistos pela métrica.
 - **Foto real sem homologação** com um lote independente (#41).
+- Na sondagem do **RF-15 contextual** (seção 5.8), conclusões vedadas escaparam quando apareceram
+  em novas formulações.
 - **Pesquisa inicial com amostra de conveniência** (21 pessoas).
 - **Latência medida em poucas máquinas.**
 
@@ -247,6 +288,6 @@ Proposta para a reunião de 07/12/2026; prazos a confirmar com a equipe.
 | 5.11 Estudo com usuários | F1 (#47) | qua 09/12 |
 | 5.7 Leitura de documentos | F4 | qua 09/12 |
 | 5.8 Linguagem (RF-15) | F5 (#195) | qua 09/12 |
-| 5.10 Metas de latência | F5 e F6 (#188) | qua 09/12 |
+| 5.10 Deliberação sobre as metas de latência | F5 e F6 (#188) | qua 09/12 |
 | 3 e 9 (ADRs e trabalhos futuros) | equipe | qui 10/12 |
 | Resumo e 6 Discussão | F5, com revisão de todas as frentes | qui 10/12 |

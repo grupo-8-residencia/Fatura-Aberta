@@ -33,7 +33,7 @@ cp .env.example .env            # sem segredos: só host e porta da API
 docker compose -f infra/docker-compose.yml up --build -d
 ```
 
-Sem `FA_LLM_PROVEDOR` os agentes rodam sem LLM (modo extrativo): não é preciso Ollama.
+Na execução local padrão os agentes usam o modo extrativo do corpus, sem instalar Ollama.
 
 1. Abra <http://127.0.0.1:3000>.
 2. Em **Enviar o PDF da fatura**, escolha `docs/assets/demo-s5/fatura-sintetica-demo.pdf`.
