@@ -181,6 +181,7 @@ class AnalistaNormativo:
         *,
         achado: Achado | None = None,
         resumir_norma_publica: bool = False,
+        pergunta_fatura: str | None = None,
     ) -> RelatorioAnalise:
         """Redige afirmações citadas sobre as evidências; sem dispositivo, nem chama o LLM."""
         consulta, data, dispositivos = (
@@ -198,8 +199,13 @@ class AnalistaNormativo:
                 (Afirmacao(resumo, (dispositivo.id,), (dispositivo.citacao,)),) if resumo else ()
             )
             return RelatorioAnalise(consulta, data, dispositivos, afirmacoes)
-        prompt = _prompt(consulta, dispositivos, data)
-        if achado is not None:
+        prompt = _prompt(
+            pergunta_fatura if pergunta_fatura is not None else consulta, dispositivos, data
+        )
+        if pergunta_fatura is not None:
+            # Os achados guiam a pesquisa e a auditoria. A redação usa a pergunta e a norma.
+            prompt = f"{REGRA_MOTOR}\n\n{prompt}"
+        elif achado is not None:
             prompt = f"{_bloco_motor(achado)}\n\n{prompt}"
         inicio = time.perf_counter()
         try:

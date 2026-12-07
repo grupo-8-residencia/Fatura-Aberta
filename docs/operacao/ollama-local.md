@@ -36,7 +36,7 @@ Para instalar em um host da equipe, siga o [guia de implantação com HTTPS](dep
 
 ## Apresentar a jornada
 
-1. Envie o PDF sintético e confirme as leituras de 1.000 e 1.120 kWh. Pergunte “Os 120 kWh cobrados conferem com as leituras? Qual regra se aplica se o intervalo entre leituras passar de 33 dias?”.
+1. Envie o PDF sintético e confirme as leituras de 1.000 e 1.120 kWh. Pergunte “Como o consumo desta fatura deve ser ajustado se o intervalo entre leituras passar de 33 dias?”.
 2. Mostre a diferença de 120 kWh calculada pelo motor, a fundamentação normativa e a citação exibida na interface. Na resposta da API, confira `modo=fatura` e `origem=analista_auditado`.
 3. Copie o cabeçalho `X-Request-ID` do `POST /perguntar`. Nos logs da API, filtre pelo identificador e mostre a consulta ao RAG, os agentes, a chamada concluída ao Ollama com `do_cache=false` e a origem da resposta. Se o serviço cair ou se o Auditor rejeitar o texto, registre a mensagem e a origem exibida. As origens `pesquisador_extrativo` e `abstencao` identificam resultados sem fundamentação redigida e aprovada pelo modelo.
 4. Reinicie apenas a API com `docker compose restart api` e repita a pergunta. Confira o evento de recarga dos vetores e a nova recuperação de norma.

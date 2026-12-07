@@ -19,7 +19,7 @@ test("fundamenta a pergunta da fatura com Ollama local", async ({ page }) => {
   expect((await leitura).status()).toBe(200);
   await expect(page.getByText(/campos lidos do PDF/i)).toBeVisible();
 
-  await page.locator("#pergunta").fill("Os 120 kWh cobrados conferem com as leituras? Qual regra se aplica se o intervalo entre leituras passar de 33 dias?");
+  await page.locator("#pergunta").fill("Como o consumo desta fatura deve ser ajustado se o intervalo entre leituras passar de 33 dias?");
   const pergunta = page.waitForResponse((resposta) =>
     resposta.url().endsWith("/perguntar") && resposta.request().method() === "POST",
     { timeout: 120_000 }

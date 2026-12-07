@@ -240,6 +240,7 @@ class Orquestrador:
         achado: Achado | None = None,
         *,
         resumir_norma_publica: bool = False,
+        pergunta_fatura: str | None = None,
     ) -> tuple[
         Resposta, str, tuple[tuple[str, tuple[Citacao, ...]], ...], tuple[Problema, ...], Evidencias
     ]:
@@ -264,7 +265,10 @@ class Orquestrador:
             return ev.resposta_extrativa, Origem.ABSTENCAO, (), (), ev
         with rastro.passo("Analista", "redigir") as d:
             relatorio = self.analista.redigir(
-                ev, achado=achado, resumir_norma_publica=resumir_norma_publica
+                ev,
+                achado=achado,
+                resumir_norma_publica=resumir_norma_publica,
+                pergunta_fatura=pergunta_fatura,
             )
             d.append(f"{len(relatorio.afirmacoes)} afirmação(ões) proposta(s)")
         with rastro.passo("Auditor", "auditar") as d:
@@ -459,6 +463,7 @@ class Orquestrador:
             fatura.mes_referencia,
             rastro,
             achado=principal,
+            pergunta_fatura=pergunta,
         )
         eco = (
             pergunta

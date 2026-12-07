@@ -405,6 +405,23 @@ def test_itens_alem_do_limite_ficam_registrados_no_rastro() -> None:
     assert any(p.acao == "limite" and "Outro total" in p.detalhe for p in res.rastro)
 
 
+def test_pergunta_da_fatura_separa_achado_do_motor_da_redacao() -> None:
+    pergunta = "O total da fatura deve corresponder à soma dos valores das linhas?"
+    norma = "a soma dos valores das linhas da fatura deve corresponder ao valor total devido."
+    cliente = _llm((norma, [TOTAL.id]))
+    orq = Orquestrador(_indice(), cliente, motor=_motor)
+
+    resultado = orq.responder_sobre_fatura(pergunta, _fatura("55"))
+
+    assert resultado.origem == Origem.ANALISTA_AUDITADO
+    assert resultado.achados_motor[0].valor_cobrado == Decimal("55")
+    [(_, prompt)] = cliente.chamadas
+    assert pergunta in prompt
+    assert norma in prompt
+    assert "A soma das linhas não confere com o total informado." not in prompt
+    assert "Valor informado na fatura" not in prompt
+
+
 def test_responder_sobre_fatura_abstem_quando_faltam_leituras() -> None:
     fatura = Fatura(
         distribuidora="Distribuidora Sintética",
