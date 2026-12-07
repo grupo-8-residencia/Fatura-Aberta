@@ -64,7 +64,7 @@ def test_criar_cliente_ollama_usa_modelos_diferentes_para_gerador_e_juiz() -> No
 def test_perfil_servico_limita_recursos_do_modelo_ollama() -> None:
     c = llm.criar_cliente_servico({"FA_LLM_PROVEDOR": "ollama"})
     assert isinstance(c, llm.ClienteOllama)
-    assert c.modelo == "qwen2.5:1.5b" and c.timeout_s == 15
+    assert c.modelo == "qwen2.5:3b" and c.timeout_s == 55
     corpo = c._payload("regras", "pergunta", None)
     assert corpo["keep_alive"] == "30s"
     assert corpo["options"]["num_ctx"] == 4096

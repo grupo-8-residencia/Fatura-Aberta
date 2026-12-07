@@ -28,6 +28,7 @@ from fa_agentes import (
     contradiz_motor,
     obter_orquestrador,
     openrouter,
+    provedor_llm_servico,
     verificar_linguagem,
 )
 from fa_contratos import Achado, Citacao, Fatura, ItemFatura, Nivel
@@ -134,7 +135,10 @@ def test_rascunho_aprovado_pelo_auditor_e_entregue() -> None:
     assert "art. 318" in r.mensagem.texto
 
 
-def test_openrouter_envia_trecho_publico_e_usa_cache(monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("modelo", ["openrouter/free", "organizador/modelo-de-teste:free"])
+def test_openrouter_envia_trecho_publico_e_usa_cache(
+    monkeypatch: pytest.MonkeyPatch, modelo: str
+) -> None:
     corpos: list[dict[str, object]] = []
 
     def abrir(req: request.Request, timeout: float) -> io.BytesIO:
@@ -147,7 +151,7 @@ def test_openrouter_envia_trecho_publico_e_usa_cache(monkeypatch: pytest.MonkeyP
         return io.BytesIO(json.dumps({"choices": [{"message": {"content": conteudo}}]}).encode())
 
     monkeypatch.setattr(request, "build_opener", lambda _: SimpleNamespace(open=abrir))
-    redator = openrouter.RedatorCorpusOpenRouter("chave-de-teste", [PRAZO, TOTAL])
+    redator = openrouter.RedatorCorpusOpenRouter("chave-de-teste", [PRAZO, TOTAL], modelo=modelo)
     orq = Orquestrador(_indice(), _llm(), motor=_motor, redator_publico=redator)
     orq.analisar_fatura(_fatura("55"))
     orq.responder_sobre_fatura("Por que o total diverge?", _fatura("55"))
@@ -161,7 +165,7 @@ def test_openrouter_envia_trecho_publico_e_usa_cache(monkeypatch: pytest.MonkeyP
         assert resposta.resposta.citacoes[0] == PRAZO.citacao
     assert len(corpos) == 1
     corpo = corpos[0]
-    assert corpo["model"] == "openrouter/free"
+    assert corpo["model"] == modelo
     assert corpo["max_tokens"] == 768
     assert corpo["reasoning"] == {"effort": "low", "exclude": True}
     assert corpo["provider"] == {
@@ -182,7 +186,7 @@ def test_openrouter_indisponivel_cai_no_extrativo(
 ) -> None:
     chamadas: list[str] = []
 
-    def falhar(chave: str, trecho: str) -> str:
+    def falhar(chave: str, trecho: str, modelo: str) -> str:
         chamadas.append(trecho)
         if falha is None:
             raise TimeoutError
@@ -217,7 +221,45 @@ def test_openrouter_rascunho_truncado_nao_pausa_outros_dispositivos(
     assert redator.resumir(TOTAL.id) == TEXTO_OK
 
 
+@pytest.mark.parametrize(
+    ("ambiente", "configurado", "esperado"),
+    [
+        ("local", "", "falso"),
+        ("producao", "", "falso"),
+        ("producao", "openrouter", "openrouter"),
+        ("producao", " falso ", "falso"),
+        ("local", "ollama", "ollama"),
+    ],
+)
+def test_seleciona_provedor_do_servico(
+    monkeypatch: pytest.MonkeyPatch, ambiente: str, configurado: str, esperado: str
+) -> None:
+    monkeypatch.setenv("FA_AMBIENTE", ambiente)
+    monkeypatch.setenv("FA_LLM_PROVEDOR", configurado)
+    assert provedor_llm_servico() == esperado
+
+
+@pytest.mark.parametrize("modelo", ["", "organizador/modelo-de-teste:free"])
+def test_producao_seleciona_redator_openrouter(
+    monkeypatch: pytest.MonkeyPatch, modelo: str
+) -> None:
+    monkeypatch.setenv("FA_AMBIENTE", "producao")
+    monkeypatch.setenv("FA_LLM_PROVEDOR", "openrouter")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "chave-de-teste")
+    monkeypatch.setenv("FA_OPENROUTER_MODELO", modelo)
+    monkeypatch.setenv("FA_RAG_EMBEDDER", "ollama:bge-m3")
+    obter_orquestrador.cache_clear()
+    try:
+        orq = obter_orquestrador()
+        assert isinstance(orq.analista.cliente, ClienteFalso)
+        assert orq.analista.redator_publico is not None
+        assert orq.analista.redator_publico.modelo == (modelo or "openrouter/free")
+    finally:
+        obter_orquestrador.cache_clear()
+
+
 def test_openrouter_sem_chave_mantem_indice_local(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FA_AMBIENTE", "producao")
     monkeypatch.setenv("FA_LLM_PROVEDOR", "openrouter")
     monkeypatch.setenv("FA_RAG_EMBEDDER", "ollama:bge-m3")
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)

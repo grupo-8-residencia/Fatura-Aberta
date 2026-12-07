@@ -25,8 +25,9 @@ from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date
+from typing import Literal
 
-from fa_agentes.analista import AnalistaNormativo, consulta_do_achado
+from fa_agentes.analista import AnalistaNormativo, RelatorioAnalise, consulta_do_achado
 from fa_agentes.auditor import Auditor, Problema, divergente
 from fa_agentes.comunicador import Comunicador, Mensagem, Persona, texto_so_referencias
 from fa_agentes.linguagem import verificar_linguagem
@@ -36,6 +37,7 @@ from fa_agentes.openrouter import RedatorCorpusOpenRouter
 from fa_agentes.pesquisador import Evidencias, Pesquisador
 from fa_contratos import Achado, Citacao, Fatura, Nivel
 from fa_rag import IndiceHibrido
+from fa_rag.prazos import em_execucao_agentes, verificar_prazo_agentes
 from fa_rag.sintese import LIMIAR_PADRAO, Resposta
 
 Motor = Callable[[Fatura], list[Achado]]
@@ -58,19 +60,34 @@ class Passo:
 
 
 @dataclass(slots=True)
+class _PassoEmCurso:
+    origem: Literal["llm", "fallback_t5"]
+    detalhe: list[str] = field(default_factory=list)
+    timeout: bool = False
+
+    def append(self, detalhe: str) -> None:
+        self.detalhe.append(detalhe)
+
+
+@dataclass(slots=True)
 class Rastro:
     passos: list[Passo] = field(default_factory=list)
+    llm_expirou: bool = False
 
     @contextmanager
-    def passo(self, agente: str, acao: str) -> Iterator[list[str]]:
-        """Mede o passo; o chamador preenche o detalhe na lista recebida."""
-        detalhe: list[str] = []
+    def passo(
+        self, agente: str, acao: str, *, origem: Literal["llm", "fallback_t5"] = "fallback_t5"
+    ) -> Iterator[_PassoEmCurso]:
+        """Mede o passo e publica somente metadados técnicos."""
+        atual = _PassoEmCurso(origem)
         inicio = time.perf_counter()
         falha = ""
         try:
-            yield detalhe
+            verificar_prazo_agentes()
+            yield atual
         except Exception as erro:
             falha = type(erro).__name__
+            atual.timeout = isinstance(erro, TimeoutError)
             raise
         finally:
             duracao = time.perf_counter() - inicio
@@ -81,8 +98,10 @@ class Rastro:
                 status="erro" if falha else "ok",
                 erro=falha,
                 duracao_ms=round(duracao * 1000, 2),
+                origem=atual.origem,
+                timeout=atual.timeout,
             )
-            self.passos.append(Passo(agente, acao, "; ".join(detalhe), round(duracao, 4)))
+            self.passos.append(Passo(agente, acao, "; ".join(atual.detalhe), round(duracao, 4)))
 
 
 @dataclass(frozen=True, slots=True)
@@ -263,15 +282,37 @@ class Orquestrador:
                 d.append(f"abstenção: {ev.motivo_abstencao}")
         if ev.abstencao:
             return ev.resposta_extrativa, Origem.ABSTENCAO, (), (), ev
-        with rastro.passo("Analista", "redigir") as d:
-            relatorio = self.analista.redigir(
-                ev,
-                achado=achado,
-                resumir_norma_publica=resumir_norma_publica,
-                pergunta_fatura=pergunta_fatura,
-            )
+        usa_redator_publico = (
+            resumir_norma_publica and self.analista.redator_publico is not None and achado is None
+        )
+        usa_llm = not rastro.llm_expirou and (
+            self.analista.cliente.provedor != "falso" or usa_redator_publico
+        )
+        with rastro.passo("Analista", "redigir", origem="llm" if usa_llm else "fallback_t5") as d:
+            relatorio = None
+            if not rastro.llm_expirou:
+                try:
+                    relatorio = self.analista.redigir(
+                        ev,
+                        achado=achado,
+                        resumir_norma_publica=resumir_norma_publica,
+                        pergunta_fatura=pergunta_fatura,
+                    )
+                except TimeoutError:
+                    if not em_execucao_agentes():
+                        raise
+                    rastro.llm_expirou = True
+                    d.timeout = True
+                    d.origem = "fallback_t5"
+                    d.append("tempo esgotado na redação; segue a síntese extrativa")
+            if relatorio is None:
+                relatorio = RelatorioAnalise(ev.consulta, ev.data_referencia, ev.dispositivos, ())
+            if usa_redator_publico and not relatorio.afirmacoes:
+                d.origem = "fallback_t5"
             d.append(f"{len(relatorio.afirmacoes)} afirmação(ões) proposta(s)")
-        with rastro.passo("Auditor", "auditar") as d:
+        with rastro.passo(
+            "Auditor", "auditar", origem="llm" if self.auditor.juiz is not None else "fallback_t5"
+        ) as d:
             auditoria = self.auditor.auditar(relatorio, achado=achado)
             if auditoria.abstencao:
                 motivos = sorted({p.motivo.value for p in auditoria.problemas}) or ["sem afirmação"]
