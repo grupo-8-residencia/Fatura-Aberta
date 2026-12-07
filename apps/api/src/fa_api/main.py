@@ -244,6 +244,7 @@ MSG_AGENTES_INDISPONIVEIS = (
 )
 TAMANHO_MAXIMO_FOTO_BYTES = 10 * 1024 * 1024  # mesmo limite do extrator de foto (vlm.py)
 TAMANHO_MAXIMO_FOTO_BASE64 = 4 * ((TAMANHO_MAXIMO_FOTO_BYTES + 2) // 3)
+ITENS_MAXIMOS_FATURA = max(1, int(os.getenv("FA_ITENS_MAXIMOS_FATURA", "100")))
 TEMPO_MAXIMO_FOTO_SEGUNDOS = float(os.getenv("FA_FOTO_TIMEOUT_S", "300"))
 LEITOR_IMAGEM = os.getenv("FA_LEITOR_IMAGEM", "ollama")
 if LEITOR_IMAGEM not in {"ollama", "tesseract"}:
@@ -552,6 +553,7 @@ async def _executar_agentes(
 @app.post("/analisar", response_model=RespostaAnalise)
 async def analisar(fatura: Fatura, response: Response) -> RespostaAnalise:
     """Preserva o nível A quando agentes falham ou excedem o tempo máximo."""
+    _validar_quantidade_itens(fatura)
     inicio = perf_counter()
     response.headers["Cache-Control"] = "no-store"
     achados = analisar_nivel_a(fatura)
@@ -858,6 +860,8 @@ def _fatura_hostil(fatura: Fatura) -> bool:
 @app.post("/perguntar", response_model=RespostaPerguntaAPI)
 async def perguntar(pedido: PedidoPergunta, response: Response) -> RespostaPerguntaAPI:
     """Pergunta regulatória respondida pelos 4 agentes, opcionalmente com fatura confirmada."""
+    if pedido.fatura is not None:
+        _validar_quantidade_itens(pedido.fatura)
     response.headers["Cache-Control"] = "no-store"
     resultado = await _processar_pergunta(pedido)
     registrar_evento(
@@ -868,6 +872,14 @@ async def perguntar(pedido: PedidoPergunta, response: Response) -> RespostaPergu
         citacoes=len(resultado.citacoes),
     )
     return resultado
+
+
+def _validar_quantidade_itens(fatura: Fatura) -> None:
+    if len(fatura.itens) > ITENS_MAXIMOS_FATURA:
+        raise HTTPException(
+            status_code=422,
+            detail=f"A fatura excede o limite de {ITENS_MAXIMOS_FATURA} itens.",
+        )
 
 
 async def _processar_pergunta(pedido: PedidoPergunta) -> RespostaPerguntaAPI:
