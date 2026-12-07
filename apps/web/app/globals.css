@@ -558,6 +558,14 @@ a {
 .actions-menu-panel button {
   width: 100%;
   justify-content: flex-start;
+  text-align: left;
+}
+
+@media (max-width: 480px) {
+  .actions-menu-panel {
+    right: auto;
+    left: 0;
+  }
 }
 
 .content-card,

@@ -66,7 +66,15 @@ test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Limpar dados" })).toBeHidden();
   await page.locator(".actions-menu summary").click();
   await expect(page.getByRole("button", { name: "Editar dados" })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const painel = await page.locator(".actions-menu-panel").boundingBox();
+  expect(painel).not.toBeNull();
+  expect(painel!.x).toBeGreaterThanOrEqual(0);
+  expect(painel!.x + painel!.width).toBeLessThanOrEqual(320);
+  await page.locator(".actions-menu summary").focus();
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".actions-menu")).not.toHaveAttribute("open", "");
+  await expect(page.locator(".actions-menu summary")).toBeFocused();
+  await page.locator(".actions-menu summary").click();
   await page.evaluate(axeCore.source);
   const violacoes = await page.evaluate(async () => {
     const { axe } = window as Window & { axe?: typeof axeCore };

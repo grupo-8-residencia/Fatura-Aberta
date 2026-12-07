@@ -1568,7 +1568,11 @@ export default function FaturaAberta() {
                       <Botao onClick={() => baixarRelatorio(relatorio(), conferidos.mesReferencia)}>
                         Baixar relatório
                       </Botao>
-                      <details className="actions-menu">
+                      <details className="actions-menu" onKeyDown={(evento) => {
+                        if (evento.key !== "Escape") return;
+                        evento.currentTarget.open = false;
+                        evento.currentTarget.querySelector("summary")?.focus();
+                      }}>
                         <summary>Mais ações</summary>
                         <div className="actions-menu-panel">
                           <Botao variante="secondary" onClick={() => setDestino("fatura")}>Editar dados</Botao>
