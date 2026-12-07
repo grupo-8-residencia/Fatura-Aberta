@@ -54,3 +54,5 @@ flowchart LR
 
 Veja [métricas](metricas.md), [resultados](resultados.md) e o
 [relatório S6 de latência dos agentes](relatorio-s6-latencia-agentes.md).
+
+O [dataset card do benchmark](https://github.com/grupo-8-residencia/Fatura-Aberta/blob/dev/dados/benchmark/DATASET_CARD.md) documenta a origem sintética, os rótulos e as limitações dos conjuntos de 30 e 200 faturas.
