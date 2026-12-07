@@ -1,7 +1,7 @@
 {
   "/api/extrair": {
     "status": 200,
-    "request_id": "c3269286-4229-45d6-9ec2-606c5f85c056",
+    "request_id": "25a02099-376c-42df-b6e7-368718689113",
     "corpo": {
       "fatura": {
         "distribuidora": "Neoenergia Brasília",
@@ -78,7 +78,7 @@
   },
   "/api/analisar": {
     "status": 200,
-    "request_id": "5890bc5d-b1c4-4cdc-8853-c5b7ad7c17c0",
+    "request_id": "85b6658d-7a79-4631-84b8-8a5138bf32ad",
     "corpo": {
       "achados": [
         {
@@ -234,7 +234,7 @@
   },
   "/api/perguntar": {
     "status": 200,
-    "request_id": "c9cd5218-4791-42a0-9b06-7d1aa3d2e6cf",
+    "request_id": "6bdddc0e-36cf-4d3c-baf6-b18dccd6c475",
     "corpo": {
       "resposta": "Pergunta recebida: “O consumo informado confere com as leituras do medidor?”\nDados da fatura confirmada: mês 06/2026, consumo 120.00 kWh, total R$ 130,40.\nConferência do motor determinístico:\n- Consumo medido: As diferenças de leitura, ajustadas pelas constantes dos medidores, conferem com o consumo informado. (calculado: 120.0000000; informado: 120.00)\nFundamentação normativa:\nDispositivos vigentes recuperados (trechos literais, sem interpretação):\n- REN ANEEL nº 1.000/2021, art. 285: “Art. 285. Caso a leitura do Grupo B seja efetuada sem observar os intervalos de tempo estabelecidos no art. 260, ressalvadas as exceções dispostas nesta Resolução, a distribuidora deve faturar de acordo com as seguintes disposições: I - não atingido o limite mínimo de 27 dias: faturar o consumo medido, vedada a aplicação do custo de disponibilidade; e II - ultrapassado o limite máximo de 33 dias: proporcionalizar o…”\n- REN ANEEL nº 1.000/2021, art. 260, § 2º: “§ 2º No caso de remanejamento de rota ou reprogramação do calendário, o consumidor deve ser informado, por escrito, com antecedência de pelo menos um ciclo de faturamento, admitida a inclusão de mensagem na fatura de energia elétrica.”\n- REN ANEEL nº 1.000/2021, art. 324, caput: “Art. 324. A distribuidora deve observar os seguintes procedimentos no caso de, por motivo atribuível ao consumidor e demais usuários, faturar valores incorretos ou faturar sem utilizar a leitura do sistema de medição: I - faturamento a maior: devolver ao consumidor e demais usuários as quantias recebidas indevidamente, no ciclo de faturamento posterior à constatação, correspondentes ao período faturado incorretament…”\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
       "mensagem": "Pergunta recebida: “O consumo informado confere com as leituras do medidor?”\nDados da fatura confirmada: mês 06/2026, consumo 120.00 kWh, total R$ 130,40.\nConferência do motor determinístico:\n- Consumo medido: As diferenças de leitura, ajustadas pelas constantes dos medidores, conferem com o consumo informado. (calculado: 120.0000000; informado: 120.00)\nFundamentação normativa:\nDispositivos vigentes recuperados (trechos literais, sem interpretação):\n- REN ANEEL nº 1.000/2021, art. 285: “Art. 285. Caso a leitura do Grupo B seja efetuada sem observar os intervalos de tempo estabelecidos no art. 260, ressalvadas as exceções dispostas nesta Resolução, a distribuidora deve faturar de acordo com as seguintes disposições: I - não atingido o limite mínimo de 27 dias: faturar o consumo medido, vedada a aplicação do custo de disponibilidade; e II - ultrapassado o limite máximo de 33 dias: proporcionalizar o…”\n- REN ANEEL nº 1.000/2021, art. 260, § 2º: “§ 2º No caso de remanejamento de rota ou reprogramação do calendário, o consumidor deve ser informado, por escrito, com antecedência de pelo menos um ciclo de faturamento, admitida a inclusão de mensagem na fatura de energia elétrica.”\n- REN ANEEL nº 1.000/2021, art. 324, caput: “Art. 324. A distribuidora deve observar os seguintes procedimentos no caso de, por motivo atribuível ao consumidor e demais usuários, faturar valores incorretos ou faturar sem utilizar a leitura do sistema de medição: I - faturamento a maior: devolver ao consumidor e demais usuários as quantias recebidas indevidamente, no ciclo de faturamento posterior à constatação, correspondentes ao período faturado incorretament…”\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
@@ -288,7 +288,7 @@
           "agente": "Pesquisador",
           "acao": "buscar_com_citacao",
           "detalhe": "3 dispositivo(s) vigente(s); ren1000-art-285 (0.3938), ren1000-art-260::p2 (0.3179), ren1000-art-324::caput (0.3009)",
-          "duracao_s": 0.0033
+          "duracao_s": 0.0036
         },
         {
           "agente": "Analista",
@@ -479,7 +479,7 @@
   },
   "/api/extrair-foto": {
     "status": 200,
-    "request_id": "f0ad3425-122a-41ee-9335-654cc23ddfd2",
+    "request_id": "0c570998-6baa-4020-8362-42b1b1870414",
     "corpo": {
       "fatura": {
         "distribuidora": "Neoenergia Brasília",

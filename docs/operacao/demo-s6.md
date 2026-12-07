@@ -16,7 +16,7 @@ A gravação anterior, de 04/12/2026 no serviço público ([fatura-aberta.onrend
 
 | Passo | O que a pessoa faz | Componentes envolvidos | Tempo medido |
 |---|---|---|---|
-| 1 | Abre a aplicação no navegador | Interface (Next.js) e API locais | `/api/ready` em 31 ms, com tabela, corpus e foto disponíveis (PDF digitalizado desligado neste perfil) |
+| 1 | Abre a aplicação no navegador | Interface (Next.js) e API locais | `/api/ready` em 80 ms, com tabela, corpus e foto disponíveis (PDF digitalizado desligado neste perfil) |
 | 2 | Envia o [PDF sintético](../assets/demo-s5/fatura-sintetica-demo.pdf) e autoriza o processamento | `POST /api/extrair`, extração com pypdf | 0,3 s |
 | 3 | Confere os campos lidos (mês 06/2026, 120 kWh, total R$ 130,40) e pode corrigi-los | Confirmação na interface | |
 | 4 | Pergunta: "O consumo informado confere com as leituras do medidor?" | | |
@@ -25,7 +25,7 @@ A gravação anterior, de 04/12/2026 no serviço público ([fatura-aberta.onrend
 | 7 | Filtra por "Nível B" e vê a fonte oficial e a data da tabela | Cartões com 5 categorias | |
 | 8 | Abre o registro da conferência: regra, cálculo, data da consulta e limitações | Registro auditável do contrato `Achado` v1.1 | |
 | 9 | Baixa o relatório para pedir esclarecimento à distribuidora | Exportação na interface | |
-| 10–11 | Envia uma **foto** sintética e recebe os campos lidos para confirmação | `POST /api/extrair-foto`, VLM `qwen2.5vl:3b` no Ollama local | 29,9 s (76 s na primeira execução, com o modelo ainda carregando) |
+| 10–11 | Envia uma **foto** sintética e recebe os campos lidos para confirmação | `POST /api/extrair-foto`, VLM `qwen2.5vl:3b` no Ollama local | 95,2 s nesta gravação, com o modelo carregado do zero; 29,9 s numa execução com o modelo já em memória |
 
 ### O que a análise encontrou
 
