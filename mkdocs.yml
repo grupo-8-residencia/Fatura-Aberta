@@ -141,6 +141,7 @@ nav:
   - Operação:
       - Deploy, observabilidade e carga: operacao/deploy-observabilidade-carga.md
       - Demonstração da S5: operacao/demo-s5.md
+      - Demonstração da S6: operacao/demo-s6.md
       - Sistemas suportados: operacao/sistemas-suportados.md
   - Sprints:
       - sprints/index.md
