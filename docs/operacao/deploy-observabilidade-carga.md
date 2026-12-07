@@ -282,16 +282,15 @@ aviso de reprogramação do calendário de leitura, usando a mesma data de refer
 
 ### Geração local com Ollama
 
-Para gerar texto no próprio computador, instale o
-[Qwen 2.5 de 1,5 bilhão de parâmetros](https://ollama.com/library/qwen2.5:1.5b)
-com `ollama pull qwen2.5:1.5b` e configure `FA_LLM_PROVEDOR=ollama` na API.
+Para gerar texto no próprio computador, execute `ollama pull qwen2.5:3b` e configure
+`FA_LLM_PROVEDOR=ollama` na API.
 No Compose, use `FA_LLM_URL=http://host.docker.internal:11434` quando o Ollama
 estiver no host. O perfil da API usa contexto de 4.096 tokens, limita a geração
 a 220 e pede ao [Ollama](https://docs.ollama.com/api/chat) que descarregue o
 modelo após 30 segundos ociosos. Use este perfil em um host com memória para o
-modelo. O [benchmark de latência](../avaliacao/relatorio-s6-latencia-agentes.md)
-usa esse modelo em CPU e GPU. O [smoke de fundamentação no navegador](ollama-local.md#repetir-o-smoke-automatizado)
-usa `qwen2.5:3b`. Os scripts de avaliação continuam com os respectivos modelos históricos.
+modelo. O [smoke de fundamentação no navegador](ollama-local.md#repetir-o-smoke-automatizado)
+usa esse perfil. O [benchmark de latência](../avaliacao/relatorio-s6-latencia-agentes.md)
+usa `qwen2.5:1.5b` em CPU e GPU. Os scripts de avaliação continuam com os respectivos modelos históricos.
 
 ### Evidências da publicação de 02/12/2026
 

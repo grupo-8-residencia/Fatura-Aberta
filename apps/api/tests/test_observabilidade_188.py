@@ -3,13 +3,14 @@
 import base64
 import json
 import logging
+from urllib.request import Request
 
 import pytest
 from fastapi.testclient import TestClient
 
 import fa_agentes
 import fa_api.main as api_main
-from fa_agentes import ClienteFalso, Orquestrador
+from fa_agentes import ClienteFalso, Orquestrador, openrouter
 from fa_contratos import Fatura
 from fa_rag import EmbedderHash, ErroPersistenciaIndice, IndiceHibrido
 
@@ -61,6 +62,49 @@ def test_analisar_registra_cada_agente_sem_conteudo_da_fatura(
         )
     assert MARCADOR_DISTRIBUIDORA not in caplog.text and MARCADOR_ITEM not in caplog.text
     assert all(campo not in caplog.text for campo in FATURA)
+
+
+def test_perguntar_registra_timeout_do_openrouter_e_fallback_extrativo(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    indice = IndiceHibrido.do_corpus(embedder=EmbedderHash())
+    redator = openrouter.RedatorCorpusOpenRouter("chave-de-teste", indice.documentos)
+    orquestrador = Orquestrador(indice, ClienteFalso(), redator_publico=redator)
+    tempos_http: list[float] = []
+
+    def expirar_http(_: Request, timeout: float, *, limite_bytes: int | None = None) -> bytes:
+        tempos_http.append(timeout)
+        raise TimeoutError
+
+    monkeypatch.setattr(openrouter, "abrir_http", expirar_http)
+    monkeypatch.setattr(api_main, "obter_orquestrador", lambda: orquestrador)
+    monkeypatch.setattr(api_main, "TEMPO_MAXIMO_AGENTES_SEGUNDOS", 2.0)
+    cliente = TestClient(api_main.app)
+    pedido = {
+        "pergunta": "Qual o prazo para a distribuidora emitir a fatura de energia?",
+        "data_referencia": "2026-11-09",
+    }
+
+    with caplog.at_level(logging.INFO, logger="uvicorn.error.fluxo"):
+        apos_timeout = cliente.post("/perguntar", json=pedido, headers={"X-Request-ID": ID})
+        durante_pausa = cliente.post("/perguntar", json=pedido)
+
+    for resposta in (apos_timeout, durante_pausa):
+        assert resposta.status_code == 200
+        assert resposta.json()["origem"] == "pesquisador_extrativo"
+        assert resposta.json()["citacoes"]
+    assert len(tempos_http) == 1 and 0 < tempos_http[0] < 2.0
+    registros = [
+        json.loads(registro.getMessage())
+        for registro in caplog.records
+        if registro.name == "uvicorn.error.fluxo"
+    ]
+    analista = [r for r in registros if r.get("agente") == "Analista"]
+    assert [(r["origem"], r["timeout"]) for r in analista] == [
+        ("fallback_t5", True),
+        ("fallback_t5", False),
+    ]
+    assert analista[0]["request_id"] == ID
 
 
 def test_metricas_expoem_duracao_e_p95_por_etapa_e_agente_sem_dados_da_fatura(

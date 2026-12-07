@@ -94,6 +94,7 @@ ao décimo de segundo e acompanhar a taxa de timeout com o mesmo tamanho de amos
 | GPU Metal | 3,512078 s | ≤ 3,6 s | 0/20 |
 | CPU | 7,338618 s | ≤ 7,4 s | 0/20 |
 
-A amostra representa uma entrada sintética repetida, com o modelo aquecido e uma requisição por
-vez no Apple M4. Metas para outros perfis dependem de medições com concorrência, partida a frio,
+As metas propostas valem para `qwen2.5:1.5b` aquecido no Apple M4, com uma entrada sintética
+repetida e uma requisição por vez. O perfil `qwen2.5:3b` validado na demonstração requer uma
+medição própria. Metas para outros perfis dependem de medições com concorrência, partida a frio,
 outras entradas e o hardware de cada perfil.

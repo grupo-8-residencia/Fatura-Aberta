@@ -27,7 +27,7 @@ URL_PADRAO = "http://localhost:11434"
 MODELO_GERADOR_PADRAO = "gpt-oss:20b"
 MODELO_JUIZ_PADRAO = "qwen3:14b"
 _PADROES_SERVICO = {
-    "FA_LLM_MODELO": "qwen2.5:1.5b",
+    "FA_LLM_MODELO": "qwen2.5:3b",
     "FA_LLM_CONTEXTO": "4096",
     "FA_LLM_MAX_TOKENS": "220",
     "FA_LLM_TIMEOUT_S": "55",

@@ -279,13 +279,11 @@ class Orquestrador:
                 d.detalhe.append(f"abstenção: {ev.motivo_abstencao}")
         if ev.abstencao:
             return ev.resposta_extrativa, Origem.ABSTENCAO, (), (), ev
+        usa_redator_publico = (
+            resumir_norma_publica and self.analista.redator_publico is not None and achado is None
+        )
         usa_llm = not rastro.llm_expirou and (
-            self.analista.cliente.provedor != "falso"
-            or (
-                resumir_norma_publica
-                and self.analista.redator_publico is not None
-                and achado is None
-            )
+            self.analista.cliente.provedor != "falso" or usa_redator_publico
         )
         with rastro.passo("Analista", "redigir", origem="llm" if usa_llm else "fallback_t5") as d:
             relatorio = None
@@ -306,6 +304,8 @@ class Orquestrador:
                     d.detalhe.append("tempo esgotado na redação; segue a síntese extrativa")
             if relatorio is None:
                 relatorio = RelatorioAnalise(ev.consulta, ev.data_referencia, ev.dispositivos, ())
+            if usa_redator_publico and not relatorio.afirmacoes:
+                d.origem = "fallback_t5"
             d.detalhe.append(f"{len(relatorio.afirmacoes)} afirmação(ões) proposta(s)")
         with rastro.passo(
             "Auditor", "auditar", origem="llm" if self.auditor.juiz is not None else "fallback_t5"

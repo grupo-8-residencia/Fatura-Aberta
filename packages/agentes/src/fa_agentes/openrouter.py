@@ -12,7 +12,7 @@ from typing import Any
 from urllib import error, request
 
 from fa_rag import DocumentoNormativo
-from fa_rag.prazos import abrir_http, em_execucao_agentes
+from fa_rag.prazos import abrir_http, em_execucao_agentes, prazo_llm
 
 _URL = "https://openrouter.ai/api/v1/chat/completions"
 MODELO_OPENROUTER_PADRAO = "openrouter/free"
@@ -70,8 +70,9 @@ def _pedir_resumo(chave: str, trecho_publico: str, modelo: str) -> str:
         data=json.dumps(corpo, ensure_ascii=False).encode("utf-8"),
     )
     req.add_unredirected_header("Authorization", f"Bearer {chave}")
-    if em_execucao_agentes():
-        dados = abrir_http(req, timeout=_TEMPO_LIMITE_S, limite_bytes=16_384)
+    prazo = prazo_llm(_TEMPO_LIMITE_S)
+    if prazo is not None:
+        dados = abrir_http(req, timeout=prazo - time.monotonic(), limite_bytes=16_384)
     else:
         abridor = request.build_opener(_SemRedirecionamento())
         with abridor.open(req, timeout=_TEMPO_LIMITE_S) as resposta:
@@ -128,8 +129,10 @@ class RedatorCorpusOpenRouter:
                 LookupError,
                 TypeError,
                 RecursionError,
-            ):
+            ) as exc:
                 self._pausado_ate = time.monotonic() + 60
+                if isinstance(exc, TimeoutError) and em_execucao_agentes():
+                    raise
                 return ""
             self._cache[id_dispositivo] = resumo
             if len(self._cache) > 64:
