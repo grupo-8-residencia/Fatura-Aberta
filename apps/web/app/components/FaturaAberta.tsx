@@ -732,6 +732,25 @@ function FormularioConfirmacao({
   aoConfirmar: () => void;
 }) {
   const [validarAgora, setValidarAgora] = useState(false);
+  const tributosRef = useRef<HTMLDetailsElement>(null);
+  const medidoresRef = useRef<HTMLDetailsElement>(null);
+  const itensRef = useRef<HTMLDetailsElement>(null);
+  const secoesRecolhidasRef = useRef(false);
+  useEffect(() => {
+    if (leitura.estado !== "ok" && !exemplo) {
+      secoesRecolhidasRef.current = false;
+      return;
+    }
+    if (secoesRecolhidasRef.current) return;
+    const pendentes = validar(dados);
+    if (tributosRef.current) tributosRef.current.open =
+      ["aliquotaIcms", "baseIcms", "valorIcms"].some((campo) => campo in pendentes);
+    if (medidoresRef.current) medidoresRef.current.open =
+      Object.keys(pendentes).some((campo) => campo.startsWith("medidor-"));
+    if (itensRef.current) itensRef.current.open =
+      Object.keys(pendentes).some((campo) => campo.startsWith("item-"));
+    secoesRecolhidasRef.current = true;
+  }, [leitura.estado, exemplo, dados]);
   const erros = validar(dados);
   const tamanhoPergunta = Array.from(pergunta.trim()).length;
   if (tamanhoPergunta !== 0 && (tamanhoPergunta < 3 || tamanhoPergunta > 500))
@@ -858,10 +877,18 @@ function FormularioConfirmacao({
         onSubmit={(evento) => {
           evento.preventDefault();
           if (!online || ocupado || !autorizado) return;
-          const primeiro = Object.keys(erros)[0];
+          const camposComErro = Object.keys(erros);
+          const primeiro = camposComErro[0];
           if (primeiro) {
             setValidarAgora(true);
-            window.requestAnimationFrame(() => document.getElementById(primeiro)?.focus());
+            window.requestAnimationFrame(() => {
+              for (const id of camposComErro) {
+                const secao = document.getElementById(id)?.closest("details");
+                if (secao) secao.open = true;
+              }
+              const destino = document.getElementById(primeiro);
+              destino?.focus();
+            });
             return;
           }
           aoConfirmar();
@@ -876,12 +903,18 @@ function FormularioConfirmacao({
             "leituraAtual",
             "consumo",
             "bandeira",
-            "aliquotaIcms",
-            "baseIcms",
-            "valorIcms",
           ] as const
         ).map(campo)}
 
+        <details className="form-section" ref={tributosRef} open>
+          <summary>Tributos informados na fatura</summary>
+          <div className="form-section-fields">
+            {(["aliquotaIcms", "baseIcms", "valorIcms"] as const).map(campo)}
+          </div>
+        </details>
+
+        <details className="form-section" ref={medidoresRef} open>
+          <summary>Medidores e constantes</summary>
         <fieldset className="fluxo-medidores">
           <legend>Medidores e constantes</legend>
           <p className="field-hint">Adicione os medidores se a fatura trouxer mais de um ou indicar uma constante de medição. Sem dados suficientes, o consumo pode ficar sem conclusão.</p>
@@ -907,7 +940,10 @@ function FormularioConfirmacao({
             <Botao variante="secondary" onClick={aoAdicionarMedidor}>Adicionar medidor</Botao>
           </div>
         </fieldset>
+        </details>
 
+        <details className="form-section" ref={itensRef} open>
+          <summary>Itens cobrados ({dados.itens.length})</summary>
         <fieldset className="items-fieldset">
           <legend>Itens cobrados</legend>
           <p className="field-hint">
@@ -950,6 +986,7 @@ function FormularioConfirmacao({
             </p>
           </div>
         </fieldset>
+        </details>
 
         {campo("total")}
 
