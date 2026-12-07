@@ -33,6 +33,7 @@ from fa_agentes import (
     RespostaPergunta,
     analisar_com_agentes,
     obter_orquestrador,
+    provedor_llm_servico,
     verificar_linguagem,
 )
 from fa_agentes.llm import OllamaIndisponivel
@@ -98,7 +99,7 @@ def _registrar_falha(contexto: str, erro: BaseException, nivel: int = logging.ER
 
 
 # Preserva os orçamentos do perfil Ollama e do perfil extrativo da aplicação.
-USA_OLLAMA = os.getenv("FA_LLM_PROVEDOR", "falso").lower() == "ollama"
+USA_OLLAMA = provedor_llm_servico() == "ollama"
 TEMPO_MAXIMO_AGENTES_SEGUNDOS = float(
     os.getenv("FA_AGENTES_TIMEOUT_S") or ("60" if USA_OLLAMA else "15")
 )
@@ -547,7 +548,8 @@ def _capacidades() -> dict[str, bool]:
         # Revalida a fonte mesmo se o processo já tem um índice em memória. No perfil local,
         # verifica também a carga do índice, inclusive o acesso ao diretório de persistência.
         corpus = bool(carregar_corpus())
-        if corpus and not os.getenv("FA_RAG_EMBEDDER", "").strip().lower().startswith("ollama:"):
+        embedder_remoto = os.getenv("FA_RAG_EMBEDDER", "").strip().lower().startswith("ollama:")
+        if corpus and (provedor_llm_servico() == "openrouter" or not embedder_remoto):
             corpus = bool(obter_orquestrador().pesquisador.indice.documentos)
     except Exception as erro:
         _registrar_falha("corpus normativo indisponível", erro)

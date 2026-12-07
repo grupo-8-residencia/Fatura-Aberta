@@ -51,11 +51,16 @@ Defina em `.env`:
 
 ```dotenv
 FA_AMBIENTE=producao
+FA_LLM_PROVEDOR=openrouter
+FA_OPENROUTER_MODELO=openrouter/free
 FA_DOMINIO=fatura.example
 FA_URL_PUBLICA=https://fatura.example
 FA_ENDERECO_HTTPS=0.0.0.0
 FA_PRONTIDAO_EXIGE_VISAO=1
 ```
+
+Para habilitar o resumo normativo no Compose, configure a chave `OPENROUTER_API_KEY`
+no `.env` privado do host. Sem chave, o serviço usa as citações do corpus local.
 
 Aponte o DNS para o host, libere TCP 80/443 e suba os serviços com
 `docker compose -f infra/docker-compose.yml --profile https up -d --build --wait`.
@@ -188,7 +193,9 @@ O perfil `infra/Dockerfile.render` executa web, FastAPI, Tesseract em português
 Poppler em um único serviço. O navegador usa `/api` na mesma origem e o
 processo da API escuta apenas no loopback do contêiner. O OCR extrai texto sem
 chamar serviços externos. A interface pede revisão dos campos lidos e permite
-preencher os que ficaram pendentes.
+preencher os que ficaram pendentes. A geração textual opcional ocorre no
+OpenRouter. A imagem usa o embedder determinístico local e não carrega pesos de
+um LLM nem exige GPU.
 
 A [interface em produção](https://fatura-aberta.onrender.com/) e a
 [verificação de prontidão](https://fatura-aberta.onrender.com/api/ready) usam
@@ -216,27 +223,30 @@ antes de declarar concluída a homologação com faturas reais.
 
 ### Ativar OpenRouter gratuito no Render
 
-Mantenha `FA_LLM_PROVEDOR=falso` ou deixe a variável ausente para usar as citações
-extraídas do corpus local. O motor de conferência, a leitura de fotos e os PDFs
-funcionam com este perfil. Ele é o padrão do serviço Render Free.
+A imagem Render seleciona OpenRouter por padrão em produção. A chave habilita
+o resumo de normas públicas. Sem a chave, a API usa as citações extraídas do
+corpus local e segue conferindo faturas, fotos e PDFs.
 
 1. Abra [API Keys no OpenRouter](https://openrouter.ai/settings/keys) e crie uma
    chave exclusiva para o Fatura Aberta. Use a conta gratuita sem adicionar
    créditos nem ativar recarga automática. A cota anunciada para o perfil
    gratuito é de 50 requisições por dia. [Cotas e modelos gratuitos](https://openrouter.ai/collections/free-models/)
 2. Abra [Environment do serviço fatura-aberta](https://dashboard.render.com/web/srv-dc86lcs0916s73aqr43g/env).
-   Em **Environment Variables**, adicione `FA_LLM_PROVEDOR` com valor `openrouter`
-   e `OPENROUTER_API_KEY` com a chave na coluna **Value**. Guarde a chave apenas
-   no ambiente do servidor. Evite incluí-la no Git, nas variáveis `NEXT_PUBLIC_*`,
-   no chat ou em capturas de tela.
+   Em **Environment Variables**, defina `FA_LLM_PROVEDOR=openrouter`,
+   `FA_OPENROUTER_MODELO=openrouter/free` e `OPENROUTER_API_KEY` com a chave.
+   Guarde a chave apenas no ambiente do servidor. Evite incluí-la no Git, nas
+   variáveis `NEXT_PUBLIC_*`, no chat ou em capturas de tela.
 3. Selecione **Save and deploy** para aplicar as variáveis ao build existente.
    Aguarde o estado **Live**. Para retornar ao perfil extrativo, defina
    `FA_LLM_PROVEDOR=falso`, remova a chave do ambiente e aplique as mudanças.
    [Segredos e tipos de deploy no Render](https://render.com/docs/configure-environment-variables)
 
-O cliente usa [`openrouter/free`](https://openrouter.ai/openrouter/free) e
-restringe [preço e coleta de dados](https://openrouter.ai/docs/guides/routing/provider-selection)
-na seleção do provedor. A API oferece esse resumo em perguntas avulsas, sem
+O roteador gratuito padrão escolhe um modelo compatível a cada chamada.
+`FA_OPENROUTER_MODELO` aceita o identificador exato de um modelo. O cliente
+restringe preço a zero, coleta de dados e suporte à saída estruturada em
+qualquer configuração. [Roteador gratuito do OpenRouter](https://openrouter.ai/openrouter/free) · [Restrições de roteamento](https://openrouter.ai/docs/guides/routing/provider-selection)
+
+A API oferece esse resumo em perguntas avulsas, sem
 fatura. Ela busca no índice local e envia um trecho público e instruções
 fixas. A pergunta, a data informada e os dados e arquivos da fatura ficam no
 serviço. Se faltar chave, modelo compatível, cota, disponibilidade ou aprovação
@@ -279,7 +289,9 @@ No Compose, use `FA_LLM_URL=http://host.docker.internal:11434` quando o Ollama
 estiver no host. O perfil da API usa contexto de 4.096 tokens, limita a geração
 a 220 e pede ao [Ollama](https://docs.ollama.com/api/chat) que descarregue o
 modelo após 30 segundos ociosos. Use este perfil em um host com memória para o
-modelo. Os scripts de avaliação continuam com os respectivos modelos históricos.
+modelo. O [benchmark de latência](../avaliacao/relatorio-s6-latencia-agentes.md)
+usa esse modelo em CPU e GPU. O [smoke de fundamentação no navegador](ollama-local.md#repetir-o-smoke-automatizado)
+usa `qwen2.5:3b`. Os scripts de avaliação continuam com os respectivos modelos históricos.
 
 ### Evidências da publicação de 02/12/2026
 

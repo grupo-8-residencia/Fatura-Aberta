@@ -15,7 +15,7 @@ from fa_rag import DocumentoNormativo
 from fa_rag.prazos import abrir_http, em_execucao_agentes
 
 _URL = "https://openrouter.ai/api/v1/chat/completions"
-_MODELO = "openrouter/free"
+MODELO_OPENROUTER_PADRAO = "openrouter/free"
 _TEMPO_LIMITE_S = 9
 _SISTEMA = (
     "Resuma o dispositivo abaixo em português claro, em uma frase de até 360 caracteres. "
@@ -45,9 +45,9 @@ class _SemRedirecionamento(request.HTTPRedirectHandler):
         return None
 
 
-def _pedir_resumo(chave: str, trecho_publico: str) -> str:
+def _pedir_resumo(chave: str, trecho_publico: str, modelo: str) -> str:
     corpo = {
-        "model": _MODELO,
+        "model": modelo,
         "messages": [
             {"role": "system", "content": _SISTEMA},
             {"role": "user", "content": trecho_publico},
@@ -90,8 +90,15 @@ def _pedir_resumo(chave: str, trecho_publico: str) -> str:
 class RedatorCorpusOpenRouter:
     """Recebe o ID de um trecho e só envia texto do corpus fornecido na inicialização."""
 
-    def __init__(self, chave: str, corpus_publico: Sequence[DocumentoNormativo]) -> None:
+    def __init__(
+        self,
+        chave: str,
+        corpus_publico: Sequence[DocumentoNormativo],
+        *,
+        modelo: str = MODELO_OPENROUTER_PADRAO,
+    ) -> None:
         self._chave = chave
+        self.modelo = modelo
         self._trechos = {d.id: " ".join(d.texto.split()) for d in corpus_publico}
         self._cache: OrderedDict[str, str] = OrderedDict()
         self._vaga = Lock()
@@ -108,7 +115,7 @@ class RedatorCorpusOpenRouter:
             if time.monotonic() < self._pausado_ate:
                 return ""
             try:
-                resumo = _pedir_resumo(self._chave, trecho)
+                resumo = _pedir_resumo(self._chave, trecho, self.modelo)
             except error.HTTPError as exc:
                 exc.close()
                 pausa = 900 if exc.code == 429 else 60

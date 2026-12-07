@@ -16,6 +16,8 @@ services:
       FA_API_PORT: 8000
       FA_VLM_URL: ${FA_VLM_URL:-http://host.docker.internal:11434}
       FA_VLM_TIMEOUT_S: ${FA_VLM_TIMEOUT_S:-295}
+      FA_LLM_PROVEDOR: ${FA_LLM_PROVEDOR:-}
+      FA_OPENROUTER_MODELO: ${FA_OPENROUTER_MODELO:-openrouter/free}
       FA_LLM_URL: ${FA_LLM_URL:-http://host.docker.internal:11434}
       FA_LLM_TIMEOUT_S: ${FA_LLM_TIMEOUT_S:-55}
       # A API aplica os padrões do provedor quando estas duas variáveis estão vazias.

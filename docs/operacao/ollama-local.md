@@ -26,6 +26,10 @@ A API usa Python 3.12 e FastAPI. A interface usa Next.js, React e TypeScript. O 
 
 ## Subir com Docker Compose
 
+O modelo textual `qwen2.5:3b` é o perfil validado para a demonstração e o
+smoke de fundamentação abaixo. Para testar latência com um modelo menor, use
+`qwen2.5:1.5b` e siga o [benchmark em CPU e GPU](../avaliacao/relatorio-s6-latencia-agentes.md).
+
 1. Instale Docker com Compose v2 e inicie o Ollama no host. Prepare os modelos com `ollama pull qwen2.5:3b` e, para a foto, `ollama pull qwen2.5vl:3b`. Confira os modelos com `ollama list`.
 2. Configure `FA_LLM_PROVEDOR=ollama`, `FA_LLM_MODELO=qwen2.5:3b`, `FA_VLM_MODELO=qwen2.5vl:3b` e, se necessário, os limites de tempo de [`.env.example`](https://github.com/grupo-8-residencia/Fatura-Aberta/blob/dev/.env.example). No Compose, o endereço padrão é `http://host.docker.internal:11434`. O serviço Ollama precisa aceitar conexões a partir da rede do contêiner.
 3. Na raiz, execute `docker compose up --build -d`. Abra <http://127.0.0.1:3000>. Veja a prontidão em <http://127.0.0.1:8000/ready> e acompanhe os eventos com `docker compose logs -f api`.

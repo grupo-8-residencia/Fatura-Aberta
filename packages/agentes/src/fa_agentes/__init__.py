@@ -32,7 +32,7 @@ from fa_agentes.llm import (
     criar_cliente_servico,
     metadados_rodada,
 )
-from fa_agentes.openrouter import RedatorCorpusOpenRouter
+from fa_agentes.openrouter import MODELO_OPENROUTER_PADRAO, RedatorCorpusOpenRouter
 from fa_agentes.orquestrador import (
     Origem,
     Orquestrador,
@@ -50,20 +50,30 @@ __version__ = "0.1.0"
 FRENTE = "F5"
 
 
+def provedor_llm_servico() -> str:
+    """Seleciona o perfil de geração da API, com configuração explícita por ambiente."""
+    padrao = "openrouter" if os.getenv("FA_AMBIENTE") == "producao" else "falso"
+    return (os.getenv("FA_LLM_PROVEDOR", "").strip() or padrao).lower()
+
+
 @lru_cache(maxsize=1)
 def obter_orquestrador() -> Orquestrador:
     """Inicializa o corpus e o perfil de geração uma vez por processo."""
     caminho = os.environ.get("FA_RAG_ARQUIVO_VETORES")
     arquivo_vetores = Path(caminho) if caminho else None
-    if os.environ.get("FA_LLM_PROVEDOR", "falso").lower() == "openrouter":
+    provedor = provedor_llm_servico()
+    if provedor == "openrouter":
         # A recuperação fica local mesmo com configuração antiga de embeddings via Ollama.
         indice = IndiceHibrido.do_corpus(embedder=EmbedderHash(), arquivo_vetores=arquivo_vetores)
         chave = os.environ.get("OPENROUTER_API_KEY", "").strip()
-        redator = RedatorCorpusOpenRouter(chave, indice.documentos) if chave else None
+        modelo = os.getenv("FA_OPENROUTER_MODELO", "").strip() or MODELO_OPENROUTER_PADRAO
+        redator = (
+            RedatorCorpusOpenRouter(chave, indice.documentos, modelo=modelo) if chave else None
+        )
         return Orquestrador(indice, ClienteFalso(registrar_chamadas=False), redator_publico=redator)
 
     indice = IndiceHibrido.do_corpus(arquivo_vetores=arquivo_vetores)
-    return Orquestrador(indice, criar_cliente_servico(os.environ))
+    return Orquestrador(indice, criar_cliente_servico({**os.environ, "FA_LLM_PROVEDOR": provedor}))
 
 
 async def analisar_com_agentes(
@@ -100,6 +110,7 @@ __all__ = [
     "contradiz_motor",
     "divergente",
     "obter_orquestrador",
+    "provedor_llm_servico",
     "Afirmacao",
     "AnalistaNormativo",
     "Auditor",
