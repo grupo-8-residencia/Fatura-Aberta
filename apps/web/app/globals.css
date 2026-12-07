@@ -139,10 +139,12 @@ a {
   color: var(--color-text);
   font-weight: 700;
   transform: translateY(-160%);
+  clip-path: inset(50%);
 }
 
 .skip-link:focus {
   transform: translateY(0);
+  clip-path: none;
 }
 
 /* ---------------------------------------------------------------- cabeçalho */
@@ -1028,6 +1030,67 @@ a {
   align-content: start;
   gap: 24px;
 }
+
+.summary-card h2,
+.bill-facts h2 {
+  margin-top: 0;
+}
+
+.summary-card .section-kicker {
+  text-align: left;
+}
+
+.summary-card p:last-child {
+  margin-bottom: 0;
+}
+
+.summary-card-total {
+  padding-top: 12px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.bill-facts dl {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+}
+
+.bill-facts dl > div {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.bill-facts dl > div:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.bill-facts dt {
+  color: var(--color-text-secondary);
+  font-size: 0.83rem;
+}
+
+.bill-facts dd {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.tariff-flag {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--color-control-border);
+  border-left-width: 5px;
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+.tariff-flag--verde { border-left-color: #16803d; }
+.tariff-flag--amarela { border-left-color: #c68400; }
+.tariff-flag--vermelha { border-left-color: #c43126; }
 
 .mascot-card .faisca {
   max-width: 220px;
