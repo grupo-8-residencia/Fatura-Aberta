@@ -1031,6 +1031,27 @@ function ItensConferidos({ dados }: { dados: DadosConfirmados }) {
   );
 }
 
+function DadosDaFatura({ dados }: { dados: DadosConfirmados }) {
+  const bandeira = dados.bandeira.trim();
+  const corBandeira = /verde/i.test(bandeira) ? "verde" : /amarela/i.test(bandeira)
+    ? "amarela" : /vermelha/i.test(bandeira) ? "vermelha" : "outra";
+  return (
+    <section className="content-card bill-facts" aria-labelledby="dados-fatura-titulo">
+      <h2 id="dados-fatura-titulo">Dados da fatura</h2>
+      <dl>
+        <div><dt>Distribuidora</dt><dd>{dados.distribuidora || "Não informada"}</dd></div>
+        <div><dt>Grupo tarifário</dt><dd>{dados.grupoTarifario || "Não informado"}</dd></div>
+        <div><dt>Mês de referência</dt><dd>{dados.mesReferencia || "Não informado"}</dd></div>
+        <div><dt>Consumo</dt><dd>{dados.consumo ? `${dados.consumo} kWh` : "Não informado"}</dd></div>
+        <div>
+          <dt>Bandeira informada</dt>
+          <dd><span className={`tariff-flag tariff-flag--${corBandeira}`}>{bandeira || "Não informada"}</span></dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+
 const FILTROS: { id: Filtro; rotulo: string }[] = [
   { id: "todos", rotulo: "Todos" },
   { id: "confere", rotulo: "Compatível" },
@@ -1845,6 +1866,33 @@ export default function FaturaAberta() {
           </div>
 
           <aside className="summary-column" aria-label="Resumo e dicas">
+            <section className="content-card summary-card" aria-labelledby="resumo-etapa-titulo">
+              <h2 id="resumo-etapa-titulo">Resumo</h2>
+              {destino === "fatura" ? (
+                <>
+                  <p className="section-kicker">Etapa 1 de 2 · confirmar dados</p>
+                  <p>{dados.distribuidora || dados.mesReferencia
+                    ? "Revise os campos lidos ou digitados antes da conferência."
+                    : "Nenhuma fatura enviada ainda. Comece com PDF, foto ou digitação."}</p>
+                </>
+              ) : destino === "conferencia" ? (
+                <>
+                  <p className="section-kicker">Etapa 2 de 2 · conferência</p>
+                  <p>{estado === "pronto" ? "Resultado disponível para esta fatura." :
+                    estado === "conferindo" ? "Conferência em andamento." :
+                      "Confirme os dados para ver a conferência."}</p>
+                  {estado === "pronto" && <p className="summary-card-total">Total informado: <strong>{totalTexto}</strong></p>}
+                </>
+              ) : destino === "historico" ? (
+                <p>Nenhuma fatura fica guardada depois desta sessão.</p>
+              ) : (
+                <p>Consulte o guia para entender cada etapa da conferência.</p>
+              )}
+            </section>
+            {(destino === "fatura" && (dados.distribuidora || dados.mesReferencia) ||
+              destino === "conferencia" && estado === "pronto") && (
+              <DadosDaFatura dados={destino === "conferencia" ? conferidos : dados} />
+            )}
             <section className="mascot-card" aria-labelledby="dica-titulo">
               <h2 id="dica-titulo">Dica do Faísca</h2>
               <Faisca estado={mascote[destino].estado} mensagem={mascote[destino].mensagem} />
