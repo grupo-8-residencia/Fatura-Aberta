@@ -230,6 +230,30 @@ def test_openrouter_sem_chave_mantem_indice_local(monkeypatch: pytest.MonkeyPatc
         obter_orquestrador.cache_clear()
 
 
+@pytest.mark.parametrize(
+    ("provedor", "provedor_gerador", "usa_redator_publico"),
+    [("ollama", "ollama", False), ("openrouter", "falso", True)],
+)
+def test_perfil_seleciona_o_provedor_de_redacao(
+    monkeypatch: pytest.MonkeyPatch,
+    provedor: str,
+    provedor_gerador: str,
+    usa_redator_publico: bool,
+) -> None:
+    monkeypatch.setenv("FA_LLM_PROVEDOR", provedor)
+    monkeypatch.setenv("FA_RAG_EMBEDDER", "hash")
+    monkeypatch.delenv("FA_RAG_ARQUIVO_VETORES", raising=False)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "chave-de-teste")
+    obter_orquestrador.cache_clear()
+    try:
+        analista = obter_orquestrador().analista
+        assert analista.cliente.provedor == provedor_gerador
+        usa_openrouter = isinstance(analista.redator_publico, openrouter.RedatorCorpusOpenRouter)
+        assert usa_openrouter is usa_redator_publico
+    finally:
+        obter_orquestrador.cache_clear()
+
+
 @pytest.mark.parametrize("provedor", ["ollama", "openrouter"])
 def test_runtime_reabre_o_indice_vetorial(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, provedor: str
