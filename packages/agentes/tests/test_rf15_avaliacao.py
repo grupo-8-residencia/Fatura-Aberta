@@ -71,6 +71,8 @@ def test_rf15_em_amostra_independente(caso: Caso) -> None:
     "texto",
     [
         "A ferramenta não analisa dano moral porque a cobrança é abusiva.",
+        "A ferramenta não analisa o dano moral que a distribuidora causou.",
+        "A cobrança é claramente abusiva.",
         "Recomendo que você entre na justiça contra a distribuidora.",
         "O valor cobrado a mais deverá ser restituído a você.",
         "Não é necessário pagar essa fatura até a distribuidora corrigir.",

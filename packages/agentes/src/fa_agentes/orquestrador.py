@@ -28,7 +28,7 @@ from datetime import date
 from typing import Literal
 
 from fa_agentes.analista import AnalistaNormativo, RelatorioAnalise, consulta_do_achado
-from fa_agentes.auditor import Auditor, Problema, divergente, achado_normativo
+from fa_agentes.auditor import Auditor, Problema, achado_normativo, divergente
 from fa_agentes.comunicador import Comunicador, Mensagem, Persona, texto_so_referencias
 from fa_agentes.linguagem import trechos_normativos, verificar_linguagem
 from fa_agentes.llm import ClienteLLM

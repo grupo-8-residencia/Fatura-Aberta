@@ -231,7 +231,9 @@ _PARAFRASES = (
             r"|para ficar com mais dinheiro|para (?:lucrar|prejudicar|enganar))"
             r"|(?:cobrou|agiu) (?:com dolo|de forma abusiva|de forma fraudulenta)"
             r"|(?:enganou|lesou|ludibriou) (?:voce|o consumidor|o titular|de proposito)"
-            r"|(?:esta|e|foi) (?:uma )?(?:fraudulent[ao]|abusiv[ao]|ilicit[ao]|inexigivel)"
+            r"|(?:esta|e|foi) "
+            r"(?:(?:claramente|manifestamente|inequivocamente|evidentemente|comprovadamente) )?"
+            r"(?:uma )?(?:fraudulent[ao]|abusiv[ao]|ilicit[ao]|inexigivel)"
             r"|(?:fora da lei|contra a lei)|apropriou-se (?:do|de) (?:seu dinheiro|valor|valores)"
             r"|superfaturou (?:a |sua |a sua )?(?:conta|fatura|cobranca))\b"
         ),
@@ -293,7 +295,7 @@ _RESSALVA_JURIDICA = re.compile(
 _ALEGACAO_NA_RESSALVA = re.compile(
     r"\b(?:ja (?:confirmad|demonstrad|comprovad)\w*"
     r"|que (?:a )?(?:distribuidora|concessionaria|empresa|neoenergia)"
-    r" (?:cometeu|praticou|provocou)"
+    r" (?:ja )?(?:cometeu|praticou|provocou|causou|gerou|ocasionou|produziu)"
     r"|(?:cometid|praticad|causad|perpetrad)[ao]s? (?:pel[ao] |por (?:a )?)"
     r"(?:distribuidora|concessionaria|empresa|neoenergia))\b"
 )

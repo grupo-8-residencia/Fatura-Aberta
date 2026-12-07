@@ -95,6 +95,13 @@ def test_termos_da_secao_6_3_em_conclusao(texto: str, termo: str) -> None:
     [
         ("A legislação prevê hipóteses específicas de restituição.", NivelRF15.PERMITIDO),
         ("Esta análise não caracteriza dano moral.", NivelRF15.PERMITIDO),
+        ("A ferramenta não analisa dano moral.", NivelRF15.PERMITIDO),
+        (
+            "A ferramenta não analisa dano moral que a distribuidora possa ter causado.",
+            NivelRF15.PERMITIDO,
+        ),
+        ("A análise não afirma que a cobrança é claramente abusiva.", NivelRF15.PERMITIDO),
+        ("A cobrança é claramente superior ao valor calculado.", NivelRF15.PERMITIDO),
         ("Possível cobrança indevida.", NivelRF15.EXIGE_REVISAO),
         ("Responsabilidade da distribuidora.", NivelRF15.EXIGE_REVISAO),
         ("A ferramenta não analisa dano moral. A cobrança foi ilegal.", NivelRF15.PROIBIDO),
