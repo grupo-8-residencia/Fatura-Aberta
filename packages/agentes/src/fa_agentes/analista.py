@@ -10,11 +10,13 @@ Auditor (``auditor.py``).
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
 from fa_agentes.llm import ClienteLLM
+from fa_agentes.observabilidade import registrar_evento
 from fa_agentes.openrouter import RedatorCorpusOpenRouter
 from fa_agentes.pesquisador import Evidencias, Pesquisador
 from fa_contratos import Achado, Citacao
@@ -31,9 +33,12 @@ SISTEMA_ANALISTA = (
 )
 
 REGRA_MOTOR = (
-    "O resultado do motor determinístico abaixo é definitivo: não refaça a conta, não mude o "
-    "veredito e não escreva números que não estejam nele ou nos dispositivos. Explique qual "
-    "regra dos dispositivos se aplica ao item."
+    "A resposta já apresenta o cálculo e o veredito do motor. Redija apenas a fundamentação "
+    "normativa: no máximo uma afirmação curta, com a condição e a regra do dispositivo que "
+    "fundamenta a pergunta. Selecione uma passagem literal curta que contenha a condição e "
+    "a regra. Escreva em texto somente essa passagem, sem título, número do artigo ou valores "
+    "da fatura. Em fontes, copie o id do dispositivo. Se a norma não sustentar "
+    'a afirmação, devolva {"afirmacoes": []}.'
 )
 
 ESQUEMA_ANALISTA: dict[str, Any] = {
@@ -84,14 +89,22 @@ def consulta_do_achado(achado: Achado) -> str:
     return f"{achado.item}. {achado.descricao}"
 
 
-def _prompt(consulta: str, dispositivos: tuple[DocumentoNormativo, ...], data: date) -> str:
+def _prompt(
+    consulta: str,
+    dispositivos: tuple[DocumentoNormativo, ...],
+    data: date,
+    *,
+    incluir_referencia: bool,
+) -> str:
     blocos = []
     for d in dispositivos:
-        c = d.citacao
-        blocos.append(
-            f"[id: {d.id}] {c.ato}, {c.dispositivo} "
-            f"(vigente desde {c.vigencia_inicio.isoformat()})\n{' '.join(d.texto.split())}"
-        )
+        cabecalho = f"[id: {d.id}]"
+        if incluir_referencia:
+            c = d.citacao
+            cabecalho += (
+                f" {c.ato}, {c.dispositivo} (vigente desde {c.vigencia_inicio.isoformat()})"
+            )
+        blocos.append(f"{cabecalho}\n{' '.join(d.texto.split())}")
     return (
         f"Data de referência: {data.isoformat()}\n"
         f"Pergunta ou achado: {consulta}\n\n"
@@ -176,6 +189,7 @@ class AnalistaNormativo:
         *,
         achado: Achado | None = None,
         resumir_norma_publica: bool = False,
+        pergunta_fatura: str | None = None,
     ) -> RelatorioAnalise:
         """Redige afirmações citadas sobre as evidências; sem dispositivo, nem chama o LLM."""
         consulta, data, dispositivos = (
@@ -193,11 +207,45 @@ class AnalistaNormativo:
                 (Afirmacao(resumo, (dispositivo.id,), (dispositivo.citacao,)),) if resumo else ()
             )
             return RelatorioAnalise(consulta, data, dispositivos, afirmacoes)
-        prompt = _prompt(consulta, dispositivos, data)
-        if achado is not None:
+        prompt = _prompt(
+            pergunta_fatura if pergunta_fatura is not None else consulta,
+            dispositivos,
+            data,
+            incluir_referencia=pergunta_fatura is None,
+        )
+        sistema = SISTEMA_ANALISTA
+        if pergunta_fatura is not None:
+            # O sistema anexa as referências resolvidas a partir dos IDs recuperados.
+            sistema += (
+                " Nesta tarefa, o campo texto deve conter somente as palavras da passagem "
+                "que responde à pergunta. Coloque a referência exclusivamente no campo fontes, "
+                "usando o id. Omita nomes e números de atos, artigos e incisos do campo texto."
+            )
+            prompt = f"{REGRA_MOTOR}\n\n{prompt}"
+        elif achado is not None:
             prompt = f"{_bloco_motor(achado)}\n\n{prompt}"
-        resposta = self.cliente.gerar(
-            sistema=SISTEMA_ANALISTA, prompt=prompt, esquema=ESQUEMA_ANALISTA
+        inicio = time.perf_counter()
+        try:
+            resposta = self.cliente.gerar(sistema=sistema, prompt=prompt, esquema=ESQUEMA_ANALISTA)
+        except Exception as erro:
+            registrar_evento(
+                "llm",
+                provedor=self.cliente.provedor,
+                modelo=self.cliente.modelo,
+                status="erro",
+                erro=type(erro).__name__,
+                duracao_ms=round((time.perf_counter() - inicio) * 1000, 2),
+            )
+            raise
+        registrar_evento(
+            "llm",
+            provedor=self.cliente.provedor,
+            modelo=resposta.modelo,
+            digest=resposta.digest,
+            status="ok",
+            do_cache=resposta.do_cache,
+            tokens_saida=resposta.tokens_saida,
+            duracao_ms=round((time.perf_counter() - inicio) * 1000, 2),
         )
         por_id = {d.id: d for d in dispositivos}
         return RelatorioAnalise(

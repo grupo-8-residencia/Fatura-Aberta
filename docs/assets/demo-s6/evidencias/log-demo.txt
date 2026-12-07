@@ -1,0 +1,34 @@
+2026-12-04T11:35:06.591Z https://fatura-aberta.onrender.com
+/api/ready {"status":"ok","capacidades":{"tarifas":true,"corpus":true,"foto":true,"pdf_digitalizado":true}} (728 ms)
+extração do PDF: 314 ms
+análise + agentes: 295 ms
+mensagem após a foto: ["Campos lidos da foto. Confira quantidades, tarifas e os demais valores antes de continuar."]
+leitura da foto: 5157 ms
+resumo das chamadas: {
+ "/api/extrair": {
+  "status": 200,
+  "request_id": "e1255c6c-bf90-4697-bc75-947f5398bbf3",
+  "niveis": {}
+ },
+ "/api/analisar": {
+  "status": 200,
+  "request_id": "ba5bcd55-1474-4388-a64b-a4638fd77018",
+  "agentes": "concluido",
+  "aviso": null,
+  "achados": 7,
+  "niveis": {
+   "A": 5,
+   "B": 2
+  }
+ },
+ "/api/perguntar": {
+  "status": 200,
+  "request_id": "4c6b1096-dd95-4685-84a4-f9d884da98d7",
+  "origem": "pesquisador_extrativo",
+  "aviso": null,
+  "achados": 7,
+  "niveis": {}
+ }
+}
+/api/metricas: {"requisicoes_analisadas":4,"duracao_media_segundos":0.166061}
+erros no console: 0 []

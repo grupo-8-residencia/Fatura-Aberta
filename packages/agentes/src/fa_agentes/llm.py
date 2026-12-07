@@ -14,9 +14,10 @@ import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from http.client import HTTPException
 from pathlib import Path
 from typing import Any, Protocol
-from urllib import request
+from urllib import error, request
 
 TEMPERATURA = 0.0
 SEMENTE = 42
@@ -62,10 +63,20 @@ class ClienteLLM(Protocol):
     ) -> RespostaLLM: ...
 
 
+class OllamaIndisponivel(RuntimeError):
+    """O serviço local ou o modelo configurado não está disponível."""
+
+
 def _abrir(req: request.Request, timeout: float) -> bytes:
-    with request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (URL é do ambiente local)
-        data: bytes = resp.read()
-    return data
+    try:
+        with request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (URL do ambiente local)
+            data: bytes = resp.read()
+        return data
+    except error.HTTPError as erro:
+        erro.close()
+        raise OllamaIndisponivel(f"O Ollama retornou HTTP {erro.code}.") from erro
+    except (error.URLError, ConnectionError, HTTPException) as erro:
+        raise OllamaIndisponivel("Não foi possível consultar o Ollama.") from erro
 
 
 def _chave_cache(partes: Mapping[str, Any]) -> str:
@@ -97,7 +108,7 @@ class ClienteOllama:
             dados = json.loads(_abrir(req, 15.0))
             achados = [m for m in dados.get("models", []) if m.get("name") == self.modelo]
             if not achados:
-                raise RuntimeError(f"Modelo {self.modelo!r} não está instalado no Ollama")
+                raise OllamaIndisponivel(f"Modelo {self.modelo!r} não está instalado no Ollama")
             self._digest = str(achados[0]["digest"])[:12]
         return self._digest
 

@@ -99,6 +99,7 @@ nav:
       - Coleta de faturas: produto/coleta-faturas.md
   - Arquitetura:
       - arquitetura/index.md
+      - Stack tecnológica: arquitetura/stack.md
       - Contratos: arquitetura/contratos.md
       - RAG normativo: arquitetura/rag.md
       - Agentes: arquitetura/agentes.md
@@ -140,6 +141,7 @@ nav:
   - Operação:
       - Deploy, observabilidade e carga: operacao/deploy-observabilidade-carga.md
       - Demonstração da S5: operacao/demo-s5.md
+      - Demonstração da S6: operacao/demo-s6.md
       - Sistemas suportados: operacao/sistemas-suportados.md
   - Sprints:
       - sprints/index.md
