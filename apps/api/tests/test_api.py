@@ -215,6 +215,35 @@ def test_vaga_so_volta_quando_o_trabalho_termina_mesmo_apos_timeout(
     assert pico == 1  # nunca mais de uma thread de agentes ativa com limite 1
 
 
+def test_fila_de_agentes_tem_prazo_proprio_e_execucao_recebe_prazo_inteiro(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def cenario() -> tuple[str, float]:
+        vagas = asyncio.Semaphore(1)
+        monkeypatch.setattr(api_main, "_VAGAS_AGENTES", vagas)
+        monkeypatch.setattr(api_main, "TEMPO_MAXIMO_FILA_AGENTES_SEGUNDOS", 0.01)
+
+        await vagas.acquire()
+        try:
+            with pytest.raises(TimeoutError):
+                await api_main._com_vaga(lambda: asyncio.sleep(0), timeout=0.1)
+        finally:
+            vagas.release()
+
+        monkeypatch.setattr(api_main, "TEMPO_MAXIMO_FILA_AGENTES_SEGUNDOS", 0.04)
+        inicio = asyncio.get_running_loop().time()
+        await vagas.acquire()
+        asyncio.get_running_loop().call_later(0.02, vagas.release)
+        resultado = await api_main._com_vaga(
+            lambda: asyncio.sleep(0.04, result="concluido"), timeout=0.05
+        )
+        return resultado, asyncio.get_running_loop().time() - inicio
+
+    resultado, duracao = asyncio.run(cenario())
+    assert resultado == "concluido"
+    assert duracao >= 0.06
+
+
 def _fatura_json() -> dict[str, str | list[dict[str, str]]]:
     return {
         "distribuidora": "Distribuidora Sintética",

@@ -30,7 +30,7 @@ digitação. Fotos reais ainda não foram medidas.
 | Formato | começa com `%PDF-` | – | HTTP 422 |
 | Pergunta | 3 a 500 caracteres | – | HTTP 422 |
 | Tempo dos agentes | 15 s | `FA_AGENTES_TIMEOUT_S` | resposta de abstenção com os achados do motor |
-| Análises simultâneas dos agentes | 2 | `FA_AGENTES_CONCORRENCIA` | quem espera gasta o próprio prazo |
+| Análises simultâneas dos agentes | 1 com Ollama, 2 nos demais perfis | `FA_AGENTES_CONCORRENCIA` | a espera tem prazo próprio (`FA_AGENTES_FILA_TIMEOUT_S`, padrão 2 s); depois, a execução recebe o prazo inteiro de `FA_AGENTES_TIMEOUT_S` |
 | Leituras simultâneas de PDF | 2 (vagas próprias, separadas das dos agentes) | `FA_PDF_CONCORRENCIA` | quem espera gasta o próprio prazo (30 s, `FA_EXTRACAO_TIMEOUT_S`); depois, HTTP 504 |
 
 Não há limite de taxa (rate limit) implementado. O parser lê apenas faturas **Neoenergia Brasília,

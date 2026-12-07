@@ -98,10 +98,11 @@ USA_OLLAMA = os.getenv("FA_LLM_PROVEDOR", "falso").lower() == "ollama"
 TEMPO_MAXIMO_AGENTES_SEGUNDOS = float(
     os.getenv("FA_AGENTES_TIMEOUT_S", "60" if USA_OLLAMA else "15")
 )
+TEMPO_MAXIMO_FILA_AGENTES_SEGUNDOS = float(os.getenv("FA_AGENTES_FILA_TIMEOUT_S", "2"))
 # Thread não se cancela: quem estoura o tempo continua rodando até o fim. A vaga do semáforo só é
 # devolvida quando o trabalho real termina (mesmo depois de a resposta já ter saído por timeout),
 # então nunca há mais de FA_AGENTES_CONCORRENCIA análises dos agentes rodando ao mesmo tempo. Quem
-# espera vaga gasta o próprio prazo na fila e, se ele acabar, recebe timeout sem abrir thread nova.
+# espera vaga tem prazo próprio e, se ele acabar, recebe timeout sem abrir thread nova.
 _VAGAS_AGENTES = asyncio.Semaphore(
     int(os.getenv("FA_AGENTES_CONCORRENCIA", "1" if USA_OLLAMA else "2"))
 )
@@ -127,16 +128,21 @@ async def _com_vaga[T](
     trabalho: Callable[[], Awaitable[T]],
     timeout: float,
     vagas: asyncio.Semaphore | None = None,
+    espera_vaga: float | None = None,
 ) -> T:
-    """Roda ``trabalho`` numa vaga até ele terminar; quem chama espera no máximo ``timeout``."""
+    """Separa o prazo de fila do prazo da execução, sem liberar vaga da thread ainda ativa."""
     semaforo = _VAGAS_AGENTES if vagas is None else vagas
-    loop = asyncio.get_running_loop()
-    prazo = loop.time() + timeout
-    await asyncio.wait_for(semaforo.acquire(), timeout=timeout)
+    if espera_vaga is not None:
+        prazo_fila = espera_vaga
+    elif vagas is None:
+        prazo_fila = TEMPO_MAXIMO_FILA_AGENTES_SEGUNDOS
+    else:
+        prazo_fila = timeout
+    await asyncio.wait_for(semaforo.acquire(), timeout=prazo_fila)
     tarefa = asyncio.ensure_future(trabalho())
     tarefa.add_done_callback(functools.partial(_devolver_vaga, semaforo))
     # shield: o timeout encerra a espera de quem chamou, mas não cancela o trabalho nem a vaga.
-    return await asyncio.wait_for(asyncio.shield(tarefa), timeout=max(prazo - loop.time(), 0))
+    return await asyncio.wait_for(asyncio.shield(tarefa), timeout=timeout)
 
 
 ExecutarAgentes = Callable[[Fatura], Awaitable[list[Achado]]]

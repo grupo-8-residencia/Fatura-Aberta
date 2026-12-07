@@ -18,6 +18,9 @@ services:
       FA_VLM_TIMEOUT_S: ${FA_VLM_TIMEOUT_S:-295}
       FA_LLM_URL: ${FA_LLM_URL:-http://host.docker.internal:11434}
       FA_LLM_TIMEOUT_S: ${FA_LLM_TIMEOUT_S:-55}
+      FA_AGENTES_TIMEOUT_S: ${FA_AGENTES_TIMEOUT_S:-60}
+      FA_AGENTES_FILA_TIMEOUT_S: ${FA_AGENTES_FILA_TIMEOUT_S:-2}
+      FA_AGENTES_CONCORRENCIA: ${FA_AGENTES_CONCORRENCIA:-1}
       FA_RAG_OLLAMA_URL: ${FA_RAG_OLLAMA_URL:-http://host.docker.internal:11434}
       FA_RAG_ARQUIVO_VETORES: ${FA_RAG_ARQUIVO_VETORES:-/home/aplicacao/.cache/fa-rag/vetores.json}
       FA_AMBIENTE: ${FA_AMBIENTE:-local}
