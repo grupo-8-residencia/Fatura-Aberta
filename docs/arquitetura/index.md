@@ -16,20 +16,25 @@ flowchart TB
     O --> P[Pesquisador]
     P <-->|busca híbrida<br/>com vigência| RAG[(Banco vetorial<br/>IndiceHibrido - F2)]
     P --> AN[Analista Normativo]
-    AN <-->|só trecho público<br/>da norma| LLM[LLM<br/>OpenRouter, Ollama<br/>ou cliente falso]
+    AN <-->|evidências e achado do motor<br/>para explicar a fatura| LOCAL[Ollama local]
+    AN <-->|pergunta avulsa<br/>só trecho público e instruções fixas| REMOTO[OpenRouter opcional]
     AN --> AU[Auditor]
     AU -->|afirmações conferidas<br/>ou abstenção| CO[Comunicador]
     M --> R[Cartão de decisão<br/>5 categorias]
     B --> R
     CO --> R
     R --> W
+    W -.->|requisição à API| LOG[Monitoramento por request-id]
+    O -.->|etapas dos agentes e duração| LOG
+    RAG -.->|recuperação| LOG
+    AN -.->|chamada ao modelo ou falha| LOG
 ```
 
 !!! info "Multimodal"
-    PDF com texto, PDF digitalizado e foto da fatura. Em produção, o Tesseract em português lê a foto e o PDF digitalizado dentro do próprio serviço; localmente, um VLM pelo Ollama é opcional. Em qualquer caso, a pessoa confirma os campos antes da análise. A leitura de foto foi medida em 40 fotos sintéticas; fotos reais ainda não foram medidas (#41): ver [relatório da S5](../avaliacao/relatorio-s5.md).
+    PDF com texto, PDF digitalizado e foto da fatura. Em produção, o Tesseract em português lê a foto e o PDF digitalizado dentro do próprio serviço; localmente, um VLM pelo Ollama é opcional. Em qualquer caso, a pessoa confirma os campos antes da análise. O relatório da S5 registra 40 fotos sintéticas. O reteste de 02/12 também avaliou fotos reais de um lote privado de desenvolvimento. A homologação exige um lote independente e segue pendente na #41. [Relatório da S5](../avaliacao/relatorio-s5.md).
 
 !!! info "Onde entra o LLM"
-    O veredito é sempre do motor. O LLM só redige a explicação a partir das citações recuperadas, e o Auditor confere cada afirmação antes de ela chegar à tela. Se o LLM falha, demora ou não está configurado, a resposta usa as citações extraídas do corpus e a tela avisa (#189).
+    O motor decide o resultado da conferência. Na jornada com fatura, o Analista pode explicar um achado com o Ollama local e as evidências recuperadas. Na pergunta avulsa, o OpenRouter opcional recebe apenas o trecho normativo público e instruções fixas. O Auditor confere o rascunho. Se a geração falhar ou a auditoria o rejeitar, a origem da resposta identifica o caminho extrativo. Os testes de CI podem usar um cliente simulado.
 
 ## Pacotes
 
