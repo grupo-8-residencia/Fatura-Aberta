@@ -106,3 +106,18 @@ test("formulário responde a telas estreitas, paisagem e teclado", async ({ brow
     await context.close();
   }
 });
+
+test("recolhe seções preenchidas e reabre a seção com erro", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Começar", exact: true }).click();
+  await page.getByRole("button", { name: "Usar exemplo fictício" }).click();
+  await page.getByRole("checkbox", { name: /concordo com o processamento/i }).check();
+  const itens = page.locator(".form-section", { has: page.getByText(/Itens cobrados \(/) });
+  await expect(itens).toHaveJSProperty("open", false);
+  await itens.locator("summary").click();
+  await itens.locator('input[id$="-descricao"]').first().fill("");
+  await itens.locator("summary").click();
+  await page.getByRole("button", { name: "Confirmar e conferir" }).click();
+  await expect(itens).toHaveJSProperty("open", true);
+  await expect(itens.locator('input[id$="-descricao"]').first()).toBeFocused();
+});
