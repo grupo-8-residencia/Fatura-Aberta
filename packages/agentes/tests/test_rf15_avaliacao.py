@@ -60,3 +60,8 @@ def _validar_caso(caso: Caso) -> None:
 @pytest.mark.parametrize("caso", _casos("rf15-desenvolvimento.json"), ids=lambda caso: caso["id"])
 def test_regressao_das_amostras_de_desenvolvimento(caso: Caso) -> None:
     _validar_caso(caso)
+
+
+@pytest.mark.parametrize("caso", _casos("rf15-out-of-sample.json"), ids=lambda caso: caso["id"])
+def test_rf15_em_amostra_independente(caso: Caso) -> None:
+    _validar_caso(caso)
