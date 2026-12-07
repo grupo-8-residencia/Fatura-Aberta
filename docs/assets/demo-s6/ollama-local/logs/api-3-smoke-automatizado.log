@@ -1,0 +1,25 @@
+INFO:     Started server process [2999]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     Índice vetorial em <repo>/.cache/fatura-aberta/vetores.json descartado (corpus mudou); será recalculado.
+INFO:     evento=rag.indice.disponivel origem_indice=gravado fragmentos=78
+INFO:     {"evento": "rag", "request_id": "22965053-f1a1-4b7f-97b9-e97268cac989", "ids_fontes": ["ren1000-art-260::caput", "ren1000-art-285", "ren1000-art-260::p1"], "abstencao": false, "motivo": ""}
+INFO:     {"evento": "agente", "request_id": "22965053-f1a1-4b7f-97b9-e97268cac989", "agente": "Pesquisador", "acao": "buscar_com_citacao", "status": "ok", "erro": "", "duracao_ms": 2.9}
+INFO:     {"evento": "llm", "request_id": "22965053-f1a1-4b7f-97b9-e97268cac989", "provedor": "ollama", "modelo": "qwen2.5:3b", "digest": "357c53fb659c", "status": "ok", "do_cache": false, "tokens_saida": 8, "duracao_ms": 4864.13}
+INFO:     {"evento": "agente", "request_id": "22965053-f1a1-4b7f-97b9-e97268cac989", "agente": "Analista", "acao": "redigir", "status": "ok", "erro": "", "duracao_ms": 4864.74}
+INFO:     {"evento": "agente", "request_id": "22965053-f1a1-4b7f-97b9-e97268cac989", "agente": "Auditor", "acao": "auditar", "status": "ok", "erro": "", "duracao_ms": 0.04}
+INFO:     {"evento": "agente", "request_id": "22965053-f1a1-4b7f-97b9-e97268cac989", "agente": "Comunicador", "acao": "adaptar para marcia", "status": "ok", "erro": "", "duracao_ms": 1.08}
+INFO:     {"evento": "resposta", "request_id": "22965053-f1a1-4b7f-97b9-e97268cac989", "modo": "texto", "origem": "pesquisador_extrativo", "abstencao": false, "citacoes": 3}
+INFO:     {"evento": "requisicao", "request_id": "22965053-f1a1-4b7f-97b9-e97268cac989", "rota": "/perguntar", "status_http": 200, "duracao_ms": 4942.95}
+INFO:     {"evento": "requisicao", "request_id": "2fdefb74-0861-4627-9dd0-5dbe69cf067b", "rota": "/extrair", "status_http": 200, "duracao_ms": 8.12}
+INFO:     {"evento": "agente", "request_id": "526c5f2b-3166-490a-ad1c-14bd1a06d36e", "agente": "Comunicador", "acao": "adaptar para marcia", "status": "ok", "erro": "", "duracao_ms": 0.43}
+INFO:     {"evento": "requisicao", "request_id": "526c5f2b-3166-490a-ad1c-14bd1a06d36e", "rota": "/analisar", "status_http": 200, "duracao_ms": 2.17}
+INFO:     {"evento": "rag", "request_id": "174cb32c-ee1f-4c99-a2c9-2d857ab8dd28", "ids_fontes": ["ren1000-art-285", "ren1000-art-260::p2", "ren956-mod8-s82-234-235"], "abstencao": false, "motivo": ""}
+INFO:     {"evento": "agente", "request_id": "174cb32c-ee1f-4c99-a2c9-2d857ab8dd28", "agente": "Pesquisador", "acao": "buscar_com_citacao", "status": "ok", "erro": "", "duracao_ms": 3.23}
+INFO:     {"evento": "llm", "request_id": "174cb32c-ee1f-4c99-a2c9-2d857ab8dd28", "provedor": "ollama", "modelo": "qwen2.5:3b", "digest": "357c53fb659c", "status": "ok", "do_cache": false, "tokens_saida": 72, "duracao_ms": 11331.47}
+INFO:     {"evento": "agente", "request_id": "174cb32c-ee1f-4c99-a2c9-2d857ab8dd28", "agente": "Analista", "acao": "redigir", "status": "ok", "erro": "", "duracao_ms": 11331.69}
+INFO:     {"evento": "agente", "request_id": "174cb32c-ee1f-4c99-a2c9-2d857ab8dd28", "agente": "Auditor", "acao": "auditar", "status": "ok", "erro": "", "duracao_ms": 0.57}
+INFO:     {"evento": "agente", "request_id": "174cb32c-ee1f-4c99-a2c9-2d857ab8dd28", "agente": "Comunicador", "acao": "compor para marcia", "status": "ok", "erro": "", "duracao_ms": 0.0}
+INFO:     {"evento": "resposta", "request_id": "174cb32c-ee1f-4c99-a2c9-2d857ab8dd28", "modo": "fatura", "origem": "analista_auditado", "abstencao": false, "citacoes": 1}
+INFO:     {"evento": "requisicao", "request_id": "174cb32c-ee1f-4c99-a2c9-2d857ab8dd28", "rota": "/perguntar", "status_http": 200, "duracao_ms": 11340.41}
