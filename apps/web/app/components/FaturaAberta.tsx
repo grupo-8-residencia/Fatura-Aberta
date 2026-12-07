@@ -591,7 +591,9 @@ function CartaoDecisao({
       {decisao.registro && <RegistroDoAchado registro={decisao.registro} />}
       {(diverge || semConclusao) && (
         <div className="decision-guidance">
-          <p>{diverge ? ORIGEM_DIVERGENCIA : ABSTENCAO_NAO_VALIDA}</p>
+          {(diverge || decisao.nivel !== "B") && (
+            <p>{diverge ? ORIGEM_DIVERGENCIA : ABSTENCAO_NAO_VALIDA}</p>
+          )}
           <p>{CANAIS_DISTRIBUIDORA}</p>
           <p>{ORGAOS_PUBLICOS}</p>
         </div>
@@ -1560,7 +1562,7 @@ export default function FaturaAberta() {
                   <h1 ref={tituloConferenciaRef} tabIndex={-1}>
                     Conferência
                   </h1>
-                  <p>O que conseguimos verificar, item por item.</p>
+                  <p>O que foi possível verificar, item por item.</p>
                   {estado === "pronto" && (
                     <div className="heading-actions">
                       <Botao variante="secondary" onClick={() => setDestino("fatura")}>

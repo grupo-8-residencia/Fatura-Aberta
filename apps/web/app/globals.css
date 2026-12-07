@@ -139,10 +139,12 @@ a {
   color: var(--color-text);
   font-weight: 700;
   transform: translateY(-160%);
+  clip-path: inset(50%);
 }
 
 .skip-link:focus {
   transform: translateY(0);
+  clip-path: none;
 }
 
 /* ---------------------------------------------------------------- cabeçalho */
