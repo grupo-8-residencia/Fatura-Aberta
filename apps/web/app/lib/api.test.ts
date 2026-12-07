@@ -7,6 +7,7 @@ import {
   candidataParaDados,
   extrairFoto,
   extrairPdf,
+  formatarValorCartao,
   faturaParaDados,
   montarDecisoes,
   montarFatura,
@@ -172,6 +173,16 @@ describe("faturaParaDados", () => {
 
 describe("cartões de decisão", () => {
   const base: Achado = { item: "Consumo medido", nivel: "A", descricao: "Texto sintético." };
+
+  it("arredonda valores exibidos sem mudar o valor do achado", () => {
+    const achado = { ...base, valor_esperado: "120.0000000", valor_cobrado: "120.005" };
+    expect(paraDecisao(achado, 0).valores).toBe("Valor calculado: 120,00 · Valor na fatura: 120,01");
+    expect(achado.valor_esperado).toBe("120.0000000");
+    expect(formatarValorCartao("-1.9999999")).toBe("-2,00");
+    expect(formatarValorCartao("9007199254740991.125", 2)).toBe("9.007.199.254.740.991,13");
+    expect(paraDecisao({ ...achado, item: "Tarifa de energia", valor_esperado: "0.12345678" }, 1).valores)
+      .toContain("0,12346");
+  });
 
   it("usa a categoria do contrato para o rótulo do cartão", () => {
     expect(paraDecisao({ ...base, categoria: "compativel" }, 0).resultado).toBe("Compatível");
