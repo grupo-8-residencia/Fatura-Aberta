@@ -20,6 +20,7 @@ import {
   faturaParaDados,
   RESULTADOS_SEM_CONCLUSAO,
   formatarData,
+  formatarVigencia,
   type RegistroAuditavel,
   montarDecisoes,
   perguntar,
@@ -1785,8 +1786,7 @@ export default function FaturaAberta() {
                                   {respostaPergunta.citacoes.map((c, i) => (
                                     <li key={`${c.ato}-${c.dispositivo}-${i}`}>
                                       <a href={c.url} rel="noreferrer" target="_blank">{c.ato}, {c.dispositivo}</a>
-                                      {" · vigência desde "}{formatarData(c.vigencia_inicio)}
-                                      {c.vigencia_fim && ` até ${formatarData(c.vigencia_fim)}`}
+                                      {" · "}{formatarVigencia(c.vigencia_inicio, c.vigencia_fim)}
                                     </li>
                                   ))}
                                 </ul>

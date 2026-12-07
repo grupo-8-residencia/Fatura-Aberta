@@ -1,4 +1,4 @@
-import { formatarData, formatarValorCartao } from "./api";
+import { formatarComparacao, formatarConsumo, formatarValoresComparados, formatarVigencia } from "./api";
 
 /** Um item de lista da resposta: rótulo opcional, texto, valores do motor e fonte citada. */
 export type ItemResposta = {
@@ -26,18 +26,21 @@ const NUMERO = String.raw`-?\d+(?:\.\d+)?`;
 const VALORES = new RegExp(String.raw`\s*\(calculado: (${NUMERO}); informado: (${NUMERO})\)$`);
 const PERGUNTA = /^Pergunta(?: recebida)?: [“"]?(.*?)[”"]?$/;
 
-/** Casas decimais pelo tipo do valor: tarifa com 5, o resto com 2 (como nos cartões). */
-export function casasDoItem(item: string): number {
-  return /tarifa|preço unitário/i.test(item) ? 5 : 2;
-}
-
-/** Converte números e datas da API que aparecem no texto corrido para o formato brasileiro. */
+/** Converte as linhas da API preservando a grafia das transcrições normativas. */
 export function formatarTextoResposta(texto: string): string {
-  return texto
-    .replace(new RegExp(String.raw`(\bconsumo )(${NUMERO})( kWh)`, "g"), (_, a, n, b) => a + formatarValorCartao(n) + b)
-    .replace(/vigência: (\d{4}-\d{2}-\d{2})/g, (_, iso) => `vigência desde ${formatarData(iso)}`)
-    .replace(new RegExp(String.raw`\(calculado: (${NUMERO}); informado: (${NUMERO})\)`, "g"),
-      (_, calc, inf) => `(calculado: ${formatarValorCartao(calc)}; na fatura: ${formatarValorCartao(inf)})`);
+  return texto.split(/(“[^”]*”|"[^"]*"|«[^»]*»)/).map((trecho, indice) => {
+    if (indice % 2) return trecho;
+    return trecho
+      .replace(new RegExp(String.raw`(\bconsumo )(${NUMERO})( kWh)`, "g"),
+        (_, antes, numero, depois) => antes + formatarConsumo(numero) + depois)
+      .replace(/vigência: (\d{4}-\d{2}-\d{2})(?: a (\d{4}-\d{2}-\d{2}))?/g,
+        (_, inicio, fim) => formatarVigencia(inicio, fim))
+      .replace(new RegExp(String.raw`\(calculado: (${NUMERO}); informado: (${NUMERO})\)`, "g"),
+        (_, calculado, informado) => {
+          const [esperado, cobrado] = formatarValoresComparados(calculado, informado);
+          return `(calculado: ${esperado}; na fatura: ${cobrado})`;
+        });
+  }).join("");
 }
 
 /** Separa o último parêntese balanceado do fim da linha, se houver. */
@@ -66,8 +69,7 @@ function itemDaLinha(linha: string, conferencia: boolean): ItemResposta {
     }
   }
   if (valores) {
-    const casas = casasDoItem(item.rotulo ?? "");
-    item.valores = `Valor calculado: ${formatarValorCartao(valores[1], casas)} · Valor na fatura: ${formatarValorCartao(valores[2], casas)}`;
+    item.valores = formatarComparacao(valores[1], valores[2], item.rotulo);
     texto = texto.replace(VALORES, "");
   } else {
     const fim = parenteseFinal(texto);

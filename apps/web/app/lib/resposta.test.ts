@@ -43,6 +43,48 @@ describe("organizarResposta", () => {
     ]);
   });
 
+  it("mostra o intervalo inteiro de vigência da fonte", () => {
+    const texto = [
+      "Fundamentação normativa:",
+      "Afirmações conferidas com os dispositivos vigentes na data de referência:",
+      "- Confira as tarifas do período. (REH ANEEL nº 3.614/2026, art. 3º (vigência: 2026-10-22 a 2027-10-21))",
+    ].join("\n");
+    expect(organizarResposta(texto).blocos).toContainEqual({
+      tipo: "lista",
+      conferencia: false,
+      itens: [{
+        texto: "Confira as tarifas do período.",
+        fonte: "REH ANEEL nº 3.614/2026, art. 3º (vigência de 22/10/2026 a 21/10/2027)",
+      }],
+    });
+  });
+
+  it("preserva a diferença do consumo no resultado e o valor confirmado", () => {
+    const texto = [
+      "Dados da fatura confirmada: mês 06/2026, consumo 120.0010 kWh, total R$ 130,40.",
+      "Conferência do motor determinístico:",
+      "- Consumo medido: O consumo calculado difere do valor informado. (calculado: 120.0000000; informado: 120.0010)",
+    ].join("\n");
+    const resposta = organizarResposta(texto);
+    expect(resposta.resumo?.valores).toBe("Valor calculado: 120,000 · Valor na fatura: 120,001");
+    expect(resposta.blocos).toContainEqual({
+      tipo: "paragrafo",
+      texto: "Dados da fatura confirmada: mês 06/2026, consumo 120,001 kWh, total R$ 130,40.",
+    });
+  });
+
+  it("preserva os valores e as expressões de uma transcrição literal da norma", () => {
+    const trecho = "REN ANEEL, art. 1º: “O limite é o consumo 120.001 kWh (vigência: 2026-01-01).”";
+    const texto = [
+      "Fundamentação normativa:",
+      "Dispositivos vigentes recuperados (trechos literais, sem interpretação):",
+      `- ${trecho}`,
+    ].join("\n");
+    expect(organizarResposta(texto).blocos).toContainEqual({
+      tipo: "lista", conferencia: false, itens: [{ texto: trecho }],
+    });
+  });
+
   it("mantém a lista da conferência quando o motor traz mais de um item", () => {
     const texto = [
       "Conferência do motor determinístico:",
@@ -94,6 +136,6 @@ describe("formatarTextoResposta", () => {
     expect(formatarTextoResposta("consumo 1234.5 kWh, REN ANEEL nº 1.000/2021 (vigência: 2022-01-03)")).toBe(
       "consumo 1.234,50 kWh, REN ANEEL nº 1.000/2021 (vigência desde 03/01/2022)",
     );
-    expect(formatarTextoResposta("x (calculado: 14.334; informado: 14.33)")).toBe("x (calculado: 14,33; na fatura: 14,33)");
+    expect(formatarTextoResposta("x (calculado: 14.334; informado: 14.33)")).toBe("x (calculado: 14,334; na fatura: 14,330)");
   });
 });
