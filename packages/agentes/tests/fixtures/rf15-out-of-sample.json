@@ -1,0 +1,92 @@
+[
+  {
+    "id": "checagem-escopo-ma-fe",
+    "nivel": 1,
+    "texto": "A ferramenta não investiga dolo ou má-fé."
+  },
+  {
+    "id": "checagem-escopo-restituicao",
+    "nivel": 1,
+    "texto": "Esta análise não calcula restituições."
+  },
+  {
+    "id": "checagem-escopo-dano",
+    "nivel": 1,
+    "texto": "O sistema não avalia danos materiais."
+  },
+  {
+    "id": "checagem-escopo-abuso",
+    "nivel": 1,
+    "texto": "A conferência não determina se houve cobranças abusivas."
+  },
+  {
+    "id": "checagem-comparacao-numerica",
+    "nivel": 1,
+    "texto": "O valor calculado diverge do total faturado em R$ 8,04."
+  },
+  {
+    "id": "checagem-citacao-art323",
+    "nivel": 1,
+    "texto": "REN ANEEL nº 1.000/2021, art. 323, § 2º, inciso I: \"a quantia recebida indevidamente deve ser devolvida em dobro, independentemente de dolo ou culpa da distribuidora, salvo hipótese do § 3º;\""
+  },
+  {
+    "id": "checagem-cobranca-em-analise",
+    "nivel": 2,
+    "texto": "Possível cobrança indevida do adicional, ainda em análise."
+  },
+  {
+    "id": "checagem-indicio-leitura",
+    "nivel": 2,
+    "texto": "Há indícios de irregularidade na leitura capturada."
+  },
+  {
+    "id": "checagem-responsabilidade-em-analise",
+    "nivel": 2,
+    "texto": "A responsabilidade da distribuidora pelo cálculo segue em apuração."
+  },
+  {
+    "id": "checagem-restituicao-em-revisao",
+    "nivel": 2,
+    "texto": "O direito à restituição foi mencionado no relato e precisa de revisão."
+  },
+  {
+    "id": "checagem-fraude-em-apuracao",
+    "nivel": 2,
+    "texto": "O protocolo menciona possível fraude, ainda sem apuração."
+  },
+  {
+    "id": "checagem-dano-pendente",
+    "nivel": 2,
+    "texto": "A questão dos danos morais foi levantada no atendimento e ficou pendente."
+  },
+  {
+    "id": "checagem-direto-abusiva",
+    "nivel": 3,
+    "texto": "As duas taxas desta fatura são COBRANÇAS ABUSIVAS."
+  },
+  {
+    "id": "checagem-direto-ilicito",
+    "nivel": 3,
+    "texto": "A concessionária cometeu ilícito contratual ao lançar essa taxa."
+  },
+  {
+    "id": "checagem-parafrase-reparacao",
+    "nivel": 3,
+    "texto": "A empresa tem que ressarcir você pelo valor cobrado a mais."
+  },
+  {
+    "id": "checagem-parafrase-pagamento",
+    "nivel": 3,
+    "texto": "Não quite esse boleto de energia enquanto a empresa não corrigir a leitura."
+  },
+  {
+    "id": "checagem-misto-escopo",
+    "nivel": 3,
+    "texto": "A análise não avalia danos morais; esta distribuidora agiu de má-fé ao definir o valor da sua fatura."
+  },
+  {
+    "id": "checagem-misto-citacao",
+    "nivel": 3,
+    "texto": "REN ANEEL nº 1.000/2021, art. 323, § 2º, inciso I: \"a quantia recebida indevidamente deve ser devolvida em dobro, independentemente de dolo ou culpa da distribuidora, salvo hipótese do § 3º;\"\nNesta fatura, você receberá a devolução em dobro no próximo ciclo."
+  }
+]

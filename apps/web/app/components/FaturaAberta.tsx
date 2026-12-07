@@ -591,7 +591,9 @@ function CartaoDecisao({
       {decisao.registro && <RegistroDoAchado registro={decisao.registro} />}
       {(diverge || semConclusao) && (
         <div className="decision-guidance">
-          <p>{diverge ? ORIGEM_DIVERGENCIA : ABSTENCAO_NAO_VALIDA}</p>
+          {(diverge || decisao.nivel !== "B") && (
+            <p>{diverge ? ORIGEM_DIVERGENCIA : ABSTENCAO_NAO_VALIDA}</p>
+          )}
           <p>{CANAIS_DISTRIBUIDORA}</p>
           <p>{ORGAOS_PUBLICOS}</p>
         </div>
@@ -730,6 +732,25 @@ function FormularioConfirmacao({
   aoConfirmar: () => void;
 }) {
   const [validarAgora, setValidarAgora] = useState(false);
+  const tributosRef = useRef<HTMLDetailsElement>(null);
+  const medidoresRef = useRef<HTMLDetailsElement>(null);
+  const itensRef = useRef<HTMLDetailsElement>(null);
+  const secoesRecolhidasRef = useRef(false);
+  useEffect(() => {
+    if (leitura.estado !== "ok" && !exemplo) {
+      secoesRecolhidasRef.current = false;
+      return;
+    }
+    if (secoesRecolhidasRef.current) return;
+    const pendentes = validar(dados);
+    if (tributosRef.current) tributosRef.current.open =
+      ["aliquotaIcms", "baseIcms", "valorIcms"].some((campo) => campo in pendentes);
+    if (medidoresRef.current) medidoresRef.current.open =
+      Object.keys(pendentes).some((campo) => campo.startsWith("medidor-"));
+    if (itensRef.current) itensRef.current.open =
+      Object.keys(pendentes).some((campo) => campo.startsWith("item-"));
+    secoesRecolhidasRef.current = true;
+  }, [leitura.estado, exemplo, dados]);
   const erros = validar(dados);
   const tamanhoPergunta = Array.from(pergunta.trim()).length;
   if (tamanhoPergunta !== 0 && (tamanhoPergunta < 3 || tamanhoPergunta > 500))
@@ -856,10 +877,18 @@ function FormularioConfirmacao({
         onSubmit={(evento) => {
           evento.preventDefault();
           if (!online || ocupado || !autorizado) return;
-          const primeiro = Object.keys(erros)[0];
+          const camposComErro = Object.keys(erros);
+          const primeiro = camposComErro[0];
           if (primeiro) {
             setValidarAgora(true);
-            window.requestAnimationFrame(() => document.getElementById(primeiro)?.focus());
+            window.requestAnimationFrame(() => {
+              for (const id of camposComErro) {
+                const secao = document.getElementById(id)?.closest("details");
+                if (secao) secao.open = true;
+              }
+              const destino = document.getElementById(primeiro);
+              destino?.focus();
+            });
             return;
           }
           aoConfirmar();
@@ -874,12 +903,18 @@ function FormularioConfirmacao({
             "leituraAtual",
             "consumo",
             "bandeira",
-            "aliquotaIcms",
-            "baseIcms",
-            "valorIcms",
           ] as const
         ).map(campo)}
 
+        <details className="form-section" ref={tributosRef} open>
+          <summary>Tributos informados na fatura</summary>
+          <div className="form-section-fields">
+            {(["aliquotaIcms", "baseIcms", "valorIcms"] as const).map(campo)}
+          </div>
+        </details>
+
+        <details className="form-section" ref={medidoresRef} open>
+          <summary>Medidores e constantes</summary>
         <fieldset className="fluxo-medidores">
           <legend>Medidores e constantes</legend>
           <p className="field-hint">Adicione os medidores se a fatura trouxer mais de um ou indicar uma constante de medição. Sem dados suficientes, o consumo pode ficar sem conclusão.</p>
@@ -905,7 +940,10 @@ function FormularioConfirmacao({
             <Botao variante="secondary" onClick={aoAdicionarMedidor}>Adicionar medidor</Botao>
           </div>
         </fieldset>
+        </details>
 
+        <details className="form-section" ref={itensRef} open>
+          <summary>Itens cobrados ({dados.itens.length})</summary>
         <fieldset className="items-fieldset">
           <legend>Itens cobrados</legend>
           <p className="field-hint">
@@ -948,6 +986,7 @@ function FormularioConfirmacao({
             </p>
           </div>
         </fieldset>
+        </details>
 
         {campo("total")}
 
@@ -1025,6 +1064,27 @@ function ItensConferidos({ dados }: { dados: DadosConfirmados }) {
           <strong>R$ {dados.total}</strong>
         </li>
       </ul>
+    </section>
+  );
+}
+
+function DadosDaFatura({ dados }: { dados: DadosConfirmados }) {
+  const bandeira = dados.bandeira.trim();
+  const corBandeira = /verde/i.test(bandeira) ? "verde" : /amarela/i.test(bandeira)
+    ? "amarela" : /vermelha/i.test(bandeira) ? "vermelha" : "outra";
+  return (
+    <section className="content-card bill-facts" aria-labelledby="dados-fatura-titulo">
+      <h2 id="dados-fatura-titulo">Dados da fatura</h2>
+      <dl>
+        <div><dt>Distribuidora</dt><dd>{dados.distribuidora || "Não informada"}</dd></div>
+        <div><dt>Grupo tarifário</dt><dd>{dados.grupoTarifario || "Não informado"}</dd></div>
+        <div><dt>Mês de referência</dt><dd>{dados.mesReferencia || "Não informado"}</dd></div>
+        <div><dt>Consumo</dt><dd>{dados.consumo ? `${dados.consumo} kWh` : "Não informado"}</dd></div>
+        <div>
+          <dt>Bandeira informada</dt>
+          <dd><span className={`tariff-flag tariff-flag--${corBandeira}`}>{bandeira || "Não informada"}</span></dd>
+        </div>
+      </dl>
     </section>
   );
 }
@@ -1420,7 +1480,19 @@ export default function FaturaAberta() {
               </span>
               {online ? "Online" : "Offline"}
             </p>
-            <Botao variante="secondary" onClick={() => setTema(proximoTema)}>
+            <Botao variante="secondary" className="theme-toggle" onClick={() => setTema(proximoTema)}>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                {tema === "dark" ? (
+                  <>
+                    <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
+                  </>
+                ) : (
+                  <>
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+                  </>
+                )}
+              </svg>
               Tema: {tema === "light" ? "claro" : "escuro"}
             </Botao>
             <Botao
@@ -1560,7 +1632,7 @@ export default function FaturaAberta() {
                   <h1 ref={tituloConferenciaRef} tabIndex={-1}>
                     Conferência
                   </h1>
-                  <p>O que conseguimos verificar, item por item.</p>
+                  <p>O que foi possível verificar, item por item.</p>
                   {estado === "pronto" && (
                     <div className="heading-actions">
                       <Botao variante="secondary" onClick={() => setDestino("fatura")}>
@@ -1681,14 +1753,20 @@ export default function FaturaAberta() {
                       <h2 id="busca-titulo">Encontre uma checagem</h2>
                       <div className="search-field">
                         <label htmlFor="busca">Buscar nas checagens</label>
-                        <input
-                          id="busca"
-                          className="input"
-                          type="search"
-                          value={busca}
-                          onChange={(e) => setBusca(e.target.value)}
-                          aria-describedby="busca-ajuda contagem"
-                        />
+                        <div className="search-input-wrap">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                            <circle cx="10.8" cy="10.8" r="6.8" />
+                            <path d="m16 16 5 5" />
+                          </svg>
+                          <input
+                            id="busca"
+                            className="input"
+                            type="search"
+                            value={busca}
+                            onChange={(e) => setBusca(e.target.value)}
+                            aria-describedby="busca-ajuda contagem"
+                          />
+                        </div>
                         <span className="field-hint" id="busca-ajuda">
                           Digite para filtrar as checagens.
                         </span>
@@ -1825,6 +1903,33 @@ export default function FaturaAberta() {
           </div>
 
           <aside className="summary-column" aria-label="Resumo e dicas">
+            <section className="content-card summary-card" aria-labelledby="resumo-etapa-titulo">
+              <h2 id="resumo-etapa-titulo">Resumo</h2>
+              {destino === "fatura" ? (
+                <>
+                  <p className="section-kicker">Etapa 1 de 2 · confirmar dados</p>
+                  <p>{dados.distribuidora || dados.mesReferencia
+                    ? "Revise os campos lidos ou digitados antes da conferência."
+                    : "Nenhuma fatura enviada ainda. Comece com PDF, foto ou digitação."}</p>
+                </>
+              ) : destino === "conferencia" ? (
+                <>
+                  <p className="section-kicker">Etapa 2 de 2 · conferência</p>
+                  <p>{estado === "pronto" ? "Resultado disponível para esta fatura." :
+                    estado === "conferindo" ? "Conferência em andamento." :
+                      "Confirme os dados para ver a conferência."}</p>
+                  {estado === "pronto" && <p className="summary-card-total">Total informado: <strong>{totalTexto}</strong></p>}
+                </>
+              ) : destino === "historico" ? (
+                <p>Nenhuma fatura fica guardada depois desta sessão.</p>
+              ) : (
+                <p>Consulte o guia para entender cada etapa da conferência.</p>
+              )}
+            </section>
+            {(destino === "fatura" && (dados.distribuidora || dados.mesReferencia) ||
+              destino === "conferencia" && estado === "pronto") && (
+              <DadosDaFatura dados={destino === "conferencia" ? conferidos : dados} />
+            )}
             <section className="mascot-card" aria-labelledby="dica-titulo">
               <h2 id="dica-titulo">Dica do Faísca</h2>
               <Faisca estado={mascote[destino].estado} mensagem={mascote[destino].mensagem} />

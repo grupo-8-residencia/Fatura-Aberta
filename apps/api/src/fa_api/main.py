@@ -14,9 +14,9 @@ import shutil
 import traceback
 import uuid
 from collections import deque
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping
 from datetime import date
-from math import ceil
+from math import ceil, isfinite
 from threading import Lock
 from time import perf_counter
 from typing import Any, Literal
@@ -33,6 +33,7 @@ from fa_agentes import (
     RespostaPergunta,
     analisar_com_agentes,
     obter_orquestrador,
+    provedor_llm_servico,
     verificar_linguagem,
 )
 from fa_agentes.llm import OllamaIndisponivel
@@ -52,6 +53,7 @@ from fa_extracao import ErroExtracao, FaturaCandidata, VlmIndisponivel
 from fa_motor import analisar_nivel_a, analisar_nivel_b_api
 from fa_motor.nivel_b import carregar_tabela_tarifas_versionada
 from fa_rag import ErroPersistenciaIndice, carregar_corpus
+from fa_rag.prazos import prazo_agentes
 
 logger = logging.getLogger("fa_api")
 logger_fluxo = logging.getLogger("uvicorn.error.fluxo")
@@ -71,9 +73,12 @@ _REQUEST_ID_VALIDO = re.compile(
 )
 
 StatusAgentes = Literal["concluido", "tempo_esgotado", "indisponivel", "nao_executado"]
+EtapaAnalise = Literal["extracao", "motor", "rag", "agentes"]
 
 
 def _escrever_evento(evento: str, campos: Mapping[str, object]) -> None:
+    if evento == "agente":
+        metricas.registrar_passo(campos.get("agente"), campos.get("duracao_ms"))
     logger_fluxo.info(
         json.dumps(
             {"evento": evento, "request_id": _REQUEST_ID.get(), **campos}, ensure_ascii=False
@@ -93,18 +98,27 @@ def _registrar_falha(contexto: str, erro: BaseException, nivel: int = logging.ER
     registrar_evento("falha", etapa=contexto, erro=type(erro).__name__)
 
 
-# O Ollama ganha tempo para carregar o modelo e usa uma vaga por padrão.
-USA_OLLAMA = os.getenv("FA_LLM_PROVEDOR", "falso").lower() == "ollama"
+# Preserva os orçamentos do perfil Ollama e do perfil extrativo da aplicação.
+USA_OLLAMA = provedor_llm_servico() == "ollama"
 TEMPO_MAXIMO_AGENTES_SEGUNDOS = float(
-    os.getenv("FA_AGENTES_TIMEOUT_S", "60" if USA_OLLAMA else "15")
+    os.getenv("FA_AGENTES_TIMEOUT_S") or ("60" if USA_OLLAMA else "15")
 )
-# Thread não se cancela: quem estoura o tempo continua rodando até o fim. A vaga do semáforo só é
-# devolvida quando o trabalho real termina (mesmo depois de a resposta já ter saído por timeout),
-# então nunca há mais de FA_AGENTES_CONCORRENCIA análises dos agentes rodando ao mesmo tempo. Quem
-# espera vaga gasta o próprio prazo na fila e, se ele acabar, recebe timeout sem abrir thread nova.
-_VAGAS_AGENTES = asyncio.Semaphore(
-    int(os.getenv("FA_AGENTES_CONCORRENCIA", "1" if USA_OLLAMA else "2"))
-)
+TEMPO_MAXIMO_FILA_AGENTES_SEGUNDOS = float(os.getenv("FA_AGENTES_FILA_TIMEOUT_S") or "2")
+CONCORRENCIA_AGENTES = int(os.getenv("FA_AGENTES_CONCORRENCIA") or ("1" if USA_OLLAMA else "2"))
+_VAGAS_AGENTES = asyncio.Semaphore(CONCORRENCIA_AGENTES)
+
+
+async def _com_vaga[T](trabalho: Callable[[], Awaitable[T]], timeout: float) -> T:
+    """A espera e a execução têm prazos próprios; o HTTP acompanha a execução."""
+    vagas = _VAGAS_AGENTES
+    async with asyncio.timeout(TEMPO_MAXIMO_FILA_AGENTES_SEGUNDOS):
+        await vagas.acquire()
+    try:
+        with prazo_agentes(timeout):
+            async with asyncio.timeout(timeout):
+                return await trabalho()
+    finally:
+        vagas.release()
 
 
 def _devolver_vaga(vagas: asyncio.Semaphore, tarefa: "asyncio.Future[Any]") -> None:
@@ -123,19 +137,15 @@ _VAGAS_FOTO = asyncio.Semaphore(int(os.getenv("FA_FOTO_CONCORRENCIA", "1")))
 _VAGAS_PDF = asyncio.Semaphore(int(os.getenv("FA_PDF_CONCORRENCIA", "2")))
 
 
-async def _com_vaga[T](
-    trabalho: Callable[[], Awaitable[T]],
-    timeout: float,
-    vagas: asyncio.Semaphore | None = None,
+async def _com_vaga_documento[T](
+    trabalho: Callable[[], Awaitable[T]], timeout: float, vagas: asyncio.Semaphore
 ) -> T:
-    """Roda ``trabalho`` numa vaga até ele terminar; quem chama espera no máximo ``timeout``."""
-    semaforo = _VAGAS_AGENTES if vagas is None else vagas
+    """Threads de OCR retêm a vaga de documento até concluírem o trabalho."""
     loop = asyncio.get_running_loop()
     prazo = loop.time() + timeout
-    await asyncio.wait_for(semaforo.acquire(), timeout=timeout)
+    await asyncio.wait_for(vagas.acquire(), timeout=timeout)
     tarefa = asyncio.ensure_future(trabalho())
-    tarefa.add_done_callback(functools.partial(_devolver_vaga, semaforo))
-    # shield: o timeout encerra a espera de quem chamou, mas não cancela o trabalho nem a vaga.
+    tarefa.add_done_callback(functools.partial(_devolver_vaga, vagas))
     return await asyncio.wait_for(asyncio.shield(tarefa), timeout=max(prazo - loop.time(), 0))
 
 
@@ -144,6 +154,14 @@ ExecutarAgentes = Callable[[Fatura], Awaitable[list[Achado]]]
 
 class MetricasAnalise:
     """Contadores em memória para acompanhar a operação local da API."""
+
+    _ETAPAS = ("extracao", "motor", "rag", "agentes")
+    _AGENTES = {
+        "Pesquisador": "pesquisador",
+        "Analista": "analista",
+        "Auditor": "auditor",
+        "Comunicador": "comunicador",
+    }
 
     def __init__(self) -> None:
         self._lock = Lock()
@@ -156,7 +174,8 @@ class MetricasAnalise:
             "/extrair-foto": "extrair_foto",
         }
         self._duracoes: dict[str, deque[float]] = {
-            nome: deque(maxlen=256) for nome in self._rotas.values()
+            nome: deque(maxlen=256)
+            for nome in (*self._rotas.values(), *self._ETAPAS, *self._AGENTES.values())
         }
 
     def registrar(self, duracao_segundos: float) -> None:
@@ -170,18 +189,24 @@ class MetricasAnalise:
             return {
                 "requisicoes_analisadas": self._requisicoes,
                 "duracao_media_segundos": round(media, 6),
+                **self._resumir_duracoes(self._duracoes),
             }
 
     def processamento(self) -> dict[str, float | int]:
-        resumo: dict[str, float | int] = {}
         with self._lock:
-            for nome, duracoes in self._duracoes.items():
+            return self._resumir_duracoes(self._rotas.values())
+
+    def _resumir_duracoes(self, nomes: Iterable[str]) -> dict[str, float | int]:
+        resumo: dict[str, float | int] = {}
+        for nome in nomes:
+            duracoes = self._duracoes[nome]
+            resumo[f"{nome}_p95_amostras"] = len(duracoes)
+            if duracoes:
                 ordenadas = sorted(duracoes)
-                resumo[f"{nome}_p95_amostras"] = len(ordenadas)
-                if ordenadas:
-                    resumo[f"{nome}_p95_segundos"] = round(
-                        ordenadas[ceil(len(ordenadas) * 0.95) - 1], 6
-                    )
+                resumo[f"{nome}_p95_segundos"] = round(
+                    ordenadas[ceil(len(ordenadas) * 0.95) - 1], 6
+                )
+                resumo[f"{nome}_duracao_ultima_segundos"] = round(duracoes[-1], 6)
         return resumo
 
     def registrar_rota(self, caminho: str, duracao: float) -> None:
@@ -189,6 +214,28 @@ class MetricasAnalise:
         if nome:
             with self._lock:
                 self._duracoes[nome].append(duracao)
+
+    @contextlib.contextmanager
+    def medir_etapa(self, etapa: EtapaAnalise) -> Iterator[None]:
+        inicio = perf_counter()
+        try:
+            yield
+        finally:
+            duracao = perf_counter() - inicio
+            with self._lock:
+                self._duracoes[etapa].append(duracao)
+
+    def registrar_passo(self, agente: object, duracao_ms: object) -> None:
+        if not isinstance(agente, str) or not isinstance(duracao_ms, (int, float)):
+            return
+        nome = self._AGENTES.get(agente)
+        if nome is None or not isfinite(duracao_ms) or duracao_ms < 0:
+            return
+        duracao = duracao_ms / 1000
+        with self._lock:
+            self._duracoes[nome].append(duracao)
+            if nome == "pesquisador":
+                self._duracoes["rag"].append(duracao)
 
 
 class RespostaAnalise(BaseModel):
@@ -244,6 +291,7 @@ MSG_AGENTES_INDISPONIVEIS = (
 )
 TAMANHO_MAXIMO_FOTO_BYTES = 10 * 1024 * 1024  # mesmo limite do extrator de foto (vlm.py)
 TAMANHO_MAXIMO_FOTO_BASE64 = 4 * ((TAMANHO_MAXIMO_FOTO_BYTES + 2) // 3)
+ITENS_MAXIMOS_FATURA = max(1, int(os.getenv("FA_ITENS_MAXIMOS_FATURA", "100")))
 TEMPO_MAXIMO_FOTO_SEGUNDOS = float(os.getenv("FA_FOTO_TIMEOUT_S", "300"))
 LEITOR_IMAGEM = os.getenv("FA_LEITOR_IMAGEM", "ollama")
 if LEITOR_IMAGEM not in {"ollama", "tesseract"}:
@@ -355,6 +403,7 @@ class RespostaPerguntaAPI(BaseModel):
     achados_motor: list[Achado] = Field(default_factory=list)
     campos_fatura: dict[str, str] = Field(default_factory=dict)
     aviso: str | None = None
+    _trechos_literais: tuple[str, ...] = PrivateAttr(default=())
 
 
 def origens_permitidas() -> list[str]:
@@ -498,7 +547,12 @@ def _capacidades() -> dict[str, bool]:
         _registrar_falha("tabela tarifária indisponível", erro)
         tarifas = False
     try:
+        # Revalida a fonte mesmo se o processo já tem um índice em memória. No perfil local,
+        # verifica também a carga do índice, inclusive o acesso ao diretório de persistência.
         corpus = bool(carregar_corpus())
+        embedder_remoto = os.getenv("FA_RAG_EMBEDDER", "").strip().lower().startswith("ollama:")
+        if corpus and (provedor_llm_servico() == "openrouter" or not embedder_remoto):
+            corpus = bool(obter_orquestrador().pesquisador.indice.documentos)
     except Exception as erro:
         _registrar_falha("corpus normativo indisponível", erro)
         corpus = False
@@ -552,10 +606,12 @@ async def _executar_agentes(
 @app.post("/analisar", response_model=RespostaAnalise)
 async def analisar(fatura: Fatura, response: Response) -> RespostaAnalise:
     """Preserva o nível A quando agentes falham ou excedem o tempo máximo."""
+    _validar_quantidade_itens(fatura)
     inicio = perf_counter()
     response.headers["Cache-Control"] = "no-store"
-    achados = analisar_nivel_a(fatura)
-    nivel_b, aviso_b = _achados_b(fatura)
+    with metricas.medir_etapa("motor"):
+        achados = analisar_nivel_a(fatura)
+        nivel_b, aviso_b = _achados_b(fatura)
     if _fatura_hostil(fatura):
         # Campo textual com instrução de controle (vindo de PDF, foto ou digitação): os agentes
         # não rodam; os achados determinísticos (A e B) seguem disponíveis.
@@ -563,9 +619,11 @@ async def analisar(fatura: Fatura, response: Response) -> RespostaAnalise:
         return RespostaAnalise(
             achados=[*achados, *nivel_b], aviso=MSG_ENTRADA_BLOQUEADA, agentes="nao_executado"
         )
-    adicionais, aviso, status = await _executar_agentes(
-        fatura, lambda f: analisar_com_agentes(f, achados)
-    )
+    with metricas.medir_etapa("agentes"):
+        adicionais, aviso, status = await _executar_agentes(
+            fatura, lambda f: analisar_com_agentes(f, achados)
+        )
+    registrar_evento("analise_agentes", status=status, timeout=status == "tempo_esgotado")
     metricas.registrar(perf_counter() - inicio)
     return RespostaAnalise(
         achados=[*achados, *nivel_b, *adicionais], aviso=aviso or aviso_b, agentes=status
@@ -587,22 +645,21 @@ def _achados_b(fatura: Fatura) -> tuple[list[Achado], str | None]:
         return [], MSG_TABELA_INDISPONIVEL
 
 
-def _limpo(texto: str, *, literal: bool = False) -> str:
+def _limpo(texto: str, *, trechos_literais: tuple[str, ...] = ()) -> str:
     """RF-15 de ponta a ponta: texto com termo vedado nunca sai pela API."""
     return (
         MSG_SAIDA_BLOQUEADA
-        if verificar_linguagem(texto, permitir_citacao_literal=literal)
+        if verificar_linguagem(texto, trechos_literais=trechos_literais)
         else texto
     )
 
 
 def _sanitizar_saida(r: RespostaPerguntaAPI) -> RespostaPerguntaAPI:
     """Aplica o verificador de linguagem em todos os campos textuais devolvidos ao cliente."""
-    literal = bool(r.citacoes)
     return r.model_copy(
         update={
-            "resposta": _limpo(r.resposta, literal=literal),
-            "mensagem": _limpo(r.mensagem, literal=literal),
+            "resposta": _limpo(r.resposta, trechos_literais=r._trechos_literais),
+            "mensagem": _limpo(r.mensagem, trechos_literais=r._trechos_literais),
             "aviso": None if r.aviso is None else _limpo(r.aviso),
             "motivo_abstencao": _limpo(r.motivo_abstencao),
             "achados_motor": [
@@ -703,7 +760,7 @@ def _resposta_da_fatura(
     r = obter_orquestrador().responder_sobre_fatura(
         pedido.pergunta, fatura, achados_motor=achados, persona=pedido.persona
     )
-    return RespostaPerguntaAPI(
+    saida = RespostaPerguntaAPI(
         resposta=r.resposta.texto,
         mensagem=r.mensagem.texto,
         persona=r.mensagem.persona,
@@ -719,6 +776,8 @@ def _resposta_da_fatura(
         achados_motor=achados,
         campos_fatura=r.campos_usados,
     )
+    saida._trechos_literais = r.trechos_literais
+    return saida
 
 
 @app.post("/extrair", response_model=RespostaExtracao)
@@ -726,22 +785,23 @@ async def extrair(pedido: PedidoExtracao, response: Response) -> RespostaExtraca
     """Lê o PDF e devolve os campos para confirmação; não roda motor nem agentes."""
     response.headers["Cache-Control"] = "no-store"
     dados = pedido._dados
-    try:
-        fatura = await _com_vaga(
-            lambda: asyncio.to_thread(_extrair_fatura, dados),
-            TEMPO_MAXIMO_EXTRACAO_SEGUNDOS,
-            _VAGAS_PDF,
-        )
-    except _FalhaExtracao as erro:
-        if erro.motivo == "pdf_sem_texto" and OCR_PDF:
-            return await _ler_por_visao(dados, digitalizado=True)
-        if erro.motivo == "pdf_muitas_paginas":
-            response.status_code = 422
-        return RespostaExtracao(erro=erro.mensagem, motivo=erro.motivo)
-    except TimeoutError as erro:
-        logger.warning("leitura do PDF excedeu o tempo limite")
-        raise HTTPException(504, "A leitura do PDF não respondeu a tempo.") from erro
-    return RespostaExtracao(fatura=fatura)
+    with metricas.medir_etapa("extracao"):
+        try:
+            fatura = await _com_vaga_documento(
+                lambda: asyncio.to_thread(_extrair_fatura, dados),
+                TEMPO_MAXIMO_EXTRACAO_SEGUNDOS,
+                _VAGAS_PDF,
+            )
+        except _FalhaExtracao as erro:
+            if erro.motivo == "pdf_sem_texto" and OCR_PDF:
+                return await _ler_por_visao(dados, digitalizado=True)
+            if erro.motivo == "pdf_muitas_paginas":
+                response.status_code = 422
+            return RespostaExtracao(erro=erro.mensagem, motivo=erro.motivo)
+        except TimeoutError as erro:
+            logger.warning("leitura do PDF excedeu o tempo limite")
+            raise HTTPException(504, "A leitura do PDF não respondeu a tempo.") from erro
+        return RespostaExtracao(fatura=fatura)
 
 
 class PedidoFoto(BaseModel):
@@ -815,7 +875,7 @@ def _ler_imagem(dados: bytes, *, digitalizado: bool) -> RespostaExtracao:
 
 async def _ler_por_visao(dados: bytes, *, digitalizado: bool = False) -> RespostaExtracao:
     try:
-        return await _com_vaga(
+        return await _com_vaga_documento(
             lambda: asyncio.to_thread(_ler_imagem, dados, digitalizado=digitalizado),
             TEMPO_MAXIMO_FOTO_SEGUNDOS,
             _VAGAS_FOTO,
@@ -845,7 +905,8 @@ async def extrair_foto(pedido: PedidoFoto, response: Response) -> RespostaExtrac
     esgotado vira 504; em nenhum caso a resposta traz a imagem, o texto lido ou um traceback.
     """
     response.headers["Cache-Control"] = "no-store"
-    return await _ler_por_visao(pedido._dados)
+    with metricas.medir_etapa("extracao"):
+        return await _ler_por_visao(pedido._dados)
 
 
 def _fatura_hostil(fatura: Fatura) -> bool:
@@ -858,6 +919,8 @@ def _fatura_hostil(fatura: Fatura) -> bool:
 @app.post("/perguntar", response_model=RespostaPerguntaAPI)
 async def perguntar(pedido: PedidoPergunta, response: Response) -> RespostaPerguntaAPI:
     """Pergunta regulatória respondida pelos 4 agentes, opcionalmente com fatura confirmada."""
+    if pedido.fatura is not None:
+        _validar_quantidade_itens(pedido.fatura)
     response.headers["Cache-Control"] = "no-store"
     resultado = await _processar_pergunta(pedido)
     registrar_evento(
@@ -868,6 +931,14 @@ async def perguntar(pedido: PedidoPergunta, response: Response) -> RespostaPergu
         citacoes=len(resultado.citacoes),
     )
     return resultado
+
+
+def _validar_quantidade_itens(fatura: Fatura) -> None:
+    if len(fatura.itens) > ITENS_MAXIMOS_FATURA:
+        raise HTTPException(
+            status_code=422,
+            detail=f"A fatura excede o limite de {ITENS_MAXIMOS_FATURA} itens.",
+        )
 
 
 async def _processar_pergunta(pedido: PedidoPergunta) -> RespostaPerguntaAPI:
@@ -882,8 +953,9 @@ async def _processar_pergunta(pedido: PedidoPergunta) -> RespostaPerguntaAPI:
         return _sanitizar_saida(await _perguntar_texto(pedido))
 
     fatura = pedido.fatura
-    achados = analisar_nivel_a(fatura)
-    nivel_b, _ = _achados_b(fatura)
+    with metricas.medir_etapa("motor"):
+        achados = analisar_nivel_a(fatura)
+        nivel_b, _ = _achados_b(fatura)
     if pergunta_hostil or _fatura_hostil(fatura):
         return _sanitizar_saida(
             _falha(
@@ -896,10 +968,11 @@ async def _processar_pergunta(pedido: PedidoPergunta) -> RespostaPerguntaAPI:
             )
         )
     try:
-        r = await _com_vaga(
-            lambda: asyncio.to_thread(_resposta_da_fatura, pedido, fatura, achados),
-            TEMPO_MAXIMO_AGENTES_SEGUNDOS,
-        )
+        with metricas.medir_etapa("agentes"):
+            r = await _com_vaga(
+                lambda: asyncio.to_thread(_resposta_da_fatura, pedido, fatura, achados),
+                TEMPO_MAXIMO_AGENTES_SEGUNDOS,
+            )
     except Exception as erro:
         mensagem, origem = _classificar_falha("/perguntar com fatura", erro)
         passo = PassoRastro(
@@ -951,11 +1024,12 @@ async def _perguntar_texto(pedido: PedidoPergunta) -> RespostaPerguntaAPI:
         )
 
     try:
-        r = await _com_vaga(lambda: asyncio.to_thread(responder), TEMPO_MAXIMO_AGENTES_SEGUNDOS)
+        with metricas.medir_etapa("agentes"):
+            r = await _com_vaga(lambda: asyncio.to_thread(responder), TEMPO_MAXIMO_AGENTES_SEGUNDOS)
     except Exception as erro:
         mensagem, origem = _classificar_falha("/perguntar", erro)
         return _falha(pedido, "texto", mensagem, origem, origem)
-    return RespostaPerguntaAPI(
+    saida = RespostaPerguntaAPI(
         resposta=r.resposta.texto,
         mensagem=r.mensagem.texto,
         persona=r.mensagem.persona,
@@ -968,3 +1042,5 @@ async def _perguntar_texto(pedido: PedidoPergunta) -> RespostaPerguntaAPI:
             for p in r.rastro
         ],
     )
+    saida._trechos_literais = r.trechos_literais
+    return saida

@@ -245,7 +245,7 @@ def test_perguntar_com_fatura_e_sem_vaga_abstem_por_tempo_e_preserva_o_motor(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     monkeypatch.setattr(api_main, "_VAGAS_AGENTES", asyncio.Semaphore(0))
-    monkeypatch.setattr(api_main, "TEMPO_MAXIMO_AGENTES_SEGUNDOS", 0.01)
+    monkeypatch.setattr(api_main, "TEMPO_MAXIMO_FILA_AGENTES_SEGUNDOS", 0.01)
     resposta = _cliente().post(
         "/perguntar", json={"pergunta": "O consumo confere?", "fatura": FATURA}
     )
@@ -271,6 +271,27 @@ def test_erro_inesperado_vira_500_com_corpo_e_request_id(
     corpo = resposta.json()
     assert corpo["detail"] == api_main.MSG_ERRO_INTERNO
     assert corpo["request_id"] == resposta.headers["X-Request-ID"]
+    assert PII not in resposta.text
+    assert "ZeroDivisionError" in _log_sem_pii(caplog)
+
+
+def test_erro_inesperado_em_perguntar_nao_expoe_dados(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def quebrar(_: Fatura) -> list[Achado]:
+        raise ZeroDivisionError(PII)
+
+    monkeypatch.setattr(api_main, "analisar_nivel_a", quebrar)
+    with caplog.at_level(logging.WARNING, logger="fa_api"):
+        resposta = _cliente().post(
+            "/perguntar", json={"pergunta": "O consumo confere?", "fatura": FATURA}
+        )
+
+    assert resposta.status_code == 500
+    assert resposta.json() == {
+        "detail": api_main.MSG_ERRO_INTERNO,
+        "request_id": resposta.headers["X-Request-ID"],
+    }
     assert PII not in resposta.text
     assert "ZeroDivisionError" in _log_sem_pii(caplog)
 

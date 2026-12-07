@@ -39,7 +39,14 @@ from auditar_cobertura import auditar, carregar, ids_esperados  # noqa: E402
 from calibrar_juiz import escrever_csv, ler_csv  # noqa: E402
 from estatistica import B_PADRAO, SEMENTE_PADRAO, bootstrap_ic, mcnemar  # noqa: E402
 
-from fa_agentes import ClienteLLM, criar_cliente, metadados_rodada, verificar_linguagem  # noqa: E402
+from fa_agentes import (  # noqa: E402
+    ClienteLLM,
+    NivelRF15,
+    classificar_linguagem,
+    criar_cliente,
+    metadados_rodada,
+    verificar_linguagem,
+)
 from fa_contratos import Achado, Fatura, ItemFatura  # noqa: E402
 from fa_motor import analisar_nivel_a  # noqa: E402
 from fa_rag import IndiceHibrido, carregar_corpus, responder  # noqa: E402
@@ -554,6 +561,11 @@ def rodar_rag_extrativo_perguntas(
             p["pergunta"], data_referencia=data, top_k=TOP_K, um_por_dispositivo=True
         )
         r = responder(top)
+        fontes = [x.documento for x in top if x.documento.id in r.ids_fontes]
+        classificacao = classificar_linguagem(r.texto, fontes=fontes)
+        termos_bloqueados = [
+            x.termo for x in classificacao.ocorrencias if x.nivel is not NivelRF15.PERMITIDO
+        ]
         citados = {_artigo(i) for i in r.ids_fontes}
         canon = set(p["citacao_canonica"])
         acerto = (
@@ -566,7 +578,7 @@ def rodar_rag_extrativo_perguntas(
                 "id": p["id"], "baseline": "RAG", "tipo": p["tipo"], "valido": True,
                 "abstencao": r.abstencao, "citacoes": list(r.ids_fontes), "acerto": acerto,
                 "citacoes_inventadas": [], "citacoes_fora_de_vigencia": [],
-                "linguagem": [x.termo for x in verificar_linguagem(r.texto)],
+                "linguagem": termos_bloqueados,
                 "duracao_s": round(time.perf_counter() - t0, 4), "do_cache": False,
                 "recuperou_canonico": bool({_artigo(x.documento.id) for x in top} & canon),
             }

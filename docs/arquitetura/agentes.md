@@ -221,10 +221,11 @@ dispositivos. Detalhes, intervalos e limites no [relatório S4](../avaliacao/rel
 
 ## Limitações conhecidas
 
-- **Latência.** Com o LLM local, cada rascunho do Analista leva de 10 a 30 s; a API usa
-  `FA_AGENTES_TIMEOUT_S` e, se estourar, entrega o nível A com aviso. A thread que estoura o tempo não é
-  cancelada; `FA_AGENTES_CONCORRENCIA` limita quantas rodam ao mesmo tempo. Sem LLM configurado, o fluxo
-  responde em milissegundos com a resposta extrativa.
+- **Latência.** A fila e a execução dos agentes têm prazos independentes. Se o Ollama
+  exceder o seu prazo, o Analista recorre ao fallback extrativo T5 dentro do orçamento
+  da análise. Se a fila ou a execução exceder o prazo da API, os achados do motor
+  seguem disponíveis. A vaga é liberada quando o HTTP é encerrado; a thread pode terminar
+  depois se ainda estiver processando etapas locais. Veja os [prazos e limites por provedor](../operacao/deploy-observabilidade-carga.md#prazos-e-concorrencia-dos-agentes).
 - **Juiz LLM.** Reprovado na calibração; fica desligado.
 - **Comunicador determinístico.** As mensagens seguem modelos de texto; a legibilidade com usuários
   reais (RNF-08) só é testada na S7.
@@ -264,8 +265,9 @@ O fluxo separa a leitura do PDF da análise para garantir confirmação pelo usu
 Campos novos da resposta (todos com valor padrão): `modo`, `achados_motor` (nível A do motor),
 `campos_fatura` (campos confirmados usados na análise) e `aviso`.
 Nas falhas dos agentes, com ou sem fatura, a resposta é uma abstenção (nunca HTTP 500):
-`abstencao=true`, `origem` e `motivo_abstencao` iguais a `"agentes_tempo_esgotado"` (estourou
-`FA_AGENTES_TIMEOUT_S`) ou `"agentes_indisponiveis"` (qualquer outra exceção), e os `achados_motor`
+`abstencao=true`, `origem` e `motivo_abstencao` iguais a `"agentes_tempo_esgotado"` (expirou
+`FA_AGENTES_FILA_TIMEOUT_S` ou `FA_AGENTES_TIMEOUT_S`) ou `"agentes_indisponiveis"` (qualquer
+outra exceção), e os `achados_motor`
 continuam na resposta. No `/analisar`, o campo `agentes` (`concluido`, `tempo_esgotado`,
 `indisponivel` ou `nao_executado`) separa falha dos agentes de ausência de achados. O log registra
 tipo, request-id e os locais da pilha, sem a mensagem da exceção, que pode repetir dados da fatura.
