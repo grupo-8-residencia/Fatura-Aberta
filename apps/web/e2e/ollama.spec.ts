@@ -34,8 +34,10 @@ test("fundamenta a pergunta da fatura com Ollama local", async ({ page }) => {
   expect(modo).toBe("fatura");
   expect(origem).toBe("analista_auditado");
   expect(abstencao).toBe(false);
-  expect(citacoes.length).toBeGreaterThan(0);
+  expect(citacoes).toEqual(expect.arrayContaining([expect.objectContaining({ dispositivo: "art. 285" })]));
   const cartao = page.getByRole("region", { name: "Resposta à sua pergunta" });
-  await expect(cartao).toContainText(/120\s*kWh/i);
+  await expect(cartao).toContainText(/\b120(?:[.,]0+)?\s*kWh\b/i);
   await expect(cartao).toContainText(/Fundamentação normativa/i);
+  await expect(cartao).toContainText(/(?:proporcionaliz|proporcional ao)/i);
+  await expect(cartao.getByRole("link", { name: /art\. 285/i })).toBeVisible();
 });

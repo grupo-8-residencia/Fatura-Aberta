@@ -89,14 +89,22 @@ def consulta_do_achado(achado: Achado) -> str:
     return f"{achado.item}. {achado.descricao}"
 
 
-def _prompt(consulta: str, dispositivos: tuple[DocumentoNormativo, ...], data: date) -> str:
+def _prompt(
+    consulta: str,
+    dispositivos: tuple[DocumentoNormativo, ...],
+    data: date,
+    *,
+    incluir_referencia: bool,
+) -> str:
     blocos = []
     for d in dispositivos:
-        c = d.citacao
-        blocos.append(
-            f"[id: {d.id}] {c.ato}, {c.dispositivo} "
-            f"(vigente desde {c.vigencia_inicio.isoformat()})\n{' '.join(d.texto.split())}"
-        )
+        cabecalho = f"[id: {d.id}]"
+        if incluir_referencia:
+            c = d.citacao
+            cabecalho += (
+                f" {c.ato}, {c.dispositivo} (vigente desde {c.vigencia_inicio.isoformat()})"
+            )
+        blocos.append(f"{cabecalho}\n{' '.join(d.texto.split())}")
     return (
         f"Data de referência: {data.isoformat()}\n"
         f"Pergunta ou achado: {consulta}\n\n"
@@ -200,18 +208,25 @@ class AnalistaNormativo:
             )
             return RelatorioAnalise(consulta, data, dispositivos, afirmacoes)
         prompt = _prompt(
-            pergunta_fatura if pergunta_fatura is not None else consulta, dispositivos, data
+            pergunta_fatura if pergunta_fatura is not None else consulta,
+            dispositivos,
+            data,
+            incluir_referencia=pergunta_fatura is None,
         )
+        sistema = SISTEMA_ANALISTA
         if pergunta_fatura is not None:
-            # Os achados guiam a pesquisa e a auditoria. A redação usa a pergunta e a norma.
+            # O sistema anexa as referências resolvidas a partir dos IDs recuperados.
+            sistema += (
+                " Nesta tarefa, o campo texto deve conter somente as palavras da passagem "
+                "que responde à pergunta. Coloque a referência exclusivamente no campo fontes, "
+                "usando o id. Omita nomes e números de atos, artigos e incisos do campo texto."
+            )
             prompt = f"{REGRA_MOTOR}\n\n{prompt}"
         elif achado is not None:
             prompt = f"{_bloco_motor(achado)}\n\n{prompt}"
         inicio = time.perf_counter()
         try:
-            resposta = self.cliente.gerar(
-                sistema=SISTEMA_ANALISTA, prompt=prompt, esquema=ESQUEMA_ANALISTA
-            )
+            resposta = self.cliente.gerar(sistema=sistema, prompt=prompt, esquema=ESQUEMA_ANALISTA)
         except Exception as erro:
             registrar_evento(
                 "llm",

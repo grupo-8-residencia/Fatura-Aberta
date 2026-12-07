@@ -415,7 +415,9 @@ def test_pergunta_da_fatura_separa_achado_do_motor_da_redacao() -> None:
 
     assert resultado.origem == Origem.ANALISTA_AUDITADO
     assert resultado.achados_motor[0].valor_cobrado == Decimal("55")
-    [(_, prompt)] = cliente.chamadas
+    [(sistema, prompt)] = cliente.chamadas
+    assert "exclusivamente no campo fontes" in sistema
+    assert "REN ANEEL" not in prompt
     assert pergunta in prompt
     assert norma in prompt
     assert "A soma das linhas não confere com o total informado." not in prompt
