@@ -5,8 +5,10 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from fa_agentes import verificar_linguagem
+from fa_agentes import NivelRF15, classificar_linguagem
 from fa_api.main import app
+from fa_contratos import Citacao
+from fa_rag import carregar_corpus, chunkar_dispositivo
 
 
 def _cenario(
@@ -205,8 +207,12 @@ def test_cinco_cenarios_ponta_a_ponta(
     assert resposta.status_code == 200
     todos = resposta.json()["achados"]
 
+    corpus = [c for d in carregar_corpus() for c in chunkar_dispositivo(d)]
     for achado in todos:
-        assert verificar_linguagem(achado["descricao"]) == [], achado["descricao"]
+        citacoes = [Citacao.model_validate(c) for c in achado["citacoes"]]
+        fontes = [d for d in corpus if d.citacao in citacoes]
+        resultado = classificar_linguagem(achado["descricao"], fontes=fontes)
+        assert resultado.nivel is NivelRF15.PERMITIDO, achado["descricao"]
 
     # Os agentes acrescentam explicações (nível B ou C) com o mesmo nome de item; o veredito é o A.
     achados_a = {item["item"]: item for item in todos if item["nivel"] == "A"}
