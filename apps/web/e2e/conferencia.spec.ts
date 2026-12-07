@@ -63,6 +63,20 @@ test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
   const detalhes = await page.locator(".decision-registro summary").first().boundingBox();
   expect(detalhes?.height).toBeGreaterThanOrEqual(44);
 
+  await expect(page.getByRole("button", { name: "Limpar dados" })).toBeHidden();
+  await page.locator(".actions-menu summary").click();
+  await expect(page.getByRole("button", { name: "Editar dados" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.evaluate(axeCore.source);
+  const violacoes = await page.evaluate(async () => {
+    const { axe } = window as Window & { axe?: typeof axeCore };
+    if (!axe) throw new Error("Axe não foi carregado.");
+    const resultado = await axe.run(document, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21aa"] },
+    });
+    return resultado.violations.map(({ id }) => id);
+  });
+  expect(violacoes).toEqual([]);
   await page.getByRole("button", { name: "Limpar dados" }).click();
   await page.getByRole("button", { name: "Limpar", exact: true }).click();
   await page.getByRole("navigation").getByRole("button", { name: "Conferência" }).click();
