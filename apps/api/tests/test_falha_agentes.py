@@ -245,7 +245,7 @@ def test_perguntar_com_fatura_e_sem_vaga_abstem_por_tempo_e_preserva_o_motor(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
     monkeypatch.setattr(api_main, "_VAGAS_AGENTES", asyncio.Semaphore(0))
-    monkeypatch.setattr(api_main, "TEMPO_MAXIMO_AGENTES_SEGUNDOS", 0.01)
+    monkeypatch.setattr(api_main, "TEMPO_MAXIMO_FILA_AGENTES_SEGUNDOS", 0.01)
     resposta = _cliente().post(
         "/perguntar", json={"pergunta": "O consumo confere?", "fatura": FATURA}
     )

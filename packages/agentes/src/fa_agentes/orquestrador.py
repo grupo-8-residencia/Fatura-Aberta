@@ -25,8 +25,9 @@ from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date
+from typing import Literal
 
-from fa_agentes.analista import AnalistaNormativo, consulta_do_achado
+from fa_agentes.analista import AnalistaNormativo, RelatorioAnalise, consulta_do_achado
 from fa_agentes.auditor import Auditor, Problema, divergente
 from fa_agentes.comunicador import Comunicador, Mensagem, Persona, texto_so_referencias
 from fa_agentes.linguagem import verificar_linguagem
@@ -36,6 +37,7 @@ from fa_agentes.openrouter import RedatorCorpusOpenRouter
 from fa_agentes.pesquisador import Evidencias, Pesquisador
 from fa_contratos import Achado, Citacao, Fatura, Nivel
 from fa_rag import IndiceHibrido
+from fa_rag.prazos import em_execucao_agentes, verificar_prazo_agentes
 from fa_rag.sintese import LIMIAR_PADRAO, Resposta
 
 Motor = Callable[[Fatura], list[Achado]]
@@ -58,19 +60,31 @@ class Passo:
 
 
 @dataclass(slots=True)
+class _PassoEmCurso:
+    origem: Literal["llm", "fallback_t5"]
+    detalhe: list[str] = field(default_factory=list)
+    timeout: bool = False
+
+
+@dataclass(slots=True)
 class Rastro:
     passos: list[Passo] = field(default_factory=list)
+    llm_expirou: bool = False
 
     @contextmanager
-    def passo(self, agente: str, acao: str) -> Iterator[list[str]]:
-        """Mede o passo; o chamador preenche o detalhe na lista recebida."""
-        detalhe: list[str] = []
+    def passo(
+        self, agente: str, acao: str, *, origem: Literal["llm", "fallback_t5"] = "fallback_t5"
+    ) -> Iterator[_PassoEmCurso]:
+        """Mede o passo e publica somente metadados técnicos."""
+        atual = _PassoEmCurso(origem)
         inicio = time.perf_counter()
         falha = ""
         try:
-            yield detalhe
+            verificar_prazo_agentes()
+            yield atual
         except Exception as erro:
             falha = type(erro).__name__
+            atual.timeout = isinstance(erro, TimeoutError)
             raise
         finally:
             duracao = time.perf_counter() - inicio
@@ -81,8 +95,10 @@ class Rastro:
                 status="erro" if falha else "ok",
                 erro=falha,
                 duracao_ms=round(duracao * 1000, 2),
+                origem=atual.origem,
+                timeout=atual.timeout,
             )
-            self.passos.append(Passo(agente, acao, "; ".join(detalhe), round(duracao, 4)))
+            self.passos.append(Passo(agente, acao, "; ".join(atual.detalhe), round(duracao, 4)))
 
 
 @dataclass(frozen=True, slots=True)
@@ -252,32 +268,54 @@ class Orquestrador:
                 abstencao=ev.abstencao,
                 motivo=ev.motivo_abstencao,
             )
-            d.append(f"{len(ev.dispositivos)} dispositivo(s) vigente(s)")
+            d.detalhe.append(f"{len(ev.dispositivos)} dispositivo(s) vigente(s)")
             if ev.dispositivos:
-                d.append(
+                d.detalhe.append(
                     ", ".join(
                         f"{x.id} ({s})" for x, s in zip(ev.dispositivos, ev.scores, strict=True)
                     )
                 )
             else:
-                d.append(f"abstenção: {ev.motivo_abstencao}")
+                d.detalhe.append(f"abstenção: {ev.motivo_abstencao}")
         if ev.abstencao:
             return ev.resposta_extrativa, Origem.ABSTENCAO, (), (), ev
-        with rastro.passo("Analista", "redigir") as d:
-            relatorio = self.analista.redigir(
-                ev,
-                achado=achado,
-                resumir_norma_publica=resumir_norma_publica,
-                pergunta_fatura=pergunta_fatura,
+        usa_llm = not rastro.llm_expirou and (
+            self.analista.cliente.provedor != "falso"
+            or (
+                resumir_norma_publica
+                and self.analista.redator_publico is not None
+                and achado is None
             )
-            d.append(f"{len(relatorio.afirmacoes)} afirmação(ões) proposta(s)")
-        with rastro.passo("Auditor", "auditar") as d:
+        )
+        with rastro.passo("Analista", "redigir", origem="llm" if usa_llm else "fallback_t5") as d:
+            relatorio = None
+            if not rastro.llm_expirou:
+                try:
+                    relatorio = self.analista.redigir(
+                        ev,
+                        achado=achado,
+                        resumir_norma_publica=resumir_norma_publica,
+                        pergunta_fatura=pergunta_fatura,
+                    )
+                except TimeoutError:
+                    if not em_execucao_agentes():
+                        raise
+                    rastro.llm_expirou = True
+                    d.timeout = True
+                    d.origem = "fallback_t5"
+                    d.detalhe.append("tempo esgotado na redação; segue a síntese extrativa")
+            if relatorio is None:
+                relatorio = RelatorioAnalise(ev.consulta, ev.data_referencia, ev.dispositivos, ())
+            d.detalhe.append(f"{len(relatorio.afirmacoes)} afirmação(ões) proposta(s)")
+        with rastro.passo(
+            "Auditor", "auditar", origem="llm" if self.auditor.juiz is not None else "fallback_t5"
+        ) as d:
             auditoria = self.auditor.auditar(relatorio, achado=achado)
             if auditoria.abstencao:
                 motivos = sorted({p.motivo.value for p in auditoria.problemas}) or ["sem afirmação"]
-                d.append(f"barrou o rascunho: {', '.join(motivos)}")
+                d.detalhe.append(f"barrou o rascunho: {', '.join(motivos)}")
             else:
-                d.append(f"aprovou {len(auditoria.afirmacoes_aprovadas)} afirmação(ões)")
+                d.detalhe.append(f"aprovou {len(auditoria.afirmacoes_aprovadas)} afirmação(ões)")
         if not auditoria.abstencao:
             afirm = tuple((a.texto, a.citacoes) for a in auditoria.afirmacoes_aprovadas)
             return auditoria.resposta, Origem.ANALISTA_AUDITADO, afirm, auditoria.problemas, ev
@@ -325,7 +363,7 @@ class Orquestrador:
                 motivo_abstencao=ev.motivo_abstencao,
                 data_referencia=data_referencia,
             )
-            d.append("adaptada" if msg.adaptada else f"sem adaptação ({msg.motivo})")
+            d.detalhe.append("adaptada" if msg.adaptada else f"sem adaptação ({msg.motivo})")
         return RespostaPergunta(
             pergunta, data_referencia, resposta, origem, afirm, problemas,
             ev.motivo_abstencao, msg, tuple(rastro.passos),
@@ -346,7 +384,7 @@ class Orquestrador:
                 raise ValueError("Orquestrador sem motor: informe motor= ou achados_motor=")
             with rastro.passo("Motor", "analisar_nivel_a") as d:
                 achados_motor = self.motor(fatura)
-                d.append(f"{len(achados_motor)} achado(s)")
+                d.detalhe.append(f"{len(achados_motor)} achado(s)")
         achados = tuple(achados_motor)
         veredito = "diverge_A" if any(divergente(a) for a in achados) else "confere"
         rastro.passos.append(Passo("Motor", "veredito", veredito, 0.0))
@@ -391,7 +429,7 @@ class Orquestrador:
             msg = self.comunicador.comunicar_fatura(
                 persona, achados_motor=achados, explicacoes=explicacoes
             )
-            d.append("adaptada" if msg.adaptada else f"sem adaptação ({msg.motivo})")
+            d.detalhe.append("adaptada" if msg.adaptada else f"sem adaptação ({msg.motivo})")
         return ResultadoFatura(
             veredito, achados, tuple(explicacoes), origens, msg, tuple(rastro.passos), motivos
         )
@@ -416,7 +454,7 @@ class Orquestrador:
                 raise ValueError("Orquestrador sem motor: informe motor= ou achados_motor=")
             with rastro.passo("Motor", "analisar_nivel_a") as d:
                 achados_motor = self.motor(fatura)
-                d.append(f"{len(achados_motor)} achado(s)")
+                d.detalhe.append(f"{len(achados_motor)} achado(s)")
         else:
             rastro.passos.append(
                 Passo("Motor", "analisar_nivel_a", f"{len(achados_motor)} achado(s)", 0.0)
@@ -494,7 +532,7 @@ class Orquestrador:
         resp = Resposta(texto, norma.citacoes, False, norma.ids_fontes)
         with rastro.passo("Comunicador", f"compor para {persona.value}") as d:
             msg = Mensagem(persona, texto, tuple(norma.citacoes), adaptada=False, motivo="")
-            d.append("resposta combinada: fatura confirmada + motor + norma")
+            d.detalhe.append("resposta combinada: fatura confirmada + motor + norma")
         return RespostaFaturaPergunta(
             pergunta, resp, origem, achados, tuple(relevantes), campos,
             ev.motivo_abstencao if abstem_norma else "", msg, tuple(rastro.passos),

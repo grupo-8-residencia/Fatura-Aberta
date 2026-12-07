@@ -12,6 +12,7 @@ from typing import Any
 from urllib import error, request
 
 from fa_rag import DocumentoNormativo
+from fa_rag.prazos import abrir_http, em_execucao_agentes
 
 _URL = "https://openrouter.ai/api/v1/chat/completions"
 _MODELO = "openrouter/free"
@@ -69,9 +70,13 @@ def _pedir_resumo(chave: str, trecho_publico: str) -> str:
         data=json.dumps(corpo, ensure_ascii=False).encode("utf-8"),
     )
     req.add_unredirected_header("Authorization", f"Bearer {chave}")
-    abridor = request.build_opener(_SemRedirecionamento())
-    with abridor.open(req, timeout=_TEMPO_LIMITE_S) as resposta:
-        envelope = json.loads(resposta.read(16_384))
+    if em_execucao_agentes():
+        dados = abrir_http(req, timeout=_TEMPO_LIMITE_S, limite_bytes=16_384)
+    else:
+        abridor = request.build_opener(_SemRedirecionamento())
+        with abridor.open(req, timeout=_TEMPO_LIMITE_S) as resposta:
+            dados = resposta.read(16_384)
+    envelope = json.loads(dados)
     escolha = envelope["choices"][0]
     if isinstance(escolha, dict) and escolha.get("finish_reason") == "length":
         return ""

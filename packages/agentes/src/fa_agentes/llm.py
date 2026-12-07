@@ -1,7 +1,7 @@
 """Cliente de LLM do experimento (F5): Ollama local, cliente falso para o CI e metadados de rodada.
 
-Só biblioteca padrão. Nada de credencial no repositório: o que for sensível vem de variável de
-ambiente. O provedor padrão é o ``falso``, então o CI roda sem rede e sem modelo.
+As avaliações usam urllib. Na API, o transporte acompanha o prazo da análise.
+O provedor padrão é o ``falso``, então o CI roda sem rede e sem modelo.
 """
 
 from __future__ import annotations
@@ -19,6 +19,8 @@ from pathlib import Path
 from typing import Any, Protocol
 from urllib import error, request
 
+from fa_rag.prazos import abrir_http, prazo_llm
+
 TEMPERATURA = 0.0
 SEMENTE = 42
 URL_PADRAO = "http://localhost:11434"
@@ -28,7 +30,7 @@ _PADROES_SERVICO = {
     "FA_LLM_MODELO": "qwen2.5:1.5b",
     "FA_LLM_CONTEXTO": "4096",
     "FA_LLM_MAX_TOKENS": "220",
-    "FA_LLM_TIMEOUT_S": "15",
+    "FA_LLM_TIMEOUT_S": "55",
     "FA_LLM_KEEP_ALIVE": "30s",
 }
 
@@ -69,14 +71,23 @@ class OllamaIndisponivel(RuntimeError):
 
 def _abrir(req: request.Request, timeout: float) -> bytes:
     try:
-        with request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (URL do ambiente local)
-            data: bytes = resp.read()
-        return data
+        return abrir_http(req, timeout)
     except error.HTTPError as erro:
         erro.close()
         raise OllamaIndisponivel(f"O Ollama retornou HTTP {erro.code}.") from erro
-    except (error.URLError, ConnectionError, HTTPException) as erro:
+    except error.URLError as erro:
+        if isinstance(erro.reason, TimeoutError):
+            raise TimeoutError("Tempo limite do Ollama esgotado.") from erro
         raise OllamaIndisponivel("Não foi possível consultar o Ollama.") from erro
+    except (ConnectionError, HTTPException) as erro:
+        raise OllamaIndisponivel("Não foi possível consultar o Ollama.") from erro
+
+
+def _tempo_http(timeout: float, prazo: float | None) -> float:
+    tempo = min(timeout, prazo - time.monotonic()) if prazo is not None else timeout
+    if tempo <= 0:
+        raise TimeoutError("Tempo limite do Ollama esgotado.")
+    return tempo
 
 
 def _chave_cache(partes: Mapping[str, Any]) -> str:
@@ -103,9 +114,12 @@ class ClienteOllama:
 
     def versao(self) -> str:
         """Digest do modelo local: é a versão fixa da rodada."""
+        return self._versao(prazo_llm(self.timeout_s))
+
+    def _versao(self, prazo: float | None) -> str:
         if self._digest is None:
             req = request.Request(f"{self.url}/api/tags", method="GET")
-            dados = json.loads(_abrir(req, 15.0))
+            dados = json.loads(_abrir(req, _tempo_http(15.0, prazo)))
             achados = [m for m in dados.get("models", []) if m.get("name") == self.modelo]
             if not achados:
                 raise OllamaIndisponivel(f"Modelo {self.modelo!r} não está instalado no Ollama")
@@ -144,7 +158,9 @@ class ClienteOllama:
         self, *, sistema: str, prompt: str, esquema: Mapping[str, Any] | None = None
     ) -> RespostaLLM:
         corpo = self._payload(sistema, prompt, esquema)
-        chave = _chave_cache({"digest": self.versao(), "corpo": corpo})
+        prazo = prazo_llm(self.timeout_s)
+        digest = self._versao(prazo)
+        chave = _chave_cache({"digest": digest, "corpo": corpo})
         arquivo = self.cache_dir / f"{chave}.json" if self.cache_dir else None
         if arquivo is not None and arquivo.exists():
             guardado = json.loads(arquivo.read_text(encoding="utf-8"))
@@ -156,11 +172,11 @@ class ClienteOllama:
             method="POST",
         )
         inicio = time.perf_counter()
-        dados = json.loads(_abrir(req, self.timeout_s))
+        dados = json.loads(_abrir(req, _tempo_http(self.timeout_s, prazo)))
         resposta = RespostaLLM(
             texto=str(dados.get("message", {}).get("content", "")),
             modelo=self.modelo,
-            digest=self.versao(),
+            digest=digest,
             tokens_entrada=int(dados.get("prompt_eval_count", 0)),
             tokens_saida=int(dados.get("eval_count", 0)),
             duracao_s=round(time.perf_counter() - inicio, 3),

@@ -76,10 +76,12 @@ async def analisar_com_agentes(
     """
     if not achados_motor:
         return []
-    resultado = await asyncio.to_thread(
-        obter_orquestrador().analisar_fatura, fatura, achados_motor=list(achados_motor)
-    )
-    return list(resultado.explicacoes)
+
+    def analisar() -> list[Achado]:
+        resultado = obter_orquestrador().analisar_fatura(fatura, achados_motor=achados_motor)
+        return list(resultado.explicacoes)
+
+    return await asyncio.to_thread(analisar)
 
 
 __all__ = [
