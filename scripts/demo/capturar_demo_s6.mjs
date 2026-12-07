@@ -95,7 +95,7 @@ try {
   await p.getByRole("button", { name: "Começar", exact: true }).click();
 
   await legenda("2. Envia o PDF da fatura (sintético) e autoriza o processamento");
-  await p.locator("#pdf-fatura").setInputFiles(PDF);
+  await p.locator("#arquivo-fatura").setInputFiles(PDF);
   await p.getByRole("checkbox", { name: /concordo com o processamento/i }).check();
   t = Date.now();
   const [pdf] = await Promise.all([
@@ -145,11 +145,11 @@ try {
   await legenda(`6. Resposta com citação da norma vigente: ${origem}`);
   await tela("05-resposta-pergunta");
 
-  await p.getByRole("button", { name: "Nível B", exact: true }).click();
+  await p.getByRole("button", { name: /^Nível B \(/ }).click();
   await p.getByRole("heading", { name: "Cartões de decisão" }).scrollIntoViewIfNeeded();
   await legenda("7. Cada cartão traz categoria, nível de evidência e fonte oficial com data");
   await tela("06-filtro-nivel-b");
-  await p.getByRole("button", { name: "Todos", exact: true }).click();
+  await p.getByRole("button", { name: /^Todos \(/ }).click();
 
   const registro = p.locator(".decision-registro summary").first();
   await registro.scrollIntoViewIfNeeded();
@@ -164,8 +164,11 @@ try {
   await legenda("9. O relatório pode ser baixado para pedir esclarecimento à distribuidora");
 
   // Segunda modalidade: foto.
+  await p.getByText("Mais ações").click();
   await p.getByRole("button", { name: "Editar dados" }).click();
-  const foto = p.locator("#foto-fatura");
+  // Depois da primeira leitura, o envio fica recolhido para dar espaço aos campos.
+  await p.getByText("Trocar o arquivo ou a forma de envio").click();
+  const foto = p.locator("#arquivo-fatura");
   await foto.scrollIntoViewIfNeeded();
   await legenda("10. A pessoa envia uma foto sintética para leitura");
   await foto.setInputFiles(FOTO);

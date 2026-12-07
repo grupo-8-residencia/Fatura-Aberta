@@ -20,7 +20,7 @@ Resultados
 
 [A] Consumo medido — Compatível
 As diferenças de leitura, ajustadas pelas constantes dos medidores, conferem com o consumo informado.
-Valor calculado: 120,0000000 · Valor na fatura: 120,00
+Valor calculado: 120,00 · Valor na fatura: 120,00
 Regra aplicada: A2: soma das diferenças de leitura ajustadas pelas constantes
 Cálculo: calculado = 120.0000000; informado = 120.00
 Limitação: Checagem feita só com os valores impressos na fatura informada
@@ -55,7 +55,7 @@ Limitação: Checagem feita só com os valores impressos na fatura informada
 
 [B] Tarifa TUSD+TE — Divergência identificada
 A tarifa TUSD+TE sem tributos impressa na fatura (R$ 0.82000000/kWh) difere do valor constante na tabela tarifária oficial consultada (R$ 0.82672/kWh na Tarifa de Aplicação sem tributos — fonte: ANEEL — Luz na Tarifa / Base de Dados das Tarifas das Distribuidoras de Energia Elétrica (REH Nº 3.542, DE 21 DE OUTUBRO DE 2025), data da tabela: 2026-10-29).
-Valor calculado: 0,82672 · Valor na fatura: 0,82000000
+Valor calculado: 0,82672 · Valor na fatura: 0,82000
 Regra aplicada: B1: TUSD+TE contra a Tarifa de Aplicação da tabela ANEEL
 Cálculo: calculado = 0.82672; informado = 0.82000000
 Consulta: 29/10/2026

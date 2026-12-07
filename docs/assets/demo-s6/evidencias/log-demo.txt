@@ -1,18 +1,17 @@
-2026-12-04T11:35:06.591Z https://fatura-aberta.onrender.com
-/api/ready {"status":"ok","capacidades":{"tarifas":true,"corpus":true,"foto":true,"pdf_digitalizado":true}} (728 ms)
-extração do PDF: 314 ms
-análise + agentes: 295 ms
-mensagem após a foto: ["Campos lidos da foto. Confira quantidades, tarifas e os demais valores antes de continuar."]
-leitura da foto: 5157 ms
+2026-12-07T18:51:56.757Z http://127.0.0.1:3002
+/api/ready {"status":"ok","capacidades":{"tarifas":true,"corpus":true,"foto":true,"pdf_digitalizado":false}} (31 ms)
+extração do PDF: 274 ms
+análise + agentes: 301 ms
+leitura da foto: 29889 ms
 resumo das chamadas: {
  "/api/extrair": {
   "status": 200,
-  "request_id": "e1255c6c-bf90-4697-bc75-947f5398bbf3",
+  "request_id": "c3269286-4229-45d6-9ec2-606c5f85c056",
   "niveis": {}
  },
  "/api/analisar": {
   "status": 200,
-  "request_id": "ba5bcd55-1474-4388-a64b-a4638fd77018",
+  "request_id": "5890bc5d-b1c4-4cdc-8853-c5b7ad7c17c0",
   "agentes": "concluido",
   "aviso": null,
   "achados": 7,
@@ -23,12 +22,17 @@ resumo das chamadas: {
  },
  "/api/perguntar": {
   "status": 200,
-  "request_id": "4c6b1096-dd95-4685-84a4-f9d884da98d7",
+  "request_id": "c9cd5218-4791-42a0-9b06-7d1aa3d2e6cf",
   "origem": "pesquisador_extrativo",
   "aviso": null,
   "achados": 7,
   "niveis": {}
+ },
+ "/api/extrair-foto": {
+  "status": 200,
+  "request_id": "f0ad3425-122a-41ee-9335-654cc23ddfd2",
+  "niveis": {}
  }
 }
-/api/metricas: {"requisicoes_analisadas":4,"duracao_media_segundos":0.166061}
-erros no console: 0 []
+/api/metricas: {"requisicoes_analisadas":2,"duracao_media_segundos":0.002486,"analisar_p95_amostras":2,"analisar_p95_segundos":0.003406,"analisar_duracao_ultima_segundos":0.003386,"perguntar_p95_amostras":2,"perguntar_p95_segundos":0.015346,"perguntar_duracao_ultima_segundos":0.012772,"extrair_pdf_p95_amostras":2,"extrair_pdf_p95_segundos":0.009744,"extrair_pdf_duracao_ultima_segundos":0.005626,"extrair_foto_p95_amostras":2,"extrair_foto_p95_segundos":76.387887,"extrair_foto_duracao_ultima_segundos":29.752452,"extracao_p95_amostras":4,"extracao_p95_segundos":76.385222,"extracao_duracao_ultima_segundos":29.749452,"motor_p95_amostras":4,"motor_p95_segundos":0.000583,"motor_duracao_ultima_segundos":0.000282,"rag_p95_amostras":2,"rag_p95_segundos":0.0035,"rag_duracao_ultima_segundos":0.00328,"agentes_p95_amostras":4,"agentes_p95_segundos":0.007464,"agentes_duracao_ultima_segundos":0.005905,"pesquisador_p95_amostras":2,"pesquisador_p95_segundos":0.0035,"pesquisador_duracao_ultima_segundos":0.00328,"analista_p95_amostras":2,"analista_p95_segundos":0.00015,"analista_duracao_ultima_segundos":0.00014,"auditor_p95_amostras":2,"auditor_p95_segundos":0.00003,"auditor_duracao_ultima_segundos":0.00002,"comunicador_p95_amostras":4,"comunicador_p95_segundos":0.00126,"comunicador_duracao_ultima_segundos":0}
+erros no console: 0 erros da página: 0
