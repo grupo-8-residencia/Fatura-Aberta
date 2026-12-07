@@ -275,6 +275,27 @@ def test_erro_inesperado_vira_500_com_corpo_e_request_id(
     assert "ZeroDivisionError" in _log_sem_pii(caplog)
 
 
+def test_erro_inesperado_em_perguntar_nao_expoe_dados(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    def quebrar(_: Fatura) -> list[Achado]:
+        raise ZeroDivisionError(PII)
+
+    monkeypatch.setattr(api_main, "analisar_nivel_a", quebrar)
+    with caplog.at_level(logging.WARNING, logger="fa_api"):
+        resposta = _cliente().post(
+            "/perguntar", json={"pergunta": "O consumo confere?", "fatura": FATURA}
+        )
+
+    assert resposta.status_code == 500
+    assert resposta.json() == {
+        "detail": api_main.MSG_ERRO_INTERNO,
+        "request_id": resposta.headers["X-Request-ID"],
+    }
+    assert PII not in resposta.text
+    assert "ZeroDivisionError" in _log_sem_pii(caplog)
+
+
 @pytest.mark.parametrize(
     ("recebido", "ecoa"),
     [(ID_VALIDO, True), ("123.456.789-00", False), ("tem espaco", False), ("x" * 65, False)],
