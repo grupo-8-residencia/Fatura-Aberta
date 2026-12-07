@@ -195,19 +195,19 @@ antes de declarar concluída a homologação com faturas reais.
 
 ### Ativar OpenRouter gratuito no Render
 
-Mantenha `FA_LLM_PROVEDOR=falso` ou deixe a variável ausente para usar as citações
-extraídas do corpus local. O motor de conferência, a leitura de fotos e os PDFs
-funcionam com este perfil. Ele é o padrão do serviço Render Free.
+A imagem do Render define `FA_LLM_PROVEDOR=openrouter` para perguntas avulsas.
+O serviço usa citações extraídas do corpus local enquanto a chave estiver ausente.
 
 1. Abra [API Keys no OpenRouter](https://openrouter.ai/settings/keys) e crie uma
    chave exclusiva para o Fatura Aberta. Use a conta gratuita sem adicionar
    créditos nem ativar recarga automática. A cota anunciada para o perfil
    gratuito é de 50 requisições por dia. [Cotas e modelos gratuitos](https://openrouter.ai/collections/free-models/)
 2. Abra [Environment do serviço fatura-aberta](https://dashboard.render.com/web/srv-dc86lcs0916s73aqr43g/env).
-   Em **Environment Variables**, adicione `FA_LLM_PROVEDOR` com valor `openrouter`
-   e `OPENROUTER_API_KEY` com a chave na coluna **Value**. Guarde a chave apenas
-   no ambiente do servidor. Evite incluí-la no Git, nas variáveis `NEXT_PUBLIC_*`,
-   no chat ou em capturas de tela.
+   Em **Environment Variables**, adicione `OPENROUTER_API_KEY` com a chave na
+   coluna **Value**. Se `FA_LLM_PROVEDOR` estiver configurado no painel, defina-o
+   como `openrouter` para que o valor do painel acompanhe o padrão da imagem.
+   Guarde a chave apenas no ambiente do servidor. Evite incluí-la no Git, nas
+   variáveis `NEXT_PUBLIC_*`, no chat ou em capturas de tela.
 3. Selecione **Save and deploy** para aplicar as variáveis ao build existente.
    Aguarde o estado **Live**. Para retornar ao perfil extrativo, defina
    `FA_LLM_PROVEDOR=falso`, remova a chave do ambiente e aplique as mudanças.
