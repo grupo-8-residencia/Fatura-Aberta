@@ -224,7 +224,8 @@ dispositivos. Detalhes, intervalos e limites no [relatório S4](../avaliacao/rel
 - **Latência.** A fila e a execução dos agentes têm prazos independentes. Se o Ollama
   exceder o seu prazo, o Analista recorre ao fallback extrativo T5 dentro do orçamento
   da análise. Se a fila ou a execução exceder o prazo da API, os achados do motor
-  seguem disponíveis. Veja os [prazos e limites por provedor](../operacao/deploy-observabilidade-carga.md#prazos-e-concorrencia-dos-agentes).
+  seguem disponíveis. A vaga é liberada quando o HTTP é encerrado; a thread pode terminar
+  depois se ainda estiver processando etapas locais. Veja os [prazos e limites por provedor](../operacao/deploy-observabilidade-carga.md#prazos-e-concorrencia-dos-agentes).
 - **Juiz LLM.** Reprovado na calibração; fica desligado.
 - **Comunicador determinístico.** As mensagens seguem modelos de texto; a legibilidade com usuários
   reais (RNF-08) só é testada na S7.

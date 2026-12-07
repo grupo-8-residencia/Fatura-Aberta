@@ -52,8 +52,7 @@ FRENTE = "F5"
 
 def provedor_llm_servico() -> str:
     """Seleciona o perfil de geração da API, com configuração explícita por ambiente."""
-    padrao = "openrouter" if os.getenv("FA_AMBIENTE") == "producao" else "falso"
-    return (os.getenv("FA_LLM_PROVEDOR", "").strip() or padrao).lower()
+    return (os.getenv("FA_LLM_PROVEDOR", "").strip() or "falso").lower()
 
 
 @lru_cache(maxsize=1)

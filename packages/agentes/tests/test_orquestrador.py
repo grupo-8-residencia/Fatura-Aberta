@@ -225,7 +225,8 @@ def test_openrouter_rascunho_truncado_nao_pausa_outros_dispositivos(
     ("ambiente", "configurado", "esperado"),
     [
         ("local", "", "falso"),
-        ("producao", "", "openrouter"),
+        ("producao", "", "falso"),
+        ("producao", "openrouter", "openrouter"),
         ("producao", " falso ", "falso"),
         ("local", "ollama", "ollama"),
     ],
@@ -243,7 +244,7 @@ def test_producao_seleciona_redator_openrouter(
     monkeypatch: pytest.MonkeyPatch, modelo: str
 ) -> None:
     monkeypatch.setenv("FA_AMBIENTE", "producao")
-    monkeypatch.delenv("FA_LLM_PROVEDOR", raising=False)
+    monkeypatch.setenv("FA_LLM_PROVEDOR", "openrouter")
     monkeypatch.setenv("OPENROUTER_API_KEY", "chave-de-teste")
     monkeypatch.setenv("FA_OPENROUTER_MODELO", modelo)
     monkeypatch.setenv("FA_RAG_EMBEDDER", "ollama:bge-m3")
@@ -259,7 +260,7 @@ def test_producao_seleciona_redator_openrouter(
 
 def test_openrouter_sem_chave_mantem_indice_local(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FA_AMBIENTE", "producao")
-    monkeypatch.delenv("FA_LLM_PROVEDOR", raising=False)
+    monkeypatch.setenv("FA_LLM_PROVEDOR", "openrouter")
     monkeypatch.setenv("FA_RAG_EMBEDDER", "ollama:bge-m3")
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     obter_orquestrador.cache_clear()

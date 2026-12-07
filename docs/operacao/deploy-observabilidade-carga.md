@@ -223,8 +223,8 @@ antes de declarar concluída a homologação com faturas reais.
 
 ### Ativar OpenRouter gratuito no Render
 
-A imagem Render seleciona OpenRouter por padrão em produção. A chave habilita
-o resumo de normas públicas. Sem a chave, a API usa as citações extraídas do
+A imagem Render usa o perfil extrativo até `FA_LLM_PROVEDOR=openrouter` ser configurado
+explicitamente. A chave habilita o resumo de normas públicas. Sem a chave, a API usa as citações extraídas do
 corpus local e segue conferindo faturas, fotos e PDFs.
 
 1. Abra [API Keys no OpenRouter](https://openrouter.ai/settings/keys) e crie uma
