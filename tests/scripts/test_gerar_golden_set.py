@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import shutil
+import subprocess
 from collections import Counter
 from pathlib import Path
 
@@ -85,16 +87,27 @@ def test_verificar_detecta_crlf_com_mensagem_de_politica_fim_de_linha(tmp_path: 
 
 def test_golden_set_sem_crlf_e_politica_declarada_no_gitattributes() -> None:
     raiz = FIXO.parents[1]
-    gitattributes = (raiz / ".gitattributes").read_text(encoding="utf-8")
-    for regra in (
-        "dados/golden-set/perguntas.jsonl text eol=lf",
-        "dados/golden-set/faturas_sinteticas.jsonl text eol=lf",
-        "dados/golden-set/distribuicao_anotadores.md text eol=lf",
-        "dados/golden-set/checksums.sha256 text eol=lf",
-        "*.csv text eol=lf",
-    ):
-        assert regra in gitattributes
+    assert (raiz / ".gitattributes").is_file()
 
-    for arquivo in FIXO.rglob("*"):
-        if arquivo.is_file() and arquivo.name != ".gitkeep":
-            assert b"\r\n" not in arquivo.read_bytes(), f"CRLF encontrado em {arquivo}"
+    arquivos = sorted(
+        arquivo for arquivo in FIXO.rglob("*") if arquivo.is_file() and arquivo.name != ".gitkeep"
+    )
+    assert arquivos
+
+    for arquivo in arquivos:
+        assert b"\r\n" not in arquivo.read_bytes(), f"CRLF encontrado em {arquivo}"
+
+    git = shutil.which("git")
+    if git and (raiz / ".git").exists():
+        relativos = [arquivo.relative_to(raiz).as_posix() for arquivo in arquivos]
+        resultado = subprocess.run(
+            [git, "check-attr", "eol", "--", *relativos],
+            cwd=raiz,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        linhas = [linha.strip() for linha in resultado.stdout.splitlines() if linha.strip()]
+        assert len(linhas) == len(relativos)
+        for linha in linhas:
+            assert linha.endswith(": eol: lf"), f"Atributo EOL inesperado: {linha}"
