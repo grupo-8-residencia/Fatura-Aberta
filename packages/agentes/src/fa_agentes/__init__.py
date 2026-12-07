@@ -4,6 +4,7 @@ import asyncio
 import os
 from collections.abc import Sequence
 from functools import lru_cache
+from pathlib import Path
 
 from fa_agentes.analista import (
     Afirmacao,
@@ -52,14 +53,17 @@ FRENTE = "F5"
 @lru_cache(maxsize=1)
 def obter_orquestrador() -> Orquestrador:
     """Inicializa o corpus e o perfil de geração uma vez por processo."""
+    caminho = os.environ.get("FA_RAG_ARQUIVO_VETORES")
+    arquivo_vetores = Path(caminho) if caminho else None
     if os.environ.get("FA_LLM_PROVEDOR", "falso").lower() == "openrouter":
         # A recuperação fica local mesmo com configuração antiga de embeddings via Ollama.
-        indice = IndiceHibrido.do_corpus(embedder=EmbedderHash())
+        indice = IndiceHibrido.do_corpus(embedder=EmbedderHash(), arquivo_vetores=arquivo_vetores)
         chave = os.environ.get("OPENROUTER_API_KEY", "").strip()
         redator = RedatorCorpusOpenRouter(chave, indice.documentos) if chave else None
         return Orquestrador(indice, ClienteFalso(registrar_chamadas=False), redator_publico=redator)
 
-    return Orquestrador(IndiceHibrido.do_corpus(), criar_cliente_servico(os.environ))
+    indice = IndiceHibrido.do_corpus(arquivo_vetores=arquivo_vetores)
+    return Orquestrador(indice, criar_cliente_servico(os.environ))
 
 
 async def analisar_com_agentes(

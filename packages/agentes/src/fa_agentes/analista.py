@@ -10,11 +10,13 @@ Auditor (``auditor.py``).
 from __future__ import annotations
 
 import json
+import time
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
 
 from fa_agentes.llm import ClienteLLM
+from fa_agentes.observabilidade import registrar_evento
 from fa_agentes.openrouter import RedatorCorpusOpenRouter
 from fa_agentes.pesquisador import Evidencias, Pesquisador
 from fa_contratos import Achado, Citacao
@@ -31,9 +33,12 @@ SISTEMA_ANALISTA = (
 )
 
 REGRA_MOTOR = (
-    "O resultado do motor determinístico abaixo é definitivo: não refaça a conta, não mude o "
-    "veredito e não escreva números que não estejam nele ou nos dispositivos. Explique qual "
-    "regra dos dispositivos se aplica ao item."
+    "A resposta já apresenta o cálculo e o veredito do motor. Redija apenas a fundamentação "
+    "normativa: no máximo uma afirmação curta, com a condição e a regra do dispositivo que "
+    "fundamenta a pergunta. Selecione uma passagem literal curta que contenha a condição e "
+    "a regra. Escreva em texto somente essa passagem, sem título, número do artigo ou valores "
+    "da fatura. Em fontes, copie o id do dispositivo. Se a norma não sustentar "
+    'a afirmação, devolva {"afirmacoes": []}.'
 )
 
 ESQUEMA_ANALISTA: dict[str, Any] = {
@@ -196,8 +201,30 @@ class AnalistaNormativo:
         prompt = _prompt(consulta, dispositivos, data)
         if achado is not None:
             prompt = f"{_bloco_motor(achado)}\n\n{prompt}"
-        resposta = self.cliente.gerar(
-            sistema=SISTEMA_ANALISTA, prompt=prompt, esquema=ESQUEMA_ANALISTA
+        inicio = time.perf_counter()
+        try:
+            resposta = self.cliente.gerar(
+                sistema=SISTEMA_ANALISTA, prompt=prompt, esquema=ESQUEMA_ANALISTA
+            )
+        except Exception as erro:
+            registrar_evento(
+                "llm",
+                provedor=self.cliente.provedor,
+                modelo=self.cliente.modelo,
+                status="erro",
+                erro=type(erro).__name__,
+                duracao_ms=round((time.perf_counter() - inicio) * 1000, 2),
+            )
+            raise
+        registrar_evento(
+            "llm",
+            provedor=self.cliente.provedor,
+            modelo=resposta.modelo,
+            digest=resposta.digest,
+            status="ok",
+            do_cache=resposta.do_cache,
+            tokens_saida=resposta.tokens_saida,
+            duracao_ms=round((time.perf_counter() - inicio) * 1000, 2),
         )
         por_id = {d.id: d for d in dispositivos}
         return RelatorioAnalise(

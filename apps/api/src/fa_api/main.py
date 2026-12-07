@@ -6,6 +6,7 @@ import binascii
 import contextlib
 import contextvars
 import functools
+import json
 import logging
 import os
 import re
@@ -13,7 +14,7 @@ import shutil
 import traceback
 import uuid
 from collections import deque
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Mapping
 from datetime import date
 from math import ceil
 from threading import Lock
@@ -34,6 +35,8 @@ from fa_agentes import (
     obter_orquestrador,
     verificar_linguagem,
 )
+from fa_agentes.llm import OllamaIndisponivel
+from fa_agentes.observabilidade import ouvinte, registrar_evento
 from fa_api import __version__
 from fa_api.documentos import (
     MAX_PIXELS,
@@ -48,9 +51,18 @@ from fa_contratos import Achado, Citacao, Fatura
 from fa_extracao import ErroExtracao, FaturaCandidata, VlmIndisponivel
 from fa_motor import analisar_nivel_a, analisar_nivel_b_api
 from fa_motor.nivel_b import carregar_tabela_tarifas_versionada
-from fa_rag import carregar_corpus
+from fa_rag import ErroPersistenciaIndice, carregar_corpus
 
 logger = logging.getLogger("fa_api")
+logger_fluxo = logging.getLogger("uvicorn.error.fluxo")
+# Na configuração padrão, o Uvicorn instala seu próprio handler e deixa a raiz sem destino.
+# Compartilha esse destino com a biblioteca RAG apenas quando ela não tem configuração própria.
+logger_rag = logging.getLogger("fa_rag.vector_store")
+if not logger_rag.hasHandlers():
+    for handler in logging.getLogger("uvicorn").handlers:
+        logger_rag.addHandler(handler)
+    if logger_rag.handlers and logger_rag.level == logging.NOTSET:
+        logger_rag.setLevel(logging.getLogger("uvicorn").getEffectiveLevel())
 
 # Somente UUIDs v4 podem ser propagados. Texto livre no cabeçalho pode conter dados pessoais.
 _REQUEST_ID: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
@@ -59,6 +71,14 @@ _REQUEST_ID_VALIDO = re.compile(
 )
 
 StatusAgentes = Literal["concluido", "tempo_esgotado", "indisponivel", "nao_executado"]
+
+
+def _escrever_evento(evento: str, campos: Mapping[str, object]) -> None:
+    logger_fluxo.info(
+        json.dumps(
+            {"evento": evento, "request_id": _REQUEST_ID.get(), **campos}, ensure_ascii=False
+        )
+    )
 
 
 def _registrar_falha(contexto: str, erro: BaseException, nivel: int = logging.ERROR) -> None:
@@ -70,6 +90,7 @@ def _registrar_falha(contexto: str, erro: BaseException, nivel: int = logging.ER
     logger.log(
         nivel, "%s: %s (request_id=%s)\n%s", contexto, type(erro).__name__, _REQUEST_ID.get(), pilha
     )
+    registrar_evento("falha", etapa=contexto, erro=type(erro).__name__)
 
 
 # O Ollama ganha tempo para carregar o modelo e usa uma vaga por padrão.
@@ -401,16 +422,27 @@ async def _com_request_id(
     recebido = request.headers.get("x-request-id", "")
     rid = recebido if _REQUEST_ID_VALIDO.fullmatch(recebido) else str(uuid.uuid4())
     token = _REQUEST_ID.set(rid)
+    observacao = ouvinte.set(_escrever_evento)
     inicio = perf_counter()
     try:
-        resposta = await call_next(request)
-    except Exception as erro:
-        _registrar_falha("erro não tratado", erro)
-        resposta = _resposta_erro_interno(rid)
+        try:
+            resposta = await call_next(request)
+        except Exception as erro:
+            _registrar_falha("erro não tratado", erro)
+            resposta = _resposta_erro_interno(rid)
+        if request.method == "POST":
+            duracao = perf_counter() - inicio
+            metricas.registrar_rota(request.url.path, duracao)
+            # A rota registrada pelo framework nunca inclui a query nem o caminho livre do usuário.
+            registrar_evento(
+                "requisicao",
+                rota=getattr(request.scope.get("route"), "path", "desconhecida"),
+                status_http=resposta.status_code,
+                duracao_ms=round(duracao * 1000, 2),
+            )
     finally:
+        ouvinte.reset(observacao)
         _REQUEST_ID.reset(token)
-    if request.method == "POST":
-        metricas.registrar_rota(request.url.path, perf_counter() - inicio)
     resposta.headers["X-Request-ID"] = rid
     return resposta
 
@@ -827,6 +859,18 @@ def _fatura_hostil(fatura: Fatura) -> bool:
 async def perguntar(pedido: PedidoPergunta, response: Response) -> RespostaPerguntaAPI:
     """Pergunta regulatória respondida pelos 4 agentes, opcionalmente com fatura confirmada."""
     response.headers["Cache-Control"] = "no-store"
+    resultado = await _processar_pergunta(pedido)
+    registrar_evento(
+        "resposta",
+        modo=resultado.modo,
+        origem=resultado.origem,
+        abstencao=resultado.abstencao,
+        citacoes=len(resultado.citacoes),
+    )
+    return resultado
+
+
+async def _processar_pergunta(pedido: PedidoPergunta) -> RespostaPerguntaAPI:
     from fa_extracao import contem_instrucao_controle
 
     pergunta_hostil = contem_instrucao_controle(pedido.pergunta)
@@ -884,6 +928,18 @@ def _classificar_falha(contexto: str, erro: Exception) -> tuple[str, str]:
     if isinstance(erro, TimeoutError):
         _registrar_falha(f"agentes excederam o tempo limite em {contexto}", erro, logging.WARNING)
         return MSG_AGENTES_TEMPO_ESGOTADO, "agentes_tempo_esgotado"
+    if isinstance(erro, ErroPersistenciaIndice):
+        _registrar_falha("armazenamento do índice vetorial indisponível", erro)
+        return (
+            "A consulta às normas está indisponível. Tente novamente em instantes.",
+            "indice_indisponivel",
+        )
+    if isinstance(erro, OllamaIndisponivel):
+        _registrar_falha("modelo local indisponível", erro)
+        return (
+            "O modelo local está indisponível para explicar a norma. Tente novamente em instantes.",
+            "llm_indisponivel",
+        )
     _registrar_falha(f"agentes indisponíveis em {contexto}", erro)
     return MSG_AGENTES_INDISPONIVEIS, "agentes_indisponiveis"
 

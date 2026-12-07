@@ -31,6 +31,7 @@ from fa_agentes.auditor import Auditor, Problema, divergente
 from fa_agentes.comunicador import Comunicador, Mensagem, Persona, texto_so_referencias
 from fa_agentes.linguagem import verificar_linguagem
 from fa_agentes.llm import ClienteLLM
+from fa_agentes.observabilidade import registrar_evento
 from fa_agentes.openrouter import RedatorCorpusOpenRouter
 from fa_agentes.pesquisador import Evidencias, Pesquisador
 from fa_contratos import Achado, Citacao, Fatura, Nivel
@@ -65,12 +66,23 @@ class Rastro:
         """Mede o passo; o chamador preenche o detalhe na lista recebida."""
         detalhe: list[str] = []
         inicio = time.perf_counter()
+        falha = ""
         try:
             yield detalhe
+        except Exception as erro:
+            falha = type(erro).__name__
+            raise
         finally:
-            self.passos.append(
-                Passo(agente, acao, "; ".join(detalhe), round(time.perf_counter() - inicio, 4))
+            duracao = time.perf_counter() - inicio
+            registrar_evento(
+                "agente",
+                agente=agente,
+                acao=acao,
+                status="erro" if falha else "ok",
+                erro=falha,
+                duracao_ms=round(duracao * 1000, 2),
             )
+            self.passos.append(Passo(agente, acao, "; ".join(detalhe), round(duracao, 4)))
 
 
 @dataclass(frozen=True, slots=True)
@@ -233,6 +245,12 @@ class Orquestrador:
     ]:
         with rastro.passo("Pesquisador", "buscar_com_citacao") as d:
             ev = self.pesquisador.buscar_com_citacao(consulta, data_referencia=data_referencia)
+            registrar_evento(
+                "rag",
+                ids_fontes=[doc.id for doc in ev.dispositivos],
+                abstencao=ev.abstencao,
+                motivo=ev.motivo_abstencao,
+            )
             d.append(f"{len(ev.dispositivos)} dispositivo(s) vigente(s)")
             if ev.dispositivos:
                 d.append(
