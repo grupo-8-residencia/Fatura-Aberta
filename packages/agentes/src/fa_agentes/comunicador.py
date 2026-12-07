@@ -95,10 +95,10 @@ class Comunicador:
         entrada: set[str],
         original: str,
         cit: tuple[Citacao, ...],
+        *,
+        trechos_literais: Sequence[str] = (),
     ) -> Mensagem:
-        # Exceção do RF-15: trecho literal da norma entre aspas, se a mensagem traz a citação.
-        literal = bool(cit)
-        proibidas = [v.termo for v in verificar_linguagem(texto, permitir_citacao_literal=literal)]
+        proibidas = [v.termo for v in verificar_linguagem(texto, trechos_literais=trechos_literais)]
         novos = _numeros(texto) - entrada
         if not proibidas and not novos:
             return Mensagem(persona, texto, cit, adaptada=True)
@@ -109,7 +109,7 @@ class Comunicador:
         )
         # Sem adaptação, entrega o original, mas nunca com termo vedado pelo RF-15: nesse caso,
         # só a referência aos dispositivos.
-        limpo = not verificar_linguagem(original, permitir_citacao_literal=literal)
+        limpo = not verificar_linguagem(original, trechos_literais=trechos_literais)
         reserva = original if limpo else texto_so_referencias(cit)
         return Mensagem(persona, reserva, cit, adaptada=False, motivo=motivo)
 
@@ -123,6 +123,7 @@ class Comunicador:
         abstencao: bool,
         motivo_abstencao: str = "",
         data_referencia: date | None = None,
+        trechos_literais: Sequence[str] = (),
     ) -> Mensagem:
         """Resposta a uma pergunta normativa, já auditada (ou extrativa, ou abstenção)."""
         p = Persona(persona)
@@ -169,7 +170,9 @@ class Comunicador:
             data_referencia.strftime("%d/%m/%Y") if data_referencia else "",
             citacoes=cit,
         )
-        return self._conferir(p, texto_final, entrada, texto_original, cit)
+        return self._conferir(
+            p, texto_final, entrada, texto_original, cit, trechos_literais=trechos_literais
+        )
 
     def comunicar_fatura(
         self,

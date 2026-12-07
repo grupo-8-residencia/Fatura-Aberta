@@ -419,6 +419,41 @@ def test_fallback_transcreve_trecho_literal_com_termo_da_norma_entre_aspas() -> 
         assert r.resposta.citacoes[0].dispositivo == "art. 323, § 2º"
 
 
+@pytest.mark.parametrize(
+    ("conclusao", "codigo"),
+    [
+        ("Possível cobrança indevida.", "N2/qualificacao_ambigua"),
+        ("A sua cobrança configura fraude.", "N3/qualificacao_juridica"),
+    ],
+)
+def test_rf15_conserva_t5_e_rastro_ao_barrar_o_rascunho(conclusao: str, codigo: str) -> None:
+    pergunta = "O que a distribuidora deve fazer com o valor pago a maior pelo consumidor?"
+    fonte = DOBRO.citacao
+    citacao = f"{fonte.ato}, {fonte.dispositivo}: “{DOBRO.texto}”"
+    indice = IndiceHibrido([DOBRO])
+    gerador = _llm((f"{citacao}\n{conclusao}", [DOBRO.id]))
+    resultado = Orquestrador(indice, gerador).responder_pergunta(pergunta, data_referencia=DATA)
+    assert resultado.origem == Origem.PESQUISADOR_EXTRATIVO
+    assert DOBRO.texto in resultado.resposta.texto and DOBRO.texto in resultado.mensagem.texto
+    assert conclusao not in resultado.resposta.texto and conclusao not in resultado.mensagem.texto
+    assert any(codigo in passo.detalhe for passo in resultado.rastro if passo.agente == "Auditor")
+
+
+def test_auditor_aceita_apenas_transcricao_fiel_da_fonte_vigente() -> None:
+    pergunta = "O que a distribuidora deve fazer com o valor pago a maior pelo consumidor?"
+    fonte = DOBRO.citacao
+    referencia = f"{fonte.ato}, {fonte.dispositivo}"
+    indice = IndiceHibrido([DOBRO])
+    for trecho, origem in (
+        (DOBRO.texto, Origem.ANALISTA_AUDITADO),
+        ("A distribuidora agiu de má-fé.", Origem.PESQUISADOR_EXTRATIVO),
+    ):
+        gerador = _llm((f"{referencia}: “{trecho}”", [DOBRO.id]))
+        resultado = Orquestrador(indice, gerador).responder_pergunta(pergunta, data_referencia=DATA)
+        assert resultado.origem == origem
+        assert resultado.trechos_literais and DOBRO.texto in resultado.mensagem.texto
+
+
 def test_termo_vedado_fora_das_aspas_continua_bloqueado() -> None:
     assert verificar_linguagem("Cabe devolução em dobro.", permitir_citacao_literal=True)
     assert verificar_linguagem("“devolução em dobro”")  # sem a exceção ligada, bloqueia

@@ -5,7 +5,7 @@ Regras (todas determinísticas; o juiz LLM é opcional e só pode rejeitar, nunc
 1. a afirmação tem citação, e todo ``id`` citado é um dispositivo realmente recuperado;
 2. a citação copiada é a do dispositivo e o dispositivo estava vigente na data de referência;
 3. o texto tem lastro nos dispositivos citados (palavras de conteúdo e números);
-4. nenhuma expressão proibida pelo RF-15;
+4. a linguagem é permitida pelo RF-15;
 5. no fluxo de fatura, o texto não contradiz o veredito do motor determinístico.
 
 Política estrita: se qualquer afirmação reprovar, a resposta final vira abstenção.
@@ -21,7 +21,7 @@ from enum import StrEnum
 from typing import Any
 
 from fa_agentes.analista import Afirmacao, RelatorioAnalise
-from fa_agentes.linguagem import verificar_linguagem
+from fa_agentes.linguagem import NivelRF15, Violacao, classificar_linguagem
 from fa_agentes.llm import ClienteLLM
 from fa_contratos import Achado, Categoria, Citacao, Nivel, RegistroAuditavel
 from fa_rag import DocumentoNormativo
@@ -48,6 +48,7 @@ class Motivo(StrEnum):
     CITACAO_DIVERGENTE = "citacao_divergente"
     FORA_DE_VIGENCIA = "fora_de_vigencia"
     SEM_SUPORTE = "sem_suporte"
+    LINGUAGEM_EXIGE_REVISAO = "linguagem_exige_revisao"
     LINGUAGEM_PROIBIDA = "linguagem_proibida"
     JUIZ_REJEITOU = "juiz_rejeitou"
     VEREDITO_ALTERADO = "veredito_alterado"
@@ -85,6 +86,7 @@ class Problema:
     afirmacao: str
     motivo: Motivo
     detalhe: str = ""
+    rf15: Violacao | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -136,15 +138,30 @@ class Auditor:
         contexto: dict[str, DocumentoNormativo],
         data: date,
     ) -> list[Problema]:
+        docs = [contexto[i] for i in a.ids_fontes if i in contexto]
+        vigentes = [d for d in docs if d.citacao in a.citacoes and d.vigente_em(data)]
+        classificacao = classificar_linguagem(a.texto, fontes=vigentes)
+        # Não existe revisão humana síncrona neste fluxo. Os níveis 2 e 3 rejeitam o rascunho
+        # e acionam a mesma reserva T5, com motivos distintos para auditoria.
+        problemas = [
+            Problema(
+                a.texto,
+                Motivo.LINGUAGEM_PROIBIDA
+                if ocorrencia.nivel is NivelRF15.PROIBIDO
+                else Motivo.LINGUAGEM_EXIGE_REVISAO,
+                ocorrencia.termo,
+                ocorrencia,
+            )
+            for ocorrencia in classificacao.ocorrencias
+            if ocorrencia.nivel is not NivelRF15.PERMITIDO
+        ]
         if not a.ids_fontes:
-            return [Problema(a.texto, Motivo.SEM_CITACAO)]
-        problemas: list[Problema] = []
+            return [Problema(a.texto, Motivo.SEM_CITACAO), *problemas]
         desconhecidas = [i for i in a.ids_fontes if i not in contexto]
         if desconhecidas:
             problemas.append(
                 Problema(a.texto, Motivo.CITACAO_INVENTADA, ", ".join(sorted(desconhecidas)))
             )
-        docs = [contexto[i] for i in a.ids_fontes if i in contexto]
         for d in docs:
             if not d.citacao.vigente_em(data):
                 problemas.append(
@@ -152,10 +169,8 @@ class Auditor:
                 )
             if d.citacao not in a.citacoes:
                 problemas.append(Problema(a.texto, Motivo.CITACAO_DIVERGENTE, d.id))
-        for v in verificar_linguagem(a.texto):
-            problemas.append(Problema(a.texto, Motivo.LINGUAGEM_PROIBIDA, v.termo))
         if docs:
-            fontes = " ".join(f"{d.titulo} {d.texto}" for d in docs)
+            fontes = " ".join(f"{d.titulo} {d.texto} {_formatar_citacao(d.citacao)}" for d in docs)
             if _numeros(a.texto) - _numeros(fontes) or (
                 _cobertura(a.texto, fontes) < self.cobertura_minima
             ):

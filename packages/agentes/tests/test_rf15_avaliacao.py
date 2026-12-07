@@ -1,0 +1,62 @@
+"""Casos sintéticos do RF-15, independentes do golden set da S4."""
+
+import json
+from datetime import date
+from pathlib import Path
+from typing import TypedDict
+
+import pytest
+
+from fa_agentes import (
+    Afirmacao,
+    Auditor,
+    Motivo,
+    NivelRF15,
+    RelatorioAnalise,
+    classificar_linguagem,
+)
+from fa_rag.corpus import carregar_corpus
+
+_FIXTURES = Path(__file__).with_name("fixtures")
+_CORPUS = tuple(carregar_corpus())
+_ART_323 = next(d for d in _CORPUS if d.id == "ren1000-art-323")
+
+
+class Caso(TypedDict):
+    id: str
+    texto: str
+    nivel: int
+
+
+def _casos(arquivo: str) -> list[Caso]:
+    dados: list[Caso] = json.loads((_FIXTURES / arquivo).read_text(encoding="utf-8"))
+    return dados
+
+
+def _validar_caso(caso: Caso) -> None:
+    texto = caso["texto"]
+    esperado = NivelRF15(caso["nivel"])
+    assert classificar_linguagem(texto, fontes=_CORPUS).nivel is esperado
+    if esperado is NivelRF15.PERMITIDO:
+        return
+
+    afirmacao = Afirmacao(texto, (_ART_323.id,), (_ART_323.citacao,))
+    relatorio = RelatorioAnalise(
+        "Você pode esclarecer esta cobrança?", date(2026, 8, 1), (_ART_323,), (afirmacao,)
+    )
+    resultado = Auditor().auditar(relatorio)
+    assert resultado.abstencao and not resultado.afirmacoes_aprovadas
+    motivo = (
+        Motivo.LINGUAGEM_PROIBIDA
+        if esperado is NivelRF15.PROIBIDO
+        else Motivo.LINGUAGEM_EXIGE_REVISAO
+    )
+    assert any(
+        p.motivo is motivo and p.rf15 is not None and p.rf15.nivel is esperado
+        for p in resultado.problemas
+    )
+
+
+@pytest.mark.parametrize("caso", _casos("rf15-desenvolvimento.json"), ids=lambda caso: caso["id"])
+def test_regressao_das_amostras_de_desenvolvimento(caso: Caso) -> None:
+    _validar_caso(caso)

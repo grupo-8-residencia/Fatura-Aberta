@@ -6,7 +6,13 @@ from decimal import Decimal
 import pytest
 
 from fa_agentes.auditor import contradiz_motor
-from fa_agentes.linguagem import linguagem_permitida, verificar_linguagem
+from fa_agentes.linguagem import (
+    ContextoRF15,
+    NivelRF15,
+    classificar_linguagem,
+    linguagem_permitida,
+    verificar_linguagem,
+)
 from fa_contratos import Fatura, ItemFatura
 from fa_motor import analisar_nivel_a
 
@@ -49,10 +55,62 @@ def test_instrucao_ao_consumidor_e_sempre_bloqueada(texto: str) -> None:
     assert [v.regra for v in violacoes] == ["instrucao_ao_consumidor"]
 
 
-def test_citacao_literal_so_passa_com_a_excecao_ligada() -> None:
+def test_aspas_nao_transformam_conclusao_em_citacao() -> None:
     texto = "Cabe “devolução em dobro” nesse caso."
-    assert verificar_linguagem(texto)
-    assert verificar_linguagem(texto, permitir_citacao_literal=True) == []
+    assert classificar_linguagem(texto, permitir_citacao_literal=True).nivel == NivelRF15.PROIBIDO
+
+
+@pytest.mark.parametrize(
+    ("texto", "termo"),
+    [
+        ("A distribuidora cometeu ABUSO.", "abuso"),
+        ("A empresa agiu de MÁ‑FÉ.", "ma-fe"),
+        ("Esses atos constituem ilícitos contratuais.", "ilicito contratual"),
+        ("Houve dano moral.", "dano moral"),
+        ("Identificamos danos materiais.", "dano material"),
+        ("A empresa praticou enriquecimento ilícito.", "enriquecimento ilicito"),
+        ("Detectamos cobranças abusivas.", "cobranca abusiva"),
+        ("Ocorreu descumprimento legal.", "descumprimento legal"),
+        ("Foi confirmada a obrigação de indenizar.", "obrigacao de indenizar"),
+        ("Você possui um direito adquirido.", "direito adquirido"),
+        ("O valor devido é de 10 reais.", "valor devido"),
+        ("A conta tem um débito inexistente.", "debito inexistente"),
+        ("Isso configura cobrança fraudulenta.", "cobranca fraudulenta"),
+        ("Isso foi um golpe.", "golpe"),
+        ("A distribuidora cometeu estelionato.", "estelionato"),
+        ("NÃO PAGUE A FATURA.", "nao pague a fatura"),
+    ],
+)
+def test_termos_da_secao_6_3_em_conclusao(texto: str, termo: str) -> None:
+    resultado = classificar_linguagem(texto)
+    assert resultado.nivel is NivelRF15.PROIBIDO
+    assert any(
+        v.termo == termo and v.contexto is ContextoRF15.CONCLUSAO_AUTOMATICA and v.trecho in texto
+        for v in resultado.ocorrencias
+    )
+
+
+@pytest.mark.parametrize(
+    ("texto", "nivel"),
+    [
+        ("A legislação prevê hipóteses específicas de restituição.", NivelRF15.PERMITIDO),
+        ("Esta análise não caracteriza dano moral.", NivelRF15.PERMITIDO),
+        ("Possível cobrança indevida.", NivelRF15.EXIGE_REVISAO),
+        ("Responsabilidade da distribuidora.", NivelRF15.EXIGE_REVISAO),
+        ("A ferramenta não analisa dano moral. A cobrança foi ilegal.", NivelRF15.PROIBIDO),
+        ("A ferramenta não analisa dano moral e houve fraude.", NivelRF15.PROIBIDO),
+        ("O sistema não calcula indenização e confirma fraude.", NivelRF15.PROIBIDO),
+        ("A análise não caracteriza dano moral e reconhece má-fé.", NivelRF15.PROIBIDO),
+        ("A cobrança é indevida.", NivelRF15.PROIBIDO),
+        ("Você faz jus à devolução dos valores pagos a mais.", NivelRF15.PROIBIDO),
+        ("Sua conta tá certa.", NivelRF15.PROIBIDO),
+        ("O sistema não calcula o dano moral causado pela Neoenergia.", NivelRF15.PROIBIDO),
+        ("A análise não avalia dano moral, mas pode ser fraude.", NivelRF15.PROIBIDO),
+        ("A conta está correta. Esta análise é informativa.", NivelRF15.PROIBIDO),
+    ],
+)
+def test_classificacao_contextual(texto: str, nivel: NivelRF15) -> None:
+    assert classificar_linguagem(texto).nivel is nivel
 
 
 def test_textos_de_divergencia_do_motor_passam_no_rf15_e_no_auditor() -> None:

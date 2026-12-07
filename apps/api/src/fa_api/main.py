@@ -355,6 +355,7 @@ class RespostaPerguntaAPI(BaseModel):
     achados_motor: list[Achado] = Field(default_factory=list)
     campos_fatura: dict[str, str] = Field(default_factory=dict)
     aviso: str | None = None
+    _trechos_literais: tuple[str, ...] = PrivateAttr(default=())
 
 
 def origens_permitidas() -> list[str]:
@@ -587,22 +588,21 @@ def _achados_b(fatura: Fatura) -> tuple[list[Achado], str | None]:
         return [], MSG_TABELA_INDISPONIVEL
 
 
-def _limpo(texto: str, *, literal: bool = False) -> str:
+def _limpo(texto: str, *, trechos_literais: tuple[str, ...] = ()) -> str:
     """RF-15 de ponta a ponta: texto com termo vedado nunca sai pela API."""
     return (
         MSG_SAIDA_BLOQUEADA
-        if verificar_linguagem(texto, permitir_citacao_literal=literal)
+        if verificar_linguagem(texto, trechos_literais=trechos_literais)
         else texto
     )
 
 
 def _sanitizar_saida(r: RespostaPerguntaAPI) -> RespostaPerguntaAPI:
     """Aplica o verificador de linguagem em todos os campos textuais devolvidos ao cliente."""
-    literal = bool(r.citacoes)
     return r.model_copy(
         update={
-            "resposta": _limpo(r.resposta, literal=literal),
-            "mensagem": _limpo(r.mensagem, literal=literal),
+            "resposta": _limpo(r.resposta, trechos_literais=r._trechos_literais),
+            "mensagem": _limpo(r.mensagem, trechos_literais=r._trechos_literais),
             "aviso": None if r.aviso is None else _limpo(r.aviso),
             "motivo_abstencao": _limpo(r.motivo_abstencao),
             "achados_motor": [
@@ -703,7 +703,7 @@ def _resposta_da_fatura(
     r = obter_orquestrador().responder_sobre_fatura(
         pedido.pergunta, fatura, achados_motor=achados, persona=pedido.persona
     )
-    return RespostaPerguntaAPI(
+    saida = RespostaPerguntaAPI(
         resposta=r.resposta.texto,
         mensagem=r.mensagem.texto,
         persona=r.mensagem.persona,
@@ -719,6 +719,8 @@ def _resposta_da_fatura(
         achados_motor=achados,
         campos_fatura=r.campos_usados,
     )
+    saida._trechos_literais = r.trechos_literais
+    return saida
 
 
 @app.post("/extrair", response_model=RespostaExtracao)
@@ -955,7 +957,7 @@ async def _perguntar_texto(pedido: PedidoPergunta) -> RespostaPerguntaAPI:
     except Exception as erro:
         mensagem, origem = _classificar_falha("/perguntar", erro)
         return _falha(pedido, "texto", mensagem, origem, origem)
-    return RespostaPerguntaAPI(
+    saida = RespostaPerguntaAPI(
         resposta=r.resposta.texto,
         mensagem=r.mensagem.texto,
         persona=r.mensagem.persona,
@@ -968,3 +970,5 @@ async def _perguntar_texto(pedido: PedidoPergunta) -> RespostaPerguntaAPI:
             for p in r.rastro
         ],
     )
+    saida._trechos_literais = r.trechos_literais
+    return saida

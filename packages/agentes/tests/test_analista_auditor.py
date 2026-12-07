@@ -13,6 +13,7 @@ from fa_agentes import (
     Auditor,
     ClienteFalso,
     Motivo,
+    NivelRF15,
     RelatorioAnalise,
     para_achado,
     responder_com_auditoria,
@@ -194,6 +195,20 @@ def test_auditor_barra_linguagem_proibida_rf15() -> None:
     res = Auditor().auditar(_relatorio(_afirmacao(ilegal, FATURA_VIGENTE), docs=(FATURA_VIGENTE,)))
     assert res.abstencao
     assert Motivo.LINGUAGEM_PROIBIDA in {p.motivo for p in res.problemas}
+
+
+def test_auditor_sinaliza_revisao_com_contexto_e_nao_chama_juiz() -> None:
+    juiz = ClienteFalso(resposta='{"suportada": true}')
+    texto = TEXTO_OK + " Possível cobrança indevida."
+    res = Auditor(juiz).auditar(
+        _relatorio(_afirmacao(texto, FATURA_VIGENTE), docs=(FATURA_VIGENTE,))
+    )
+    assert res.abstencao and not juiz.chamadas
+    problema = res.problemas[0]
+    assert problema.motivo is Motivo.LINGUAGEM_EXIGE_REVISAO
+    assert problema.rf15 is not None
+    assert problema.rf15.nivel is NivelRF15.EXIGE_REVISAO
+    assert problema.rf15.trecho == "Possível cobrança indevida"
 
 
 def test_auditor_estrito_uma_reprovacao_derruba_a_resposta_inteira() -> None:
