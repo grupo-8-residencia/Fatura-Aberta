@@ -85,6 +85,10 @@
 }
 
 :root {
+  /* Cantos discretos e iguais em toda a interface. */
+  --raio-pequeno: 4px;
+  --raio: 6px;
+  --raio-grande: 8px;
   --area-superior: env(safe-area-inset-top, 0px);
   --area-inferior: env(safe-area-inset-bottom, 0px);
   --area-esquerda: env(safe-area-inset-left, 0px);

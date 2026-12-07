@@ -69,14 +69,17 @@ export function Cabecalho({
             </span>
           </button>
           <div className="header-actions">
-            <p className={`connection-status connection-status--${online ? "online" : "offline"}`} role="status">
-              <span className="connection-symbol" aria-hidden="true">
-                {online ? "✓" : "×"}
-              </span>
-              {online ? "Online" : "Offline"}
+            {/* A região de status existe sempre, para anunciar a perda de conexão quando ela ocorrer. */}
+            <p className="connection-status connection-status--offline" role="status">
+              {!online && (
+                <>
+                  <span className="connection-symbol" aria-hidden="true">×</span>
+                  Sem conexão
+                </>
+              )}
             </p>
             <Botao
-              variante="secondary"
+              variante="ghost"
               className="theme-toggle"
               aria-pressed={tema === "dark"}
               onClick={() => aoMudarTema(tema === "light" ? "dark" : "light")}
@@ -85,13 +88,13 @@ export function Cabecalho({
               Modo escuro
             </Botao>
             <Botao
-              variante="secondary"
+              variante="ghost"
               onClick={(evento) => {
                 evento.currentTarget.focus({ preventScroll: true });
                 aoAbrirGuia();
               }}
             >
-              Guia do Faísca
+              Termos da fatura
             </Botao>
           </div>
         </div>

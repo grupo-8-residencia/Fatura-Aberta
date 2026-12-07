@@ -121,7 +121,7 @@ test("formulário responde a telas estreitas, paisagem e teclado", async ({ brow
     }
 
     await page.setViewportSize({ width: 320, height: 568 });
-    const guia = page.getByRole("button", { name: "Guia do Faísca" });
+    const guia = page.getByRole("button", { name: "Termos da fatura" });
     await guia.click();
     await expect(page.getByRole("button", { name: "Fechar", exact: true })).toBeFocused();
     await page.keyboard.press("Escape");

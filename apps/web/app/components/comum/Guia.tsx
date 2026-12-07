@@ -1,10 +1,8 @@
-import { Faisca } from "./Faisca";
 
 /** Glossário curto dos termos que aparecem na fatura e na conferência. */
 export function Guia() {
   return (
     <>
-      <Faisca estado="guiding" mensagem="Vou explicar estes termos." />
       <div className="guide-terms">
         <section>
           <h3>Bandeira tarifária</h3>

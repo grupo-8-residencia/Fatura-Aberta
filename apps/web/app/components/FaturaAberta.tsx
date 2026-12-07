@@ -135,7 +135,7 @@ export default function FaturaAberta() {
         </p>
       </footer>
 
-      <Gaveta aberta={guiaAberto} titulo="Guia do Faísca" aoFechar={fecharGuia}>
+      <Gaveta aberta={guiaAberto} titulo="Termos da fatura" aoFechar={fecharGuia}>
         <Guia />
       </Gaveta>
 

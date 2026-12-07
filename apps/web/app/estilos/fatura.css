@@ -41,7 +41,7 @@
 .form-section {
   min-width: 0;
   border: 1px solid var(--color-control-border);
-  border-radius: 12px;
+  border-radius: var(--raio-grande);
 }
 
 .form-section > summary {
@@ -88,7 +88,7 @@
   margin: 0;
   padding: 12px;
   border: 1px solid var(--color-control-border);
-  border-radius: 8px;
+  border-radius: var(--raio);
   font-size: 0.89rem;
 }
 
@@ -112,7 +112,7 @@
   margin: 0;
   padding: 16px;
   border: 1px solid var(--color-control-border);
-  border-radius: 12px;
+  border-radius: var(--raio-grande);
 }
 
 .items-fieldset legend {
@@ -125,7 +125,7 @@
   gap: 12px;
   padding: 16px;
   border: 1px solid var(--color-divider);
-  border-radius: 8px;
+  border-radius: var(--raio);
   background: var(--color-background);
 }
 
@@ -168,7 +168,6 @@
 .pdf-upload { margin-block-end: 1rem; }
 
 /* Envio de arquivo, consentimento e medidores. */
-.fluxo-arquivos,
 .fluxo-medidores {
   display: grid;
   min-width: 0;
@@ -176,7 +175,17 @@
   margin-block: 1rem;
   padding: 1rem;
   border: 1px solid var(--color-divider);
-  border-radius: 12px;
+  border-radius: var(--raio-grande);
+}
+
+/* Envio e consentimento: separados por uma linha, sem caixa dentro do cartão. */
+.fluxo-arquivos {
+  display: grid;
+  min-width: 0;
+  gap: 1rem;
+  margin-block: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-divider);
 }
 
 .fluxo-arquivos h3,
@@ -284,7 +293,7 @@
   margin-block: 16px;
   padding: 16px;
   border: 2px solid var(--color-alert);
-  border-radius: 12px;
+  border-radius: var(--raio-grande);
   background: var(--color-surface);
 }
 

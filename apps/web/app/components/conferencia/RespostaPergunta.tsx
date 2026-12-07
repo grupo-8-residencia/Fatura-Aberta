@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import { formatarVigencia, type RespostaPergunta as Resposta } from "../../lib/api";
-import { organizarResposta, type ItemResposta } from "../../lib/resposta";
+import { organizarResposta, type BlocoResposta, type ItemResposta } from "../../lib/resposta";
 import { Botao } from "../comum/ui";
 
 function ItemDaResposta({ item }: { item: ItemResposta }) {
@@ -15,6 +15,33 @@ function ItemDaResposta({ item }: { item: ItemResposta }) {
       {item.valores && <p className="pergunta-detalhe">{item.valores}</p>}
       {item.fonte && <p className="pergunta-detalhe">Fonte: {item.fonte}</p>}
     </>
+  );
+}
+
+type BlocoDeConteudo = Exclude<BlocoResposta, { tipo: "titulo" }>;
+type Secao = { titulo: string | null; blocos: BlocoDeConteudo[] };
+
+/** Agrupa os blocos sob o título que os precede. */
+function secoes(blocos: BlocoResposta[]): Secao[] {
+  const grupos: Secao[] = [{ titulo: null, blocos: [] }];
+  for (const bloco of blocos) {
+    if (bloco.tipo === "titulo") grupos.push({ titulo: bloco.texto, blocos: [] });
+    else grupos[grupos.length - 1].blocos.push(bloco);
+  }
+  return grupos.filter((g) => g.titulo || g.blocos.length);
+}
+
+function Bloco({ bloco }: { bloco: BlocoDeConteudo }) {
+  if (bloco.tipo === "nota") return <p className="pergunta-detalhe">{bloco.texto}</p>;
+  if (bloco.tipo === "paragrafo") return <p>{bloco.texto}</p>;
+  return (
+    <ul className="pergunta-lista">
+      {bloco.itens.map((item, j) => (
+        <li key={j}>
+          <ItemDaResposta item={item} />
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -34,20 +61,23 @@ function RespostaFormatada({ texto }: { texto: string }) {
           <ItemDaResposta item={resposta.resumo} />
         </div>
       )}
-      {resposta.blocos.map((bloco, i) => {
-        if (bloco.tipo === "titulo") return <h3 key={i}>{bloco.texto}</h3>;
-        if (bloco.tipo === "nota") return <p key={i} className="pergunta-detalhe">{bloco.texto}</p>;
-        if (bloco.tipo === "paragrafo") return <p key={i}>{bloco.texto}</p>;
-        return (
-          <ul key={i} className="pergunta-lista">
-            {bloco.itens.map((item, j) => (
-              <li key={j}>
-                <ItemDaResposta item={item} />
-              </li>
-            ))}
-          </ul>
-        );
-      })}
+      {secoes(resposta.blocos).map((secao, i) =>
+        secao.titulo && /fundamenta/i.test(secao.titulo) ? (
+          // O texto literal da norma é longo: fica recolhido, e os links das fontes seguem visíveis.
+          <div key={i}>
+            <details className="pergunta-norma">
+              <summary>{secao.titulo}: ver o texto da norma</summary>
+              {secao.blocos.filter((b) => b.tipo !== "nota").map((bloco, j) => <Bloco key={j} bloco={bloco} />)}
+            </details>
+            {/* A ressalva sobre a aplicação da norma fica sempre visível. */}
+            {secao.blocos.filter((b) => b.tipo === "nota").map((bloco, j) => <Bloco key={j} bloco={bloco} />)}
+          </div>
+        ) : (
+          <div key={i}>
+            {secao.titulo && <h3>{secao.titulo}</h3>}
+            {secao.blocos.map((bloco, j) => <Bloco key={j} bloco={bloco} />)}
+          </div>
+        ))}
     </div>
   );
 }

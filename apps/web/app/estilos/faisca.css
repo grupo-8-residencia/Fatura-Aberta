@@ -13,7 +13,7 @@
   width: 112px;
   height: 112px;
   overflow: hidden;
-  border-radius: 12px;
+  border-radius: var(--raio-grande);
 }
 
 /* Halo em cor sólida: a mistura do âmbar com o fundo de cada tema (o projeto não usa transparência). */
@@ -197,7 +197,7 @@
   margin-top: 8px;
   padding: 8px 10px;
   border: 1px solid #0a2227;
-  border-radius: 12px;
+  border-radius: var(--raio-grande);
   background: #faf8f3;
   color: #0a2227;
   font-size: 0.89rem;

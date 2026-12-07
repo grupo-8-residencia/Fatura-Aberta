@@ -3,7 +3,6 @@
 import { useState } from "react";
 import type { Decisao } from "../../lib/api";
 import { AVISO_GERAL, AVISO_MINUTA, textoPedido } from "../../lib/textos";
-import { Faisca } from "../comum/Faisca";
 import { Botao } from "../comum/ui";
 
 /** Minuta editável de pedido de esclarecimento à distribuidora. Nada é enviado pela ferramenta. */
@@ -12,7 +11,6 @@ export function PedidoEsclarecimento({ decisao, mes }: { decisao: Decisao; mes: 
   const [copiado, setCopiado] = useState("");
   return (
     <>
-      <Faisca estado="guiding" mensagem="Revise o texto antes de usar." />
       <p className="aviso-conformidade">{AVISO_MINUTA}</p>
       <div className="field">
         <label htmlFor="minuta">Texto do pedido (editável)</label>

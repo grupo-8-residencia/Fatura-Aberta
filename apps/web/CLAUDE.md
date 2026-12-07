@@ -42,7 +42,7 @@ componente passa de 250 linhas. O formato das requisições e das respostas não
 app/
   globals.css               # só importa app/estilos/*.css, nesta ordem (a ordem é a cascata)
   estilos/
-    tokens.css              # cores dos dois temas (claro, escuro e o do sistema) e do Faísca
+    tokens.css              # cores dos dois temas (claro, escuro e o do sistema), do Faísca e raios dos cantos
     base.css                # reset, tipografia, foco, .sr-only, forced-colors, movimento reduzido
     controles.css           # botões, campos, selos
     layout.css              # cabeçalho, navegação, grade, aviso offline

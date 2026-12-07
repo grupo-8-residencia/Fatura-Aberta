@@ -10,7 +10,7 @@
   gap: 8px;
   padding: 8px 16px;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--raio);
   font-weight: 700;
   line-height: 1.25;
   cursor: pointer;
@@ -43,6 +43,17 @@
   color: var(--color-text-secondary);
 }
 
+/* Ações de apoio no cabeçalho: sem moldura até o ponteiro ou o foco chegar. */
+.button--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text);
+}
+
+.button--ghost:hover {
+  border-color: var(--color-control-border);
+}
+
 .button--danger {
   border-color: var(--color-danger);
   background: var(--color-danger);
@@ -63,7 +74,7 @@
   min-height: 48px;
   padding: 8px 12px;
   border: 1px solid var(--color-control-border);
-  border-radius: 8px;
+  border-radius: var(--raio);
   background: var(--color-surface);
   color: var(--color-text);
 }
@@ -89,7 +100,7 @@
   align-items: center;
   padding: 4px 10px;
   border: 1px solid currentColor;
-  border-radius: 999px;
+  border-radius: var(--raio-pequeno);
   font-size: 0.78rem;
   font-weight: 700;
   white-space: nowrap;
@@ -108,4 +119,18 @@
 .level-badge--c {
   background: #fef3c7;
   color: #78350f;
+}
+
+/* Botão nativo de escolher arquivo com o mesmo desenho dos outros botões. */
+input[type="file"]::file-selector-button {
+  min-height: 36px;
+  margin-right: 12px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--raio);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
 }
