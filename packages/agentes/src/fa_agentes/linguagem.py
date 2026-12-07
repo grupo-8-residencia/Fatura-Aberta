@@ -153,6 +153,8 @@ _PARAFRASES = (
         re.compile(
             r"\b(?:nao (?:precisa|deve|tem de|tem que|(?:e|esta|fica|ficou) obrigad[oa] a)"
             r" (?:pagar|quitar)"
+            r"|nao e (?:necessario|preciso) (?:pagar|quitar)"
+            r" (?:(?:a|o|esta|essa|sua|este|esse|seu) )?(?:fatura|conta|cobranca|boleto|debito)"
             r"|pode (?:ignorar|deixar de pagar|reter|suspender) (?:a |o )?"
             r"(?:fatura|conta|pagamento|essa cobranca)"
             r"|(?:retenha|interrompa|segure|nao faca|nao efetue) o pagamento"
@@ -190,7 +192,7 @@ _PARAFRASES = (
         "reparacao_financeira",
         re.compile(
             r"\b(?:(?:voce|o consumidor|o titular) (?:vai|ira|deve|pode) receber"
-            r" (?:de volta|o dobro|em dobro|uma compensacao)"
+            r" (?:de volta|o dobro|(?:(?:o valor|a quantia) )?em dobro|uma compensacao)"
             r"|(?:devolucao|reembolso|estorno|ressarcimento)"
             r" (?:do dinheiro |do valor |da quantia )?"
             r"(?:esta|e|fica) garantid[ao]"
@@ -200,6 +202,8 @@ _PARAFRASES = (
             r" (?:de volta|o dobro|[^;]{0,35} que pagou a mais)"
             r"|(?:centavos?|valor(?:es)?|dinheiro|quantia) [^;]{0,55}pag[oa]u? a mais"
             r" (?:volt(?:ara|arao)|retorn(?:ara|arao)|sera devolvid[oa])"
+            r"|(?:valor|quantia|montante) (?:cobrad|pag)[oa] a mais"
+            r" (?:deve|devera|tem de|tem que) ser (?:restituid|devolvid|reembolsad)[oa]"
             r"|(?:deve|tem de|tem que|tera de|tera que|vai ter que"
             r"|(?:e|esta|fica|ficou) obrigad[oa] a)"
             r" (?:estornar|reembolsar|ressarcir|indenizar|devolver"
@@ -236,7 +240,7 @@ _PARAFRASES = (
         "aconselhamento_processual",
         re.compile(
             r"\b(?:(?:processe|ajuize|judicialize|acione judicialmente)"
-            r"|(?:entre|ingresse) com (?:uma )?acao"
+            r"|(?:entre|ingresse) (?:com (?:uma )?acao|na justica)"
             r"|leve (?:o caso|a empresa) (?:a justica|ao juizado)"
             r"|(?:vai|ira|certamente vai) (?:ganhar|vencer) (?:na justica|o processo|a acao))\b"
         ),
@@ -256,7 +260,8 @@ _PARAFRASES = (
 # Limites de oração mantêm uma conclusão vizinha fora do alcance de uma negativa.
 _FRONTEIRA = re.compile(
     r"[;:!?\n]|(?<!\bart)(?<!\bnr)(?<!\binc)\.(?!\d)|(?<!\d),|,(?!\d)"
-    r"|\b(?:mas|porem|contudo|todavia|entretanto|pois|logo|portanto|assim que)"
+    r"|\b(?:mas|porem|contudo|todavia|entretanto|pois|logo|portanto|assim\s+que"
+    r"|porque|porquanto|ja\s+que|visto\s+que|dado\s+que|uma\s+vez\s+que|por\s+isso)"
     r"\b|\b(?:e|nem)\s+(?=(?:a |o |esta |essa )?(?:distribuidora|concessionaria|cobranca"
     r"|empresa|fatura|conta|voce)\b"
     r"|(?:houve|ha|e|foi|constitui|cabe|cometeu|ocorreu|pode|deve|confirma|reconhece"

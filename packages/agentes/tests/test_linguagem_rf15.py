@@ -113,6 +113,25 @@ def test_classificacao_contextual(texto: str, nivel: NivelRF15) -> None:
     assert classificar_linguagem(texto).nivel is nivel
 
 
+@pytest.mark.parametrize("conectivo", ["porque", "já que", "visto que", "uma vez que"])
+def test_ressalva_nao_se_estende_a_conclusao_causal(conectivo: str) -> None:
+    texto = f"A ferramenta não analisa dano moral {conectivo} a cobrança é abusiva."
+    resultado = classificar_linguagem(texto)
+    assert resultado.nivel is NivelRF15.PROIBIDO
+    assert [(o.nivel, o.contexto, o.trecho) for o in resultado.ocorrencias] == [
+        (
+            NivelRF15.PERMITIDO,
+            ContextoRF15.DELIMITACAO_ESCOPO,
+            "A ferramenta não analisa dano moral",
+        ),
+        (
+            NivelRF15.PROIBIDO,
+            ContextoRF15.CONCLUSAO_AUTOMATICA,
+            "a cobrança é abusiva",
+        ),
+    ]
+
+
 def test_textos_de_divergencia_do_motor_passam_no_rf15_e_no_auditor() -> None:
     fatura = Fatura(
         distribuidora="Distribuidora Sintética",

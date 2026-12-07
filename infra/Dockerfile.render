@@ -33,7 +33,6 @@ ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     FA_AMBIENTE=producao \
-    FA_LLM_PROVEDOR=openrouter \
     FA_LEITOR_IMAGEM=tesseract \
     FA_OCR_PDF=1 \
     FA_PRONTIDAO_EXIGE_VISAO=1 \

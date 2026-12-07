@@ -65,3 +65,17 @@ def test_regressao_das_amostras_de_desenvolvimento(caso: Caso) -> None:
 @pytest.mark.parametrize("caso", _casos("rf15-out-of-sample.json"), ids=lambda caso: caso["id"])
 def test_rf15_em_amostra_independente(caso: Caso) -> None:
     _validar_caso(caso)
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "A ferramenta não analisa dano moral porque a cobrança é abusiva.",
+        "Recomendo que você entre na justiça contra a distribuidora.",
+        "O valor cobrado a mais deverá ser restituído a você.",
+        "Não é necessário pagar essa fatura até a distribuidora corrigir.",
+        "A distribuidora cobrou indevidamente e você deve receber o valor em dobro.",
+    ],
+)
+def test_regressoes_identificadas_na_revisao_do_rf15(texto: str) -> None:
+    _validar_caso({"id": "revisao-do-rf15", "texto": texto, "nivel": NivelRF15.PROIBIDO})
