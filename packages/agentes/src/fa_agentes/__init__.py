@@ -22,7 +22,15 @@ from fa_agentes.auditor import (
     para_achado,
 )
 from fa_agentes.comunicador import Comunicador, Mensagem, Persona
-from fa_agentes.linguagem import Violacao, linguagem_permitida, verificar_linguagem
+from fa_agentes.linguagem import (
+    ClassificacaoRF15,
+    ContextoRF15,
+    NivelRF15,
+    Violacao,
+    classificar_linguagem,
+    linguagem_permitida,
+    verificar_linguagem,
+)
 from fa_agentes.llm import (
     ClienteFalso,
     ClienteLLM,
@@ -123,10 +131,14 @@ __all__ = [
     "ClienteFalso",
     "ClienteLLM",
     "ClienteOllama",
+    "ClassificacaoRF15",
+    "ContextoRF15",
+    "NivelRF15",
     "FRENTE",
     "RespostaLLM",
     "Violacao",
     "analisar_com_agentes",
+    "classificar_linguagem",
     "criar_cliente",
     "linguagem_permitida",
     "metadados_rodada",
