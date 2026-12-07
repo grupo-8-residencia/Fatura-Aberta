@@ -192,12 +192,16 @@ class Comunicador:
                         f"- {a.item}: deveria ser {a.valor_esperado}, mas está {a.valor_cobrado}."
                     )
                 linhas.append(ORIENTACAO)
+            elif len(absten) < len(achados_motor):
+                linhas = [
+                    "Não encontramos divergências nos itens conferidos. "
+                    "A análise cobre apenas as checagens realizadas."
+                ]
             else:
-                linhas = ["Nos itens que conseguimos conferir, a sua conta está certa."]
+                linhas = ["Não foi possível concluir a conferência com os dados disponíveis."]
             if absten:
-                linhas.append(
-                    f"Não deu para conferir {len(absten)} item(ns) com os dados da conta."
-                )
+                linhas.append("Itens que ficaram sem conferência:")
+                linhas.extend(f"- {a.item}: {a.descricao}" for a in absten)
         elif p is Persona.RAFAEL:
             linhas = ["Conferência item a item:"]
             for a in achados_motor:
@@ -244,7 +248,6 @@ class Comunicador:
             valores,
             *(e.descricao for e in explicacoes),
             str(len(diverg)),
-            str(len(absten)),
             citacoes=cit,
         )
         return self._conferir(p, texto_final, entrada, original, cit)
