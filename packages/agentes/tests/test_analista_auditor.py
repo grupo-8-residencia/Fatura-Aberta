@@ -183,6 +183,14 @@ def test_auditor_abstem_quando_numero_nao_esta_no_dispositivo() -> None:
     assert res.problemas[0].motivo == Motivo.SEM_SUPORTE
 
 
+def test_auditor_nao_usa_o_ano_do_ato_como_lastro_para_um_prazo() -> None:
+    errada = TEXTO_OK.replace("5 dias úteis", "2021 dias úteis")
+    rel = _relatorio(_afirmacao(errada, FATURA_VIGENTE), docs=(FATURA_VIGENTE,))
+    resultado = Auditor().auditar(rel)
+    assert resultado.abstencao
+    assert resultado.problemas[0].motivo == Motivo.SEM_SUPORTE
+
+
 def test_auditor_abstem_quando_texto_nao_tem_lastro() -> None:
     solta = "A tarifa social garante desconto automático para famílias de baixa renda."
     res = Auditor().auditar(_relatorio(_afirmacao(solta, FATURA_VIGENTE), docs=(FATURA_VIGENTE,)))

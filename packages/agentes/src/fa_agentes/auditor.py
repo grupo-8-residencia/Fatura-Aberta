@@ -21,7 +21,7 @@ from enum import StrEnum
 from typing import Any
 
 from fa_agentes.analista import Afirmacao, RelatorioAnalise
-from fa_agentes.linguagem import NivelRF15, Violacao, classificar_linguagem
+from fa_agentes.linguagem import ContextoRF15, NivelRF15, Violacao, classificar_linguagem
 from fa_agentes.llm import ClienteLLM
 from fa_contratos import Achado, Categoria, Citacao, Nivel, RegistroAuditavel
 from fa_rag import DocumentoNormativo
@@ -120,6 +120,20 @@ def _formatar_citacao(c: Citacao) -> str:
     return f"{c.ato}, {c.dispositivo} (vigência: {c.vigencia_inicio.isoformat()}{fim})"
 
 
+def _texto_para_lastro(
+    texto: str, ocorrencias: tuple[Violacao, ...], fontes: list[DocumentoNormativo]
+) -> str:
+    """Remove a referência que apresenta uma transcrição conferida, preservando seu conteúdo."""
+    for ocorrencia in ocorrencias:
+        if ocorrencia.contexto is not ContextoRF15.CITACAO_LITERAL:
+            continue
+        for fonte in fontes:
+            citacao = fonte.citacao
+            for referencia in (f"{citacao.ato}, {citacao.dispositivo}", _formatar_citacao(citacao)):
+                texto = texto.replace(f"{referencia}: {ocorrencia.trecho}", ocorrencia.trecho)
+    return texto
+
+
 class Auditor:
     """Confere as afirmações do Analista contra os dispositivos recuperados."""
 
@@ -170,9 +184,10 @@ class Auditor:
             if d.citacao not in a.citacoes:
                 problemas.append(Problema(a.texto, Motivo.CITACAO_DIVERGENTE, d.id))
         if docs:
-            fontes = " ".join(f"{d.titulo} {d.texto} {_formatar_citacao(d.citacao)}" for d in docs)
-            if _numeros(a.texto) - _numeros(fontes) or (
-                _cobertura(a.texto, fontes) < self.cobertura_minima
+            fontes = " ".join(f"{d.titulo} {d.texto}" for d in docs)
+            conteudo = _texto_para_lastro(a.texto, classificacao.ocorrencias, vigentes)
+            if _numeros(conteudo) - _numeros(fontes) or (
+                _cobertura(conteudo, fontes) < self.cobertura_minima
             ):
                 problemas.append(Problema(a.texto, Motivo.SEM_SUPORTE))
             elif not problemas and self.juiz is not None and not self._juiz_aprova(a, docs):
