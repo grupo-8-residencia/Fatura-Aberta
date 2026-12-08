@@ -1,0 +1,68 @@
+/* Base: reset, tipografia, foco visível, links e utilitários. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-width: 0;
+  background: var(--color-background);
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow-x: clip;
+  color: var(--color-text);
+  line-height: 1.5;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--color-primary);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.carregando {
+  padding: 32px 16px;
+  text-align: center;
+}
+
+/* Cores forçadas (alto contraste do Windows): o estado selecionado não pode depender do fundo. */
+@media (forced-colors: active) {
+  .filter-chip[aria-pressed="true"],
+  .view-toggle button[aria-pressed="true"],
+  .review-toggle[aria-pressed="true"],
+  .theme-toggle[aria-pressed="true"],
+  .navigation-item[aria-current="page"] {
+    border: 3px double Highlight;
+  }
+
+  .step-number,
+  .tariff-flag,
+  .level-badge {
+    border: 1px solid CanvasText;
+  }
+}

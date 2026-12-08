@@ -36,12 +36,12 @@ const PERGUNTA = fs.readFileSync(path.join(PASTA, "pergunta-demo.txt"), "utf8").
   const foto = (nome) => pagina.screenshot({ path: path.join(SAIDA, nome), fullPage: true });
 
   await pagina.goto(URL);
-  await pagina.waitForSelector("#pdf-fatura");
+  await pagina.waitForSelector("#arquivo-fatura");
   const onboarding = pagina.getByRole("button", { name: /começar|entendi|pular|fechar/i });
   if (await onboarding.count()) await onboarding.first().click().catch(() => {});
   await foto("01-envio-pdf.png");
 
-  await pagina.setInputFiles("#pdf-fatura", path.join(PASTA, "fatura-sintetica-demo.pdf"));
+  await pagina.setInputFiles("#arquivo-fatura", path.join(PASTA, "fatura-sintetica-demo.pdf"));
   await pagina.getByText("Campos lidos do PDF").waitFor();
   await foto("02-confirmacao.png");
 

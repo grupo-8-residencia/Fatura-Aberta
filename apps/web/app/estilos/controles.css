@@ -1,0 +1,136 @@
+/* Controles: botões, campos e selo de nível. */
+
+/* ---------------------------------------------------------------- controles */
+.button {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px solid transparent;
+  border-radius: var(--raio);
+  font-weight: 700;
+  line-height: 1.25;
+  cursor: pointer;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
+.button--primary {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.button--primary:disabled {
+  border-color: var(--color-control-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+}
+
+.button--secondary {
+  border-color: var(--color-control-border);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.button--secondary:disabled {
+  color: var(--color-text-secondary);
+}
+
+/* Ações de apoio no cabeçalho: sem moldura até o ponteiro ou o foco chegar. */
+.button--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-text);
+}
+
+.button--ghost:hover {
+  border-color: var(--color-control-border);
+}
+
+.button--danger {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: var(--color-on-danger);
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.field label {
+  font-weight: 700;
+}
+
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--raio);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.input[aria-invalid="true"] {
+  border-color: var(--color-alert);
+}
+
+.field-hint {
+  color: var(--color-text-secondary);
+  font-size: 0.89rem;
+}
+
+.field-error {
+  color: var(--color-alert);
+  font-size: 0.89rem;
+  font-weight: 700;
+}
+
+.level-badge {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: var(--raio-pequeno);
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.level-badge--a {
+  background: #dcfce7;
+  color: #14532d;
+}
+
+.level-badge--b {
+  background: #dbeafe;
+  color: #1e3a8a;
+}
+
+.level-badge--c {
+  background: #fef3c7;
+  color: #78350f;
+}
+
+/* Botão nativo de escolher arquivo com o mesmo desenho dos outros botões. */
+input[type="file"]::file-selector-button {
+  min-height: 36px;
+  margin-right: 12px;
+  padding: 6px 14px;
+  border: 1px solid var(--color-control-border);
+  border-radius: var(--raio);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}

@@ -198,6 +198,14 @@ def test_auditor_abstem_quando_texto_nao_tem_lastro() -> None:
     assert res.problemas[0].motivo == Motivo.SEM_SUPORTE
 
 
+def test_auditor_exige_lastro_em_cada_frase_do_rascunho() -> None:
+    texto = FATURA_VIGENTE.texto + " A empresa fez de propósito. " + TEXTO_OK
+    relatorio = _relatorio(_afirmacao(texto, FATURA_VIGENTE), docs=(FATURA_VIGENTE,))
+    resultado = Auditor().auditar(relatorio)
+    assert resultado.abstencao and not resultado.afirmacoes_aprovadas
+    assert {p.motivo for p in resultado.problemas} == {Motivo.SEM_SUPORTE}
+
+
 def test_auditor_barra_linguagem_proibida_rf15() -> None:
     ilegal = TEXTO_OK + " A cobrança fora do prazo é ilegal."
     res = Auditor().auditar(_relatorio(_afirmacao(ilegal, FATURA_VIGENTE), docs=(FATURA_VIGENTE,)))

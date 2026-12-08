@@ -369,7 +369,7 @@ class PedidoPergunta(BaseModel):
     por ``POST /extrair`` para confirmação do usuário.
     """
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
     pergunta: str = Field(min_length=3, max_length=500)
     data_referencia: date = Field(default_factory=date.today)
@@ -955,7 +955,7 @@ async def _processar_pergunta(pedido: PedidoPergunta) -> RespostaPerguntaAPI:
     fatura = pedido.fatura
     with metricas.medir_etapa("motor"):
         achados = analisar_nivel_a(fatura)
-        nivel_b, _ = _achados_b(fatura)
+        nivel_b, aviso_b = _achados_b(fatura)
     if pergunta_hostil or _fatura_hostil(fatura):
         return _sanitizar_saida(
             _falha(
@@ -970,7 +970,9 @@ async def _processar_pergunta(pedido: PedidoPergunta) -> RespostaPerguntaAPI:
     try:
         with metricas.medir_etapa("agentes"):
             r = await _com_vaga(
-                lambda: asyncio.to_thread(_resposta_da_fatura, pedido, fatura, achados),
+                lambda: asyncio.to_thread(
+                    _resposta_da_fatura, pedido, fatura, [*achados, *nivel_b]
+                ),
                 TEMPO_MAXIMO_AGENTES_SEGUNDOS,
             )
     except Exception as erro:
@@ -992,7 +994,8 @@ async def _processar_pergunta(pedido: PedidoPergunta) -> RespostaPerguntaAPI:
                 rastro=[passo],
             )
         )
-    r = r.model_copy(update={"achados_motor": [*r.achados_motor, *nivel_b]})
+    if aviso_b:
+        r = r.model_copy(update={"aviso": aviso_b})
     return _sanitizar_saida(r)
 
 

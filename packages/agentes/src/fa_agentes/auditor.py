@@ -54,6 +54,12 @@ class Motivo(StrEnum):
     VEREDITO_ALTERADO = "veredito_alterado"
 
 
+_LIMITE_DE_AFIRMACAO = re.compile(
+    r"(?<!\bart)(?<!\binc)(?<!\bnr)[.!?](?=\s|$)|[;\n]+",
+    re.IGNORECASE,
+)
+
+
 _DIZ_QUE_CONFERE = re.compile(
     r"(?<!não )\b(confere|est[aá] corret[ao]|n[aã]o h[aá] (diverg[eê]ncia|erro))", re.I
 )
@@ -108,11 +114,14 @@ def _numeros(texto: str) -> set[str]:
 
 
 def _cobertura(afirmacao: str, fontes: str) -> float:
-    """Fração das palavras de conteúdo da afirmação que aparece nos dispositivos citados."""
-    alvo = set(tokenizar(afirmacao))
-    if not alvo:
-        return 0.0
-    return len(alvo & set(tokenizar(fontes))) / len(alvo)
+    """Menor cobertura entre as frases, para que cada uma tenha lastro nas fontes citadas."""
+    termos_fontes = set(tokenizar(fontes))
+    coberturas = []
+    for frase in _LIMITE_DE_AFIRMACAO.split(afirmacao):
+        termos_frase = set(tokenizar(frase))
+        if termos_frase:
+            coberturas.append(len(termos_frase & termos_fontes) / len(termos_frase))
+    return min(coberturas, default=0.0)
 
 
 def _formatar_citacao(c: Citacao) -> str:

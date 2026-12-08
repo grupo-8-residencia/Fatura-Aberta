@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import FaturaAberta from "./FaturaAberta";
-import { InstalacaoProvider } from "./Instalacao";
-import { Botao } from "./ui";
+import { InstalacaoProvider } from "./comum/Instalacao";
+import { Botao } from "./comum/ui";
 
 export default function AppCliente() {
   const [atualizacao, setAtualizacao] = useState<ServiceWorker | null>(null);

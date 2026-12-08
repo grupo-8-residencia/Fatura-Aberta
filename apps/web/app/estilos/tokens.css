@@ -1,0 +1,103 @@
+/* Tokens de cor e tema (claro, escuro e o do sistema). Mude cores só aqui e meça o contraste
+   nos dois temas. Regras do Sistema Visual: só cores sólidas, bordas de 1px, sem degradê,
+   sombra, blur ou transparência. */
+:root {
+  --color-background: #f8f7f2;
+  --color-surface: #ffffff;
+  --color-text: #14211e;
+  --color-text-secondary: #44524d;
+  --color-control-border: #6b7a74;
+  --color-divider: #d9e2dd;
+  --color-primary: #0b5d4b;
+  --color-on-primary: #ffffff;
+  --color-focus: #1d4ed8;
+  --color-danger: #a32921;
+  --color-on-danger: #ffffff;
+  --color-ok: #14532d;
+  --color-alert: #7f1d1d;
+  --color-inconclusive: #7a4a00;
+  --color-online: #14532d;
+  --color-offline: #7f1d1d;
+  --color-amber: #f59e0b;
+  --color-amber-light: #fef3c7;
+  --color-amber-dark: #7a4a00;
+  --faisca-halo: #fdf1d8;
+  --faisca-halo-alerta: #fce7bd;
+  /* Antenas, braços e pernas ficam fora do corpo: precisam aparecer sobre o fundo. */
+  --faisca-membros: #0a2227;
+  font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text);
+  background: var(--color-background);
+}
+
+:root[data-theme="dark"] {
+  --color-background: #0f1715;
+  --color-surface: #17231f;
+  --color-text: #eaf1ee;
+  --color-text-secondary: #b7c6c0;
+  --color-control-border: #8da19a;
+  --color-divider: #30413b;
+  --color-primary: #4ade9a;
+  --color-on-primary: #04251a;
+  --color-focus: #93c5fd;
+  --color-danger: #f87171;
+  --color-on-danger: #2c0907;
+  --color-ok: #4ade9a;
+  --color-alert: #fecaca;
+  --color-inconclusive: #fbbf24;
+  --color-online: #4ade9a;
+  --color-offline: #fecaca;
+  --color-amber: #f59e0b;
+  --color-amber-light: #fef3c7;
+  --color-amber-dark: #7a4a00;
+  --faisca-halo: #434125;
+  --faisca-halo-alerta: #62562a;
+  --faisca-membros: #cfe0d9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --color-background: #0f1715;
+    --color-surface: #17231f;
+    --color-text: #eaf1ee;
+    --color-text-secondary: #b7c6c0;
+    --color-control-border: #8da19a;
+    --color-divider: #30413b;
+    --color-primary: #4ade9a;
+    --color-on-primary: #04251a;
+    --color-focus: #93c5fd;
+    --color-danger: #f87171;
+    --color-on-danger: #2c0907;
+    --color-ok: #4ade9a;
+    --color-alert: #fecaca;
+    --color-inconclusive: #fbbf24;
+    --color-online: #4ade9a;
+    --color-offline: #fecaca;
+    --color-amber: #f59e0b;
+    --color-amber-light: #fef3c7;
+    --color-amber-dark: #7a4a00;
+    --faisca-halo: #434125;
+    --faisca-halo-alerta: #62562a;
+    --faisca-membros: #cfe0d9;
+  }
+}
+
+:root {
+  /* Cantos discretos e iguais em toda a interface. */
+  --raio-pequeno: 4px;
+  --raio: 6px;
+  --raio-grande: 8px;
+  --area-superior: env(safe-area-inset-top, 0px);
+  --area-inferior: env(safe-area-inset-bottom, 0px);
+  --area-esquerda: env(safe-area-inset-left, 0px);
+  --area-direita: env(safe-area-inset-right, 0px);
+  scroll-padding-block: 1rem calc(5rem + var(--area-inferior));
+}
+
+@media (min-width: 900px) {
+  :root {
+    scroll-padding-bottom: 1rem;
+  }
+}
