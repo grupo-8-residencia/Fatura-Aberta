@@ -14,14 +14,22 @@ services:
         required: false
     environment:
       FA_API_PORT: 8000
+      FA_LEITOR_IMAGEM: ${FA_LEITOR_IMAGEM:-tesseract}
       FA_VLM_URL: ${FA_VLM_URL:-http://host.docker.internal:11434}
       FA_VLM_TIMEOUT_S: ${FA_VLM_TIMEOUT_S:-295}
+      FA_LLM_PROVEDOR: ${FA_LLM_PROVEDOR:-}
+      FA_OPENROUTER_MODELO: ${FA_OPENROUTER_MODELO:-openrouter/free}
       FA_LLM_URL: ${FA_LLM_URL:-http://host.docker.internal:11434}
       FA_LLM_TIMEOUT_S: ${FA_LLM_TIMEOUT_S:-55}
+      # A API aplica os padrões do provedor quando estas duas variáveis estão vazias.
+      FA_AGENTES_TIMEOUT_S: ${FA_AGENTES_TIMEOUT_S:-}
+      FA_AGENTES_CONCORRENCIA: ${FA_AGENTES_CONCORRENCIA:-}
+      FA_AGENTES_FILA_TIMEOUT_S: ${FA_AGENTES_FILA_TIMEOUT_S:-2}
       FA_RAG_OLLAMA_URL: ${FA_RAG_OLLAMA_URL:-http://host.docker.internal:11434}
       FA_RAG_ARQUIVO_VETORES: ${FA_RAG_ARQUIVO_VETORES:-/home/aplicacao/.cache/fa-rag/vetores.json}
       FA_AMBIENTE: ${FA_AMBIENTE:-local}
       FA_RATE_POR_MINUTO: ${FA_RATE_POR_MINUTO:-120}
+      FA_ITENS_MAXIMOS_FATURA: ${FA_ITENS_MAXIMOS_FATURA:-100}
       FA_OCR_PDF: ${FA_OCR_PDF:-1}
       FA_PRONTIDAO_EXIGE_VISAO: ${FA_PRONTIDAO_EXIGE_VISAO:-0}
       FORWARDED_ALLOW_IPS: ${FA_IP_DA_BORDA_INTERNA:-172.29.18.6}

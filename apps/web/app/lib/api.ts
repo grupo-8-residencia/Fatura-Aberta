@@ -126,15 +126,67 @@ export function mesParaApi(mes: string): string {
   return `${a}-${m}-01`;
 }
 
-/** Mantém as casas decimais que a API mandou: "231.40" -> "231,40"; "14512" -> "14.512". */
+/** Mantém as casas decimais recebidas, para campos editáveis e leituras. */
 export function formatarNumero(valor: string): string {
   return decimalBrasileiro(valor);
+}
+
+/** Arredonda a apresentação do cartão usando aritmética decimal exata. */
+export function formatarValorCartao(valor: string, casas = 2): string {
+  const expandido = /e/i.test(valor) ? deslocarDecimal(valor, 0) : valor;
+  const partes = /^(-?)(\d+)(?:\.(\d+))?$/.exec(expandido);
+  if (!partes) return formatarNumero(valor);
+  const [, sinal, inteiro, fracao = ""] = partes;
+  const escala = BigInt(10) ** BigInt(casas);
+  const conservada = fracao.slice(0, casas).padEnd(casas, "0");
+  const arredondamento = Number(fracao[casas] ?? "0") >= 5 ? BigInt(1) : BigInt(0);
+  const absoluto = BigInt(inteiro) * escala + BigInt(conservada || "0") + arredondamento;
+  const texto = absoluto.toString().padStart(casas + 1, "0");
+  const decimal = casas ? `${texto.slice(0, -casas)}.${texto.slice(-casas)}` : texto;
+  return decimalBrasileiro(`${sinal && absoluto !== BigInt(0) ? "-" : ""}${decimal}`, casas);
+}
+
+/** Exibe o consumo confirmado sem perder casas significativas. */
+export function formatarConsumo(valor: string): string {
+  return decimalBrasileiro(deslocarDecimal(valor, 0), 2);
+}
+
+/** Mantém os valores distintos visíveis quando o arredondamento os igualaria. */
+export function formatarValoresComparados(esperado: string, cobrado: string, item = ""): [string, string] {
+  // O motor usa "Tarifa TUSD+TE" para o valor em R$/kWh. "Linha: ..." é um subtotal em reais.
+  const casas = item === "Tarifa TUSD+TE" ? 5 : 2;
+  const calculado = formatarValorCartao(esperado, casas);
+  const informado = formatarValorCartao(cobrado, casas);
+  if (calculado !== informado) return [calculado, informado];
+
+  const esperadoExato = deslocarDecimal(esperado, 0);
+  const cobradoExato = deslocarDecimal(cobrado, 0);
+  if (esperadoExato === cobradoExato) return [calculado, informado];
+
+  const precisao = Math.max(
+    casas,
+    esperadoExato.split(".")[1]?.length ?? 0,
+    cobradoExato.split(".")[1]?.length ?? 0,
+  );
+  return [decimalBrasileiro(esperadoExato, precisao), decimalBrasileiro(cobradoExato, precisao)];
+}
+
+export function formatarComparacao(esperado: string, cobrado: string, item?: string): string {
+  const [calculado, informado] = formatarValoresComparados(esperado, cobrado, item);
+  return `Valor calculado: ${calculado} · Valor na fatura: ${informado}`;
 }
 
 /** "2022-01-03" -> "03/01/2022". */
 export function formatarData(iso: string): string {
   const [a, m, d] = iso.split("-");
   return d && m && a ? `${d}/${m}/${a}` : iso;
+}
+
+export function formatarVigencia(inicio: string, fim?: string | null): string {
+  const inicioFormatado = formatarData(inicio);
+  return fim
+    ? `vigência de ${inicioFormatado} a ${formatarData(fim)}`
+    : `vigência desde ${inicioFormatado}`;
 }
 
 export function montarFatura(dados: DadosConfirmados): FaturaApi {
@@ -214,7 +266,7 @@ export function paraDecisao(a: Achado, indice: number): Decisao {
   const resultado = resultadoDe(a);
   const valores =
     a.valor_esperado != null && a.valor_cobrado != null
-      ? `Valor calculado: ${formatarNumero(a.valor_esperado)} · Valor na fatura: ${formatarNumero(a.valor_cobrado)}`
+      ? formatarComparacao(a.valor_esperado, a.valor_cobrado, a.item)
       : undefined;
   return {
     registro: a.registro ?? null,

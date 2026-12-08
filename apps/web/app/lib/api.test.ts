@@ -7,6 +7,7 @@ import {
   candidataParaDados,
   extrairFoto,
   extrairPdf,
+  formatarValorCartao,
   faturaParaDados,
   montarDecisoes,
   montarFatura,
@@ -18,7 +19,7 @@ import {
   type DadosConfirmados,
   type FaturaApi,
 } from "./api";
-import { validar } from "../components/FaturaAberta";
+import { validar } from "./validacao";
 
 const dadosBase: DadosConfirmados = {
   ...DADOS_VAZIOS,
@@ -172,6 +173,37 @@ describe("faturaParaDados", () => {
 
 describe("cartões de decisão", () => {
   const base: Achado = { item: "Consumo medido", nivel: "A", descricao: "Texto sintético." };
+
+  it("arredonda valores exibidos sem mudar o valor do achado", () => {
+    const achado = { ...base, valor_esperado: "120.0000000", valor_cobrado: "120.005" };
+    expect(paraDecisao(achado, 0).valores).toBe("Valor calculado: 120,00 · Valor na fatura: 120,01");
+    expect(achado.valor_esperado).toBe("120.0000000");
+    expect(formatarValorCartao("-1.9999999")).toBe("-2,00");
+    expect(formatarValorCartao("9007199254740991.125", 2)).toBe("9.007.199.254.740.991,13");
+    expect(paraDecisao({ ...achado, item: "Tarifa TUSD+TE", nivel: "B", valor_esperado: "0.12345678" }, 1).valores)
+      .toContain("0,12346");
+  });
+
+  it("mantém distinta a tarifa TUSD+TE quando cinco casas igualariam os valores", () => {
+    const cartao = paraDecisao({
+      ...base, item: "Tarifa TUSD+TE", nivel: "B", valor_esperado: "0.82672", valor_cobrado: "0.826721",
+    }, 0);
+    expect(cartao.resultado).toBe("Divergência identificada");
+    expect(cartao.valores).toBe("Valor calculado: 0,826720 · Valor na fatura: 0,826721");
+  });
+
+  it("trata o valor da linha como subtotal em reais, seja qual for sua descrição", () => {
+    const cartao = paraDecisao({
+      ...base, item: "Linha: Tarifa de energia", valor_esperado: "80.00", valor_cobrado: "92.00",
+    }, 0);
+    expect(cartao.valores).toBe("Valor calculado: 80,00 · Valor na fatura: 92,00");
+  });
+
+  it("mantém a escala padrão para valores numericamente iguais", () => {
+    const cartao = paraDecisao({ ...base, valor_esperado: "120.00000", valor_cobrado: "1.2e2" }, 0);
+    expect(cartao.resultado).toBe("Compatível");
+    expect(cartao.valores).toBe("Valor calculado: 120,00 · Valor na fatura: 120,00");
+  });
 
   it("usa a categoria do contrato para o rótulo do cartão", () => {
     expect(paraDecisao({ ...base, categoria: "compativel" }, 0).resultado).toBe("Compatível");

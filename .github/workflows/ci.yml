@@ -596,7 +596,15 @@ jobs:
 
       - name: Sobe o pacote final com API na mesma origem
         if: matrix.suite == 'pipeline-e2e'
+        env:
+          FA_PRONTIDAO_EXIGE_VISAO: "1"
         run: docker compose -f infra/docker-compose.yml up -d --build --wait api web
+
+      - name: Confere foto e PDF digitalizado com OCR português real
+        if: matrix.suite == 'pipeline-e2e'
+        env:
+          FA_API_BASE_URL: http://127.0.0.1:3000/api
+        run: uv run python scripts/smoke_api_container.py --ocr
 
       - name: Playwright em Chromium e WebKit
         if: matrix.suite == 'pipeline-e2e'

@@ -7,7 +7,9 @@ A arquitetura mínima combina um **pipeline determinístico** (extração, depoi
 ```mermaid
 flowchart TB
     U[Usuário] -->|PDF, foto ou digitação| W[Interface web<br/>Next.js - F6]
-    W -->|/api/extrair| E[Extração<br/>pypdf, Tesseract - F4]
+    W -->|PDF: /api/extrair| E[Extração<br/>pypdf, Poppler, VLM ou OCR - F4]
+    W -->|foto: /api/extrair-foto| E
+    W -->|digitação| C
     E -->|campos lidos| C{Confirmação<br/>dos campos}
     C -->|/api/analisar| M[Motor de regras<br/>níveis A e B - F3]
     M -->|tabela ANEEL<br/>versionada| B[Achados nível B]
@@ -34,7 +36,7 @@ flowchart TB
     PDF com texto, PDF digitalizado e foto da fatura. Em produção, o Tesseract em português lê a foto e o PDF digitalizado dentro do próprio serviço; localmente, um VLM pelo Ollama é opcional. Em qualquer caso, a pessoa confirma os campos antes da análise. O relatório da S5 registra 40 fotos sintéticas. O reteste de 02/12 também avaliou fotos reais de um lote privado de desenvolvimento. A homologação exige um lote independente e segue pendente na #41. [Relatório da S5](../avaliacao/relatorio-s5.md).
 
 !!! info "Onde entra o LLM"
-    O motor decide o resultado da conferência. Na jornada com fatura, o Analista pode explicar um achado com o Ollama local e as evidências recuperadas. Na pergunta avulsa, o OpenRouter opcional recebe apenas o trecho normativo público e instruções fixas. O Auditor confere o rascunho. Se a geração falhar ou a auditoria o rejeitar, a origem da resposta identifica o caminho extrativo. Os testes de CI podem usar um cliente simulado.
+    O motor decide o resultado da conferência. Na jornada com fatura, o Analista pode explicar um achado com o Ollama local e as evidências recuperadas. Na pergunta avulsa, o OpenRouter opcional recebe apenas o trecho normativo público e instruções fixas. O Auditor confere o rascunho. Se o Auditor rejeitar o texto, o Pesquisador pode responder com os trechos recuperados. Se o Ollama estiver fora do ar, a pergunta devolve uma abstenção com origem `llm_indisponivel` e preserva a conferência do motor. Os testes de CI podem usar um cliente simulado.
 
 ## Pacotes
 

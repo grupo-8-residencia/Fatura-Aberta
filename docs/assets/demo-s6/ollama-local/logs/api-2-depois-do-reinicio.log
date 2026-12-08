@@ -1,0 +1,20 @@
+INFO:     Started server process [2817]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+INFO:     {"evento": "requisicao", "request_id": "2f07e62e-fc41-485a-96d1-68a3ee58c75d", "rota": "/extrair", "status_http": 200, "duracao_ms": 8.35}
+INFO:     evento=rag.indice.disponivel origem_indice=recarregado fragmentos=78
+INFO:     {"evento": "agente", "request_id": "fbca9cbd-f93a-456f-9d8e-4c5f0e05ef81", "agente": "Comunicador", "acao": "adaptar para marcia", "status": "ok", "erro": "", "duracao_ms": 1.16}
+INFO:     {"evento": "requisicao", "request_id": "fbca9cbd-f93a-456f-9d8e-4c5f0e05ef81", "rota": "/analisar", "status_http": 200, "duracao_ms": 20.53}
+INFO:     {"evento": "rag", "request_id": "718b73bc-b7eb-49b6-9b66-4e12401f128b", "ids_fontes": ["ren1000-art-285", "ren1000-art-260::p2", "ren956-mod8-s82-234-235"], "abstencao": false, "motivo": ""}
+INFO:     {"evento": "agente", "request_id": "718b73bc-b7eb-49b6-9b66-4e12401f128b", "agente": "Pesquisador", "acao": "buscar_com_citacao", "status": "ok", "erro": "", "duracao_ms": 3.31}
+INFO:     {"evento": "llm", "request_id": "718b73bc-b7eb-49b6-9b66-4e12401f128b", "provedor": "ollama", "modelo": "qwen2.5:3b", "digest": "357c53fb659c", "status": "ok", "do_cache": false, "tokens_saida": 72, "duracao_ms": 3839.99}
+INFO:     {"evento": "agente", "request_id": "718b73bc-b7eb-49b6-9b66-4e12401f128b", "agente": "Analista", "acao": "redigir", "status": "ok", "erro": "", "duracao_ms": 3840.47}
+INFO:     {"evento": "agente", "request_id": "718b73bc-b7eb-49b6-9b66-4e12401f128b", "agente": "Auditor", "acao": "auditar", "status": "ok", "erro": "", "duracao_ms": 1.36}
+INFO:     {"evento": "agente", "request_id": "718b73bc-b7eb-49b6-9b66-4e12401f128b", "agente": "Comunicador", "acao": "compor para marcia", "status": "ok", "erro": "", "duracao_ms": 0.01}
+INFO:     {"evento": "resposta", "request_id": "718b73bc-b7eb-49b6-9b66-4e12401f128b", "modo": "fatura", "origem": "analista_auditado", "abstencao": false, "citacoes": 1}
+INFO:     {"evento": "requisicao", "request_id": "718b73bc-b7eb-49b6-9b66-4e12401f128b", "rota": "/perguntar", "status_http": 200, "duracao_ms": 3852.35}
+INFO:     Shutting down
+INFO:     Waiting for application shutdown.
+INFO:     Application shutdown complete.
+INFO:     Finished server process [2817]

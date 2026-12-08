@@ -1,7 +1,7 @@
 {
   "/api/extrair": {
     "status": 200,
-    "request_id": "e1255c6c-bf90-4697-bc75-947f5398bbf3",
+    "request_id": "25a02099-376c-42df-b6e7-368718689113",
     "corpo": {
       "fatura": {
         "distribuidora": "Neoenergia Brasília",
@@ -78,7 +78,7 @@
   },
   "/api/analisar": {
     "status": 200,
-    "request_id": "ba5bcd55-1474-4388-a64b-a4638fd77018",
+    "request_id": "85b6658d-7a79-4631-84b8-8a5138bf32ad",
     "corpo": {
       "achados": [
         {
@@ -234,7 +234,7 @@
   },
   "/api/perguntar": {
     "status": 200,
-    "request_id": "4c6b1096-dd95-4685-84a4-f9d884da98d7",
+    "request_id": "6bdddc0e-36cf-4d3c-baf6-b18dccd6c475",
     "corpo": {
       "resposta": "Pergunta recebida: “O consumo informado confere com as leituras do medidor?”\nDados da fatura confirmada: mês 06/2026, consumo 120.00 kWh, total R$ 130,40.\nConferência do motor determinístico:\n- Consumo medido: As diferenças de leitura, ajustadas pelas constantes dos medidores, conferem com o consumo informado. (calculado: 120.0000000; informado: 120.00)\nFundamentação normativa:\nDispositivos vigentes recuperados (trechos literais, sem interpretação):\n- REN ANEEL nº 1.000/2021, art. 285: “Art. 285. Caso a leitura do Grupo B seja efetuada sem observar os intervalos de tempo estabelecidos no art. 260, ressalvadas as exceções dispostas nesta Resolução, a distribuidora deve faturar de acordo com as seguintes disposições: I - não atingido o limite mínimo de 27 dias: faturar o consumo medido, vedada a aplicação do custo de disponibilidade; e II - ultrapassado o limite máximo de 33 dias: proporcionalizar o…”\n- REN ANEEL nº 1.000/2021, art. 260, § 2º: “§ 2º No caso de remanejamento de rota ou reprogramação do calendário, o consumidor deve ser informado, por escrito, com antecedência de pelo menos um ciclo de faturamento, admitida a inclusão de mensagem na fatura de energia elétrica.”\n- REN ANEEL nº 1.000/2021, art. 324, caput: “Art. 324. A distribuidora deve observar os seguintes procedimentos no caso de, por motivo atribuível ao consumidor e demais usuários, faturar valores incorretos ou faturar sem utilizar a leitura do sistema de medição: I - faturamento a maior: devolver ao consumidor e demais usuários as quantias recebidas indevidamente, no ciclo de faturamento posterior à constatação, correspondentes ao período faturado incorretament…”\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
       "mensagem": "Pergunta recebida: “O consumo informado confere com as leituras do medidor?”\nDados da fatura confirmada: mês 06/2026, consumo 120.00 kWh, total R$ 130,40.\nConferência do motor determinístico:\n- Consumo medido: As diferenças de leitura, ajustadas pelas constantes dos medidores, conferem com o consumo informado. (calculado: 120.0000000; informado: 120.00)\nFundamentação normativa:\nDispositivos vigentes recuperados (trechos literais, sem interpretação):\n- REN ANEEL nº 1.000/2021, art. 285: “Art. 285. Caso a leitura do Grupo B seja efetuada sem observar os intervalos de tempo estabelecidos no art. 260, ressalvadas as exceções dispostas nesta Resolução, a distribuidora deve faturar de acordo com as seguintes disposições: I - não atingido o limite mínimo de 27 dias: faturar o consumo medido, vedada a aplicação do custo de disponibilidade; e II - ultrapassado o limite máximo de 33 dias: proporcionalizar o…”\n- REN ANEEL nº 1.000/2021, art. 260, § 2º: “§ 2º No caso de remanejamento de rota ou reprogramação do calendário, o consumidor deve ser informado, por escrito, com antecedência de pelo menos um ciclo de faturamento, admitida a inclusão de mensagem na fatura de energia elétrica.”\n- REN ANEEL nº 1.000/2021, art. 324, caput: “Art. 324. A distribuidora deve observar os seguintes procedimentos no caso de, por motivo atribuível ao consumidor e demais usuários, faturar valores incorretos ou faturar sem utilizar a leitura do sistema de medição: I - faturamento a maior: devolver ao consumidor e demais usuários as quantias recebidas indevidamente, no ciclo de faturamento posterior à constatação, correspondentes ao período faturado incorretament…”\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
@@ -288,7 +288,7 @@
           "agente": "Pesquisador",
           "acao": "buscar_com_citacao",
           "detalhe": "3 dispositivo(s) vigente(s); ren1000-art-285 (0.3938), ren1000-art-260::p2 (0.3179), ren1000-art-324::caput (0.3009)",
-          "duracao_s": 0.004
+          "duracao_s": 0.0036
         },
         {
           "agente": "Analista",
@@ -475,6 +475,62 @@
         "valor_icms": "14.33"
       },
       "aviso": null
+    }
+  },
+  "/api/extrair-foto": {
+    "status": 200,
+    "request_id": "0c570998-6baa-4020-8362-42b1b1870414",
+    "corpo": {
+      "fatura": {
+        "distribuidora": "Neoenergia Brasília",
+        "grupo_tarifario": "B1",
+        "mes_referencia": "2026-03-01",
+        "leitura_anterior": "65200",
+        "leitura_atual": "65284",
+        "medidores": [
+          {
+            "leitura_anterior": "65200",
+            "leitura_atual": "65284",
+            "constante": "84"
+          }
+        ],
+        "consumo_kwh": "84",
+        "bandeira": "Vermelha 1",
+        "aliquota_icms": null,
+        "base_icms": null,
+        "valor_icms": null,
+        "itens": [
+          {
+            "descricao": "Consumo de energia",
+            "quantidade": "84",
+            "unidade": "kWh",
+            "tarifa": "0.80000",
+            "tarifa_sem_tributos": "0.05000",
+            "valor": "67.20"
+          },
+          {
+            "descricao": "Adicional de bandeira",
+            "quantidade": "84",
+            "unidade": null,
+            "tarifa": null,
+            "tarifa_sem_tributos": null,
+            "valor": "4.20"
+          },
+          {
+            "descricao": "Contribuição",
+            "quantidade": null,
+            "unidade": null,
+            "tarifa": null,
+            "tarifa_sem_tributos": null,
+            "valor": "12.00"
+          }
+        ],
+        "total": "83.40"
+      },
+      "candidata": null,
+      "erro": null,
+      "motivo": null,
+      "pendentes": []
     }
   }
 }

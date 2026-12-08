@@ -3,7 +3,7 @@
 [![CI](https://github.com/grupo-8-residencia/Fatura-Aberta/actions/workflows/ci.yml/badge.svg)](https://github.com/grupo-8-residencia/Fatura-Aberta/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Verificador **aberto e auditável** de faturas de energia elétrica residencial (grupo B1) da Neoenergia Brasília (DF). O usuário envia o PDF da fatura ou digita os dados (a leitura de foto foi medida só com fotos sintéticas) e recebe um cartão de decisão que mostra, item por item, se a cobrança confere com as regras e tarifas vigentes, com a citação exata da norma (ato, artigo ou inciso, vigência).
+Verificador **aberto e auditável** de faturas de energia elétrica residencial (grupo B1) da Neoenergia Brasília (DF). A pessoa envia um PDF ou uma foto, ou digita os dados da fatura. Depois de confirmar os campos, recebe os cartões de decisão com os cálculos e pode fazer uma pergunta sobre a cobrança. A resposta mostra o dispositivo da norma vigente quando há fundamentação.
 
 📖 **Documentação:** <https://grupo-8-residencia.github.io/Fatura-Aberta/>
 
@@ -19,19 +19,19 @@ Nenhum nível diz "ilegal" nem estima restituição. O encaminhamento é para o 
 
 ## Como rodar
 
-Requisitos: [uv](https://docs.astral.sh/uv/) e, opcionalmente, Docker.
+Na raiz do repositório, com Docker e Compose v2 em execução:
 
 ```bash
-uv sync                      # instala o workspace (Python 3.12)
-uv run pytest                # testes
-uv run pre-commit install    # ativa os hooks (ruff, gitleaks, bloqueio de binários)
-uv run mkdocs serve          # documentação em http://127.0.0.1:8000/Fatura-Aberta/
-docker compose up --build  # app em http://127.0.0.1:3000
+docker compose up --build --wait
+curl -fsS http://127.0.0.1:3000/api/ready
 ```
 
-Consulte o [guia de operação](docs/operacao/deploy-observabilidade-carga.md) para habilitar a leitura de imagens, configurar HTTPS e verificar uma entrega.
+Abra <http://127.0.0.1:3000>, clique em **Começar** e envie a [fatura sintética de demonstração](docs/assets/demo-s5/fatura-sintetica-demo.pdf). Confira os campos, faça uma pergunta e selecione **Confirmar e conferir**. O perfil padrão usa o Tesseract em português para fotos e PDFs digitalizados, o motor para conferir valores e o RAG para responder com trechos das normas. Para encerrar, execute `docker compose down`.
 
-Para reproduzir a pergunta sobre a fatura com o modelo local, consulte o [roteiro com Ollama](docs/operacao/ollama-local.md).
+- Para demonstrar **geração com LLM**, leitura de fotos e recarga do banco vetorial, siga o [roteiro com Ollama, pelo Compose ou em execução nativa](docs/operacao/ollama-local.md).
+- Para reproduzir a jornada e gravar vídeo, relatório e respostas da API, siga a [demonstração ponta a ponta](docs/operacao/demo-s6.md).
+- Consulte a [arquitetura](docs/arquitetura/index.md), a [stack tecnológica](docs/arquitetura/stack.md) e os [comandos de desenvolvimento e testes](docs/contribuir/como-rodar.md).
+- Para implantar com HTTPS ou no Render com OCR em português e OpenRouter opcional para perguntas avulsas, siga o [guia de operação](docs/operacao/deploy-observabilidade-carga.md).
 
 ## Estrutura
 

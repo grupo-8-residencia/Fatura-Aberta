@@ -1,0 +1,237 @@
+/* Faísca, o mascote: ilustração completa do Sistema Visual (Figma Make), com cores próprias
+   (o desenho é decorativo e tem aria-hidden; o texto do balão carrega o significado). */
+
+.faisca {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+}
+
+.faisca-illustration {
+  width: 112px;
+  height: 112px;
+  overflow: hidden;
+  border-radius: var(--raio-grande);
+}
+
+/* Halo em cor sólida: a mistura do âmbar com o fundo de cada tema (o projeto não usa transparência). */
+.faisca-halo {
+  fill: var(--faisca-halo);
+}
+
+.faisca--alert .faisca-halo {
+  fill: var(--faisca-halo-alerta);
+}
+
+.faisca-light-rays {
+  fill: none;
+  stroke: #f5b83d;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+.faisca-wings path {
+  fill: #7fe0c0;
+  stroke: #0a2227;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.faisca-elytra path {
+  fill: #0e3b43;
+  stroke: #0a2227;
+  stroke-linejoin: round;
+  stroke-width: 3;
+}
+
+.faisca-limbs path,
+.faisca-legs path {
+  fill: none;
+  stroke: var(--faisca-membros);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.faisca-limbs > circle,
+.faisca-legs circle {
+  fill: var(--faisca-membros);
+}
+
+.faisca-hand-rays path {
+  fill: none;
+  stroke: #f5b83d;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+.faisca-abdomen-body {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.faisca-abdomen {
+  fill: #f5b83d;
+  stroke: #0a2227;
+  stroke-width: 3;
+}
+
+.faisca-abdomen-highlight {
+  fill: #ffe2a3;
+}
+
+.faisca-abdomen-segment {
+  fill: none;
+  stroke: #e9a73a;
+  stroke-linecap: round;
+  stroke-width: 2;
+}
+
+.faisca-thorax {
+  fill: #e9a73a;
+  stroke: #0a2227;
+  stroke-width: 3;
+}
+
+.faisca-head {
+  fill: #ffd77a;
+  stroke: #0a2227;
+  stroke-width: 3;
+}
+
+.faisca-antennae path {
+  fill: none;
+  stroke: var(--faisca-membros);
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+.faisca-antennae circle {
+  fill: #f5b83d;
+  stroke: #0a2227;
+  stroke-width: 2;
+}
+
+.faisca-eye-white {
+  fill: #ffffff;
+  stroke: #0a2227;
+  stroke-width: 2.5;
+}
+
+.faisca-pupil {
+  fill: #0a2227;
+}
+
+.faisca-eye-shine {
+  fill: #ffffff;
+}
+
+.faisca-cheek {
+  fill: #f3a26b;
+}
+
+.faisca-mouth,
+.faisca-brow {
+  fill: none;
+  stroke: #0a2227;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.faisca-alert-mouth {
+  fill: #faf8f3;
+  stroke: #0a2227;
+  stroke-width: 2;
+}
+
+.faisca-happy-face > path:first-child {
+  fill: none;
+  stroke: #0a2227;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+.faisca-happy-mouth {
+  fill: #0a2227;
+  stroke: #0a2227;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.faisca-check-seal circle {
+  fill: #1f7a5a;
+  stroke: #0a2227;
+  stroke-width: 2.5;
+}
+
+.faisca-check-seal path {
+  fill: none;
+  stroke: #ffffff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.faisca-question > path:first-child {
+  fill: #4f5bb5;
+  stroke: #0a2227;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.faisca-question > path:last-child {
+  fill: none;
+  stroke: #ffffff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.faisca-speech {
+  position: relative;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid #0a2227;
+  border-radius: var(--raio-grande);
+  background: #faf8f3;
+  color: #0a2227;
+  font-size: 0.89rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.faisca-speech::before {
+  position: absolute;
+  top: -6px;
+  left: calc(50% - 6px);
+  width: 11px;
+  height: 11px;
+  border-top: 1px solid #0a2227;
+  border-left: 1px solid #0a2227;
+  background: #faf8f3;
+  content: "";
+  transform: rotate(45deg);
+}
+
+/* Movimento: o abdômen pulsa duas vezes (menos de 5 s, WCAG 2.2.2) e só sem pedido de movimento reduzido. */
+@media (prefers-reduced-motion: no-preference) {
+  .faisca-abdomen-body {
+    animation: faisca-pulse 2.4s ease-in-out 2;
+  }
+}
+
+@keyframes faisca-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.06);
+  }
+}

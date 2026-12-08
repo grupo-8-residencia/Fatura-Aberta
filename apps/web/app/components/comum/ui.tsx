@@ -1,8 +1,8 @@
 import { forwardRef } from "react";
 import type { ButtonHTMLAttributes } from "react";
-import type { Nivel } from "../lib/api";
+import type { Nivel } from "../../lib/api";
 
-type Variante = "primary" | "secondary" | "danger";
+type Variante = "primary" | "secondary" | "ghost" | "danger";
 
 type BotaoProps = ButtonHTMLAttributes<HTMLButtonElement> & { variante?: Variante };
 
