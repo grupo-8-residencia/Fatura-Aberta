@@ -164,14 +164,16 @@ test("começar a digitar ao fechar as boas-vindas mantém o foco no formulário"
   const comecar = page.getByRole("button", { name: "Começar", exact: true });
   await comecar.waitFor();
   const manteveFoco = await comecar.evaluate(async (botao) => {
-    const campo = document.querySelector<HTMLInputElement>("#mesReferencia")!;
     (botao as HTMLButtonElement).click();
-    campo.focus();
+    const digitar = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "Digitar os dados");
+    if (!digitar) return false;
+    digitar.focus();
     await new Promise<void>((concluir) => requestAnimationFrame(() => concluir()));
-    return document.activeElement === campo;
+    return document.activeElement === digitar;
   });
   expect(manteveFoco).toBe(true);
-  await page.keyboard.type("07/2026");
+  await page.getByRole("button", { name: "Digitar os dados" }).click();
+  await page.locator("#mesReferencia").fill("07/2026");
   await expect(page.locator("#mesReferencia")).toHaveValue("07/2026");
 });
 
@@ -243,6 +245,7 @@ test("passa no axe (WCAG 2.2 AA) no início, na confirmação, offline e no tema
 test("corrige as leituras do primeiro medidor e confere itens na unidade digitada", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Começar", exact: true }).click();
+  await page.getByRole("button", { name: "Digitar os dados" }).click();
   await page.getByRole("checkbox", { name: /concordo com o processamento/i }).check();
   await page.locator("#distribuidora").fill("Neoenergia Brasília");
   await page.locator("#grupoTarifario").fill("B1");
