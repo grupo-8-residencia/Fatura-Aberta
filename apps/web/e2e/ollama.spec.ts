@@ -9,7 +9,7 @@ test("fundamenta a pergunta da fatura com Ollama local", async ({ page }) => {
 
   await page.goto("/");
   await page.getByRole("button", { name: "Começar", exact: true }).click();
-  await page.locator("#pdf-fatura").setInputFiles(fatura);
+  await page.locator("#arquivo-fatura").setInputFiles(fatura);
   await page.getByRole("checkbox", { name: /concordo com o processamento/i }).check();
 
   const leitura = page.waitForResponse((resposta) =>
