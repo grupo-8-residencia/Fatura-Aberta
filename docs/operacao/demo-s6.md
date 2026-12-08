@@ -110,6 +110,74 @@ FA_WEB_URL=http://127.0.0.1:3000 FA_E2E_OLLAMA=1 \
 
 O gravador faz a pergunta sobre um intervalo entre leituras superior a 33 dias. Ele verifica em `/perguntar` que a resposta do Analista foi aprovada pelo Auditor e que a citação inclui o art. 285. A pasta escolhida recebe o vídeo, as capturas, o relatório, o log e o JSON das quatro rotas. Use o `request_id` de `/api/perguntar` para localizar no log da API os eventos `rag`, `llm` e `agente`. No evento `llm`, confira o modelo, `status=ok` e `do_cache=false` para demonstrar a chamada local.
 
+## Jornada local com Ollama (gate da S6, 07/12/2026)
+
+A gravação pública de 04/12 mostra a resposta extrativa. Para o gate da S6, a jornada foi repetida
+em 07/12/2026 na instalação local, com o Ollama no próprio computador, seguindo
+[Ollama local](ollama-local.md). O commit é o da release da S6 (`4808ba1`, tag `sprint-6`), e o
+documento é o mesmo PDF sintético.
+
+<video controls width="100%" poster="../../assets/demo-s6/ollama-local/01-campos-lidos.png" src="../../assets/demo-s6/ollama-local/jornada-ollama.webm"></video>
+
+[Baixar o vídeo (WebM, 34 s, com legendas na tela)](../assets/demo-s6/ollama-local/jornada-ollama.webm)
+
+| | |
+|---|---|
+| Máquina | macOS 26.6, Apple Silicon (arm64), 24 GB, perfil nativo (sem Docker) |
+| Modelo | Ollama 0.32.5, `qwen2.5:3b` (3,1 B, Q4_K_M, digest `357c53fb659c`) |
+| Configuração | `FA_LLM_PROVEDOR=ollama`, `FA_LLM_MODELO=qwen2.5:3b`, `FA_RAG_ARQUIVO_VETORES` apontando para um arquivo local e `FA_OCR_PDF=1` |
+
+| Passo | Resultado |
+|---|---|
+| Enviar o PDF e conferir as leituras (1.000 e 1.120 kWh) | Campos lidos para confirmação |
+| Perguntar como ajustar o consumo se o intervalo entre leituras passar de 33 dias | HTTP 200, `modo=fatura`, `origem=analista_auditado`, `abstencao=false`. A resposta traz a conferência do motor (120 kWh) e o art. 285 da REN ANEEL nº 1.000/2021 |
+| Seguir o request-id `5e1f6aae-cc7e-4698-9218-4e4b63939933` no log | `rag` (3 fontes), Pesquisador, `llm` (ollama, `do_cache=false`, 72 tokens, 12,7 s), Analista, Auditor (`ok`), Comunicador, `resposta` (`analista_auditado`) e `requisicao` (200, 12,8 s) |
+| Reiniciar a API e repetir a pergunta | O log registra `origem_indice=gravado` na primeira subida e `origem_indice=recarregado` depois do reinício (78 fragmentos). A pergunta repetida volta com `origem=analista_auditado`, em 3,9 s com o modelo já carregado |
+| Rodar o teste automatizado `e2e/ollama.spec.ts` com `FA_E2E_OLLAMA=1` | 1 teste passou (15,2 s), request-id `174cb32c-ee1f-4c99-a2c9-2d857ab8dd28` |
+
+O console do navegador não registrou erros nas duas execuções.
+
+| Evidência | Arquivo |
+|---|---|
+| Capturas: campos lidos, resposta e cartão da resposta | `docs/assets/demo-s6/ollama-local/01-campos-lidos.png` a `03-cartao-resposta.png` |
+| Vídeo da primeira execução | `docs/assets/demo-s6/ollama-local/jornada-ollama.webm` |
+| Corpo de `POST /perguntar` e resumo de cada execução | `docs/assets/demo-s6/ollama-local/respostas-api/` |
+| Logs da API: primeira subida, depois do reinício e durante o teste automatizado | `docs/assets/demo-s6/ollama-local/logs/` |
+| Saída do teste automatizado | `docs/assets/demo-s6/ollama-local/smoke-ollama.txt` |
+| Script da gravação | `scripts/demo/capturar_jornada_ollama.mjs` |
+
+Para gravar novamente, suba o perfil descrito em [Ollama local](ollama-local.md) e execute na raiz:
+
+```bash
+npm ci --prefix apps/web
+node apps/web/node_modules/playwright/cli.js install chromium
+node scripts/demo/capturar_jornada_ollama.mjs ./gravacao-ollama . primeira-execucao video
+```
+
+O gravador usa o Chromium do Playwright e abre `http://localhost:3000` por padrão. Defina
+`FA_WEB_URL` se a interface estiver em outro endereço. Omita `video` para salvar somente as
+capturas e os dados da resposta. O script verifica o HTTP 200, o request-id, a resposta auditada
+e a citação do art. 285 antes de gravar a legenda que atribui a redação ao Ollama. Correlacione
+o identificador com o evento `llm` nos logs da API para confirmar a chamada ao modelo.
+
+=== "Resposta à pergunta"
+    ![Resposta à pergunta redigida com o Ollama e aprovada pelo Auditor](../assets/demo-s6/ollama-local/02-resposta-pergunta.png)
+
+=== "Cartão da resposta"
+    ![Cartão da resposta com a conferência do motor e o art. 285](../assets/demo-s6/ollama-local/03-cartao-resposta.png)
+
+**Limites desta execução.**
+
+- A foto não foi testada: nem o modelo de visão `qwen2.5vl:3b` nem o Tesseract estavam instalados
+  na máquina.
+- O perfil foi o nativo, não o Docker Compose. O volume `vetores` do Compose não foi exercitado, só
+  o arquivo indicado em `FA_RAG_ARQUIVO_VETORES`.
+- Depois das duas execuções, um teste manual fora da API gravou o arquivo de vetores com outra
+  assinatura de corpus. O terceiro log mostra a API detectando a diferença e gravando o índice de
+  novo (`descartado (corpus mudou)` e depois `gravado`). A evidência de recarga vem das execuções 1 e 2.
+- O vídeo e as capturas mostram a interface da S6, ainda com "O que conseguimos verificar" e
+  números com 7 casas decimais. Os dois pontos foram corrigidos na S7 (#259).
+
 ## Limites desta demonstração
 
 - Um documento sintético por modalidade: a gravação mostra o funcionamento, não mede acurácia. A
