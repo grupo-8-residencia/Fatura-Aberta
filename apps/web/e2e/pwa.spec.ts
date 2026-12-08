@@ -102,6 +102,7 @@ test("nova versão espera o usuário atualizar", async ({ page }, info) => {
     await page.getByRole("button", { name: "Começar", exact: true }).click();
     await page.getByRole("button", { name: "Digitar os dados" }).click();
     await page.locator("#mesReferencia").fill("07/2026");
+    await expect(page.locator("#mesReferencia")).toHaveValue("07/2026");
     await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
 
     rastreio = "test-versao-2";

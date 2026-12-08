@@ -91,7 +91,9 @@ export function FormularioConfirmacao({
     <Campo
       key={nome}
       id={nome}
-      rotulo={CAMPOS[nome].rotulo}
+      rotulo={dados.medidores.length > 0 && (nome === "leituraAnterior" || nome === "leituraAtual")
+        ? `${CAMPOS[nome].rotulo.replace(" (opcional)", "")} do medidor 1`
+        : CAMPOS[nome].rotulo}
       ajuda={CAMPOS[nome].ajuda}
       modo={CAMPOS[nome].modo}
       valor={dados[nome]}

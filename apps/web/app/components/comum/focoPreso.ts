@@ -13,6 +13,7 @@ export function useFocoPreso(aberto: boolean, ref: RefObject<HTMLElement | null>
   useEffect(() => {
     if (!aberto) return;
     const anterior = document.activeElement as HTMLElement | null;
+    const janela = ref.current;
     ref.current?.querySelector<HTMLElement>("[data-foco-inicial]")?.focus();
     const teclado = (evento: KeyboardEvent) => {
       if (evento.key === "Escape" && aoFechar) {
@@ -37,7 +38,9 @@ export function useFocoPreso(aberto: boolean, ref: RefObject<HTMLElement | null>
     document.addEventListener("keydown", teclado);
     return () => {
       document.removeEventListener("keydown", teclado);
-      anterior?.focus();
+      if (document.activeElement === document.body || janela?.contains(document.activeElement)) {
+        anterior?.focus();
+      }
     };
   }, [aberto, aoFechar, ref]);
 }

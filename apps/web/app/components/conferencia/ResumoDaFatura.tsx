@@ -32,7 +32,7 @@ export function ItensConferidos({ dados }: { dados: DadosConfirmados }) {
               <h3>{item.descricao}</h3>
               {item.quantidade && item.tarifa && (
                 <p>
-                  {item.quantidade} kWh × R$ {item.tarifa}
+                  {[item.quantidade, item.unidade].filter(Boolean).join(" ")} × R$ {item.tarifa}
                 </p>
               )}
             </div>

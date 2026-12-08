@@ -33,8 +33,10 @@ export function validar(d: DadosConfirmados): Erros {
       ...(indice === 0 && { leituraAnterior: d.leituraAnterior, leituraAtual: d.leituraAtual }),
     };
     for (const campo of ["leituraAnterior", "leituraAtual", "constante"] as const) {
-      if (!DECIMAL.test(campos[campo]) || (campo === "constante" && !/[1-9]/.test(campos[campo])))
-        erros[`medidor-${indice}-${campo}`] = "Informe o número como está na fatura ou remova o medidor incompleto.";
+      if (!DECIMAL.test(campos[campo]) || (campo === "constante" && !/[1-9]/.test(campos[campo]))) {
+        const id = indice === 0 && campo !== "constante" ? campo : `medidor-${indice}-${campo}`;
+        erros[id] = "Informe o número como está na fatura ou remova o medidor incompleto.";
+      }
     }
   });
   d.itens.forEach((item, i) => {

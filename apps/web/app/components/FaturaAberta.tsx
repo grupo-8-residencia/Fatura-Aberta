@@ -163,7 +163,7 @@ export default function FaturaAberta() {
 
       {onboardingPendente && <Onboarding aoConcluir={() => {
         concluirOnboarding();
-        focarConteudo();
+        document.getElementById("conteudo")?.focus();
       }} />}
     </div>
   );

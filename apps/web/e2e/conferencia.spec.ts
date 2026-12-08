@@ -159,6 +159,22 @@ test("recolhe seções preenchidas e reabre a seção com erro", async ({ page }
   await expect(itens.locator('input[id$="-descricao"]').first()).toBeFocused();
 });
 
+test("começar a digitar ao fechar as boas-vindas mantém o foco no formulário", async ({ page }) => {
+  await page.goto("/");
+  const comecar = page.getByRole("button", { name: "Começar", exact: true });
+  await comecar.waitFor();
+  const manteveFoco = await comecar.evaluate(async (botao) => {
+    const campo = document.querySelector<HTMLInputElement>("#mesReferencia")!;
+    (botao as HTMLButtonElement).click();
+    campo.focus();
+    await new Promise<void>((concluir) => requestAnimationFrame(() => concluir()));
+    return document.activeElement === campo;
+  });
+  expect(manteveFoco).toBe(true);
+  await page.keyboard.type("07/2026");
+  await expect(page.locator("#mesReferencia")).toHaveValue("07/2026");
+});
+
 test("mostra erros de várias seções no mesmo envio", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Começar", exact: true }).click();
@@ -222,4 +238,42 @@ test("passa no axe (WCAG 2.2 AA) no início, na confirmação, offline e no tema
   await page.addStyleTag({ content: "* { line-height: 1.5 !important; letter-spacing: 0.12em !important;" +
     " word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }" });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test("corrige as leituras do primeiro medidor e confere itens na unidade digitada", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Começar", exact: true }).click();
+  await page.getByRole("checkbox", { name: /concordo com o processamento/i }).check();
+  await page.locator("#distribuidora").fill("Neoenergia Brasília");
+  await page.locator("#grupoTarifario").fill("B1");
+  await page.locator("#mesReferencia").fill("06/2026");
+  await page.locator("#consumo").fill("120");
+  await page.locator("#total").fill("30,00");
+  await page.getByRole("button", { name: "Adicionar medidor" }).click();
+  await page.locator("#medidor-0-constante").fill("1");
+  await page.getByRole("button", { name: "Adicionar item" }).click();
+  await page.locator("#item-1-descricao").fill("Serviço");
+  await page.locator("#item-1-unidade").fill("dias");
+  await page.locator("#item-1-quantidade").fill("3");
+  await page.locator("#item-1-tarifa").fill("10,00");
+  await page.locator("#item-1-valor").fill("30,00");
+
+  const confirmar = page.getByRole("button", { name: "Confirmar e conferir" });
+  await confirmar.click();
+  const anterior = page.getByRole("textbox", { name: "Leitura anterior do medidor 1" });
+  const atual = page.getByRole("textbox", { name: "Leitura atual do medidor 1" });
+  await expect(anterior).toBeFocused();
+  await expect(atual).toHaveAttribute("aria-invalid", "true");
+  await expect(anterior).toHaveAccessibleDescription(/informe o número/i);
+  await anterior.fill("100");
+  await atual.fill("220");
+  const analise = page.waitForResponse((r) => r.url().endsWith("/analisar") && r.request().method() === "POST");
+  await confirmar.click();
+  const resposta = await analise;
+  expect(resposta.status()).toBe(200);
+  expect(resposta.request().postDataJSON().medidores).toEqual([
+    { leitura_anterior: "100", leitura_atual: "220", constante: "1" },
+  ]);
+  await expect(page.getByRole("heading", { name: "Cartões de decisão" })).toBeVisible();
+  await expect(page.locator(".bill-item", { hasText: "Serviço" })).toContainText("3 dias × R$ 10,00");
 });
