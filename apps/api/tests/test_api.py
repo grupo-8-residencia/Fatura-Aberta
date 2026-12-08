@@ -184,6 +184,8 @@ def _fatura_json() -> dict[str, str | list[dict[str, str]]]:
 @pytest.mark.parametrize(
     "extra",
     [
+        {"pergunta": "   "},
+        {"pergunta": "  oi  "},
         {"pdf_base64": "JVBERi0xLjQK"},  # PDF direto não é aceito sem confirmação prévia
         {"correcoes": {"consumo_kwh": "10"}},
         {"campo_desconhecido": "valor"},

@@ -35,7 +35,7 @@ from fa_agentes.llm import ClienteLLM
 from fa_agentes.observabilidade import registrar_evento
 from fa_agentes.openrouter import RedatorCorpusOpenRouter
 from fa_agentes.pesquisador import Evidencias, Pesquisador
-from fa_contratos import Achado, Citacao, Fatura
+from fa_contratos import Achado, Citacao, Fatura, Nivel
 from fa_rag import IndiceHibrido
 from fa_rag.prazos import em_execucao_agentes, verificar_prazo_agentes
 from fa_rag.sintese import LIMIAR_PADRAO, Resposta
@@ -208,9 +208,22 @@ def _campos_da_fatura(fatura: Fatura) -> dict[str, str]:
     return campos
 
 
-def _relevantes(pergunta: str, achados: Sequence[Achado]) -> list[Achado]:
-    """Achados que tratam do assunto da pergunta; sem casamento, os que divergem ou se abstêm."""
-    palavras = _palavras(pergunta)
+def _itens_tarifarios(pergunta: str, palavras: set[str]) -> set[str]:
+    itens: set[str] = set()
+    if palavras & {"bandeira", "bandeiras"}:
+        itens.add("Bandeira tarifária")
+    # TE também é um pronome em português. Aceita a sigla ou um termo tarifário explícito.
+    if (
+        "tusd" in palavras
+        or re.search(r"\bTE\b", pergunta)
+        or (palavras & {"tarifa", "tarifas"} and not itens and "social" not in palavras)
+    ):
+        itens.add("Tarifa TUSD+TE")
+    return itens
+
+
+def _relevantes(palavras: set[str], achados: Sequence[Achado]) -> list[Achado]:
+    """Achados internos da fatura que tratam dos termos da pergunta."""
     alvo = {item for item, termos in _TEMAS_ITEM.items() if palavras & set(termos)}
     achou = [a for a in achados if any(a.item.startswith(t) for t in alvo)]
     if achou:
@@ -466,21 +479,41 @@ class Orquestrador:
             with rastro.passo("Motor", "analisar_nivel_a") as d:
                 achados_motor = self.motor(fatura)
                 d.append(f"{len(achados_motor)} achado(s)")
-        else:
-            rastro.passos.append(
-                Passo("Motor", "analisar_nivel_a", f"{len(achados_motor)} achado(s)", 0.0)
-            )
         achados = tuple(achados_motor)
-        veredito = "diverge_A" if any(divergente(a) for a in achados) else "confere"
+        nivel_a = [a for a in achados if a.nivel == Nivel.A]
+        nivel_b = [a for a in achados if a.nivel == Nivel.B]
+        if not rastro.passos:
+            rastro.passos.append(
+                Passo("Motor", "analisar_nivel_a", f"{len(nivel_a)} achado(s)", 0.0)
+            )
+        if nivel_b:
+            rastro.passos.append(
+                Passo("Motor", "analisar_nivel_b", f"{len(nivel_b)} achado(s)", 0.0)
+            )
+        veredito = "diverge_A" if any(divergente(a) for a in nivel_a) else "confere"
         rastro.passos.append(Passo("Motor", "veredito", veredito, 0.0))
         campos = _campos_da_fatura(fatura)
-        relevantes = _relevantes(pergunta, achados)
+        palavras = _palavras(pergunta)
+        itens_tarifarios = _itens_tarifarios(pergunta, palavras)
+        if itens_tarifarios:
+            relevantes = [a for a in nivel_b if a.item in itens_tarifarios]
+        else:
+            relevantes = _relevantes(palavras, nivel_a)
         rastro.passos.append(
             Passo("Orquestrador", "selecionar", ", ".join(a.item for a in relevantes), 0.0)
         )
 
         faltam: list[str] = []
-        if _palavras(pergunta) & _TEMAS_CONSUMO and not fatura.medidores:
+        fontes_tabela = tuple(
+            dict.fromkeys(
+                c
+                for a in relevantes
+                if a.nivel == Nivel.B
+                for c in a.citacoes
+                if c.vigente_em(fatura.mes_referencia)
+            )
+        )
+        if not itens_tarifarios and palavras & _TEMAS_CONSUMO and not fatura.medidores:
             faltam = [
                 nome
                 for nome in ("leitura_anterior", "leitura_atual")
@@ -491,19 +524,25 @@ class Orquestrador:
             detalhes = [f"{a.item}: {a.descricao}" for a in relevantes if a.abstencao]
             if faltam:
                 detalhes.insert(0, f"campos ausentes na fatura confirmada: {', '.join(faltam)}")
-            texto = (
-                "Dados insuficientes para responder com segurança. "
-                + " ".join(detalhes)
-                + " Confirme ou complete esses campos e envie a pergunta de novo."
-            )
-            rastro.passos.append(
-                Passo("Orquestrador", "abstencao", MOTIVO_DADOS_INSUFICIENTES, 0.0)
-            )
-            resp = Resposta(texto, (), True)
-            msg = Mensagem(persona, texto, (), adaptada=False, motivo=MOTIVO_DADOS_INSUFICIENTES)
+            if itens_tarifarios:
+                motivo = "conferencia_tarifaria_inconclusiva"
+                texto = (
+                    " ".join(detalhes)
+                    or "Não há conferência tarifária disponível para esta fatura."
+                )
+            else:
+                motivo = MOTIVO_DADOS_INSUFICIENTES
+                texto = (
+                    "Dados insuficientes para responder com segurança. "
+                    + " ".join(detalhes)
+                    + " Confirme ou complete esses campos e envie a pergunta de novo."
+                )
+            rastro.passos.append(Passo("Orquestrador", "abstencao", motivo, 0.0))
+            resp = Resposta(texto, fontes_tabela, True)
+            msg = Mensagem(persona, texto, fontes_tabela, adaptada=False, motivo=motivo)
             return RespostaFaturaPergunta(
                 pergunta, resp, Origem.ABSTENCAO, achados, tuple(relevantes), campos,
-                MOTIVO_DADOS_INSUFICIENTES, msg, tuple(rastro.passos),
+                motivo, msg, tuple(rastro.passos),
             )  # fmt: skip
 
         principal = next((a for a in relevantes if divergente(a)), relevantes[0])
@@ -540,9 +579,10 @@ class Orquestrador:
         else:
             linhas.append(f"Fundamentação normativa:\n{norma.texto}")
         texto = "\n".join(linhas)
-        resp = Resposta(texto, norma.citacoes, False, norma.ids_fontes)
+        citacoes = tuple(dict.fromkeys((*fontes_tabela, *norma.citacoes)))
+        resp = Resposta(texto, citacoes, False, norma.ids_fontes)
         with rastro.passo("Comunicador", f"compor para {persona.value}") as d:
-            msg = Mensagem(persona, texto, tuple(norma.citacoes), adaptada=False, motivo="")
+            msg = Mensagem(persona, texto, citacoes, adaptada=False, motivo="")
             d.append("resposta combinada: fatura confirmada + motor + norma")
         return RespostaFaturaPergunta(
             pergunta, resp, origem, achados, tuple(relevantes), campos,

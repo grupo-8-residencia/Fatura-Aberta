@@ -134,6 +134,56 @@ def test_perguntar_com_fatura_devolve_o_nivel_b_em_achados_motor() -> None:
     assert {"Tarifa TUSD+TE", "Bandeira tarifária"} <= itens
 
 
+@pytest.mark.parametrize(
+    ("pergunta", "item", "trecho", "abstencao"),
+    [
+        ("O valor da TUSD e TE confere?", "Tarifa TUSD+TE", "difere do valor", False),
+        (
+            "Qual o valor da tarifa de bandeira?",
+            "Bandeira tarifária",
+            "não é conferida nesta versão",
+            True,
+        ),
+    ],
+)
+def test_pergunta_tarifaria_responde_com_o_achado_e_a_fonte_da_tabela(
+    pergunta: str, item: str, trecho: str, abstencao: bool
+) -> None:
+    fatura = _fatura(date(2026, 6, 1), "0.50000", "0.40000")
+    cliente = TestClient(app)
+    cartao = cliente.post("/analisar", json=fatura).json()
+    resposta = cliente.post("/perguntar", json={"pergunta": pergunta, "fatura": fatura})
+    assert resposta.status_code == 200
+    corpo = resposta.json()
+    achado = next(a for a in cartao["achados"] if a["item"] == item and a["nivel"] == "B")
+    assert corpo["abstencao"] is abstencao
+    assert trecho in corpo["resposta"] and achado["descricao"] in corpo["resposta"]
+    assert achado["citacoes"][0] in corpo["citacoes"]
+    assert _b(corpo["achados_motor"]) == _b(cartao["achados"])
+    assert next(p["detalhe"] for p in corpo["rastro"] if p["acao"] == "selecionar") == item
+    if abstencao:
+        assert corpo["motivo_abstencao"] == "conferencia_tarifaria_inconclusiva"
+
+
+def test_pergunta_tarifaria_sem_tabela_preserva_nivel_a_e_explicita_a_falha(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def indisponivel(_: Fatura) -> None:
+        raise OSError("tabela ausente")
+
+    monkeypatch.setattr(api_main, "analisar_nivel_b_api", indisponivel)
+    fatura = _fatura(date(2026, 6, 1), "0.50000", "0.40000")
+    resposta = TestClient(app).post(
+        "/perguntar", json={"pergunta": "A tarifa confere?", "fatura": fatura}
+    )
+    assert resposta.status_code == 200
+    corpo = resposta.json()
+    assert corpo["abstencao"] and corpo["aviso"] == MSG_TABELA_INDISPONIVEL
+    assert "Não há conferência tarifária disponível" in corpo["resposta"]
+    assert corpo["achados_motor"] and all(a["nivel"] == "A" for a in corpo["achados_motor"])
+    assert not corpo["citacoes"]
+
+
 def test_analisar_devolve_categoria_e_registro_nos_achados() -> None:
     corpo = (
         TestClient(app)

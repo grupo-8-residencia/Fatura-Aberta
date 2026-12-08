@@ -19,7 +19,7 @@ import {
   type DadosConfirmados,
   type FaturaApi,
 } from "./api";
-import { validar } from "../components/FaturaAberta";
+import { validar } from "./validacao";
 
 const dadosBase: DadosConfirmados = {
   ...DADOS_VAZIOS,

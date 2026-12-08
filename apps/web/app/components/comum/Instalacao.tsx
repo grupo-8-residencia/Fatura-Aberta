@@ -74,7 +74,14 @@ export default function Instalacao() {
 
   return (
     <section className="pwa-card" aria-labelledby="instalar-titulo">
-      <h2 id="instalar-titulo">Instalar Fatura Aberta</h2>
+      <div className="pwa-card-cabecalho">
+        <svg className="pwa-card-icone" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+          <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+          <path d="M12 7v7m-3-3 3 3 3-3M10 18.5h4" />
+        </svg>
+        <h2 id="instalar-titulo">Instalar Fatura Aberta</h2>
+      </div>
+      <p>Abra a ferramenta pela tela inicial. Os dados continuam só neste aparelho.</p>
       {modo === "ios" && !podeInstalar && (
         <p>No Safari, toque em Compartilhar e depois em Adicionar à Tela de Início.</p>
       )}
@@ -82,7 +89,7 @@ export default function Instalacao() {
         {podeInstalar && <Botao disabled={andamento} onClick={() => void instalar(convite)}>Instalar</Botao>}
         <Botao variante="secondary" onClick={() => setDispensado(true)}>Agora não</Botao>
       </div>
-      {retorno && <p role="status">{retorno}</p>}
+      <p className="pwa-feedback" role="status">{retorno}</p>
     </section>
   );
 }
