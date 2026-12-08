@@ -67,7 +67,8 @@ ENV PATH="/opt/venv/bin:$PATH" \
 WORKDIR /app
 
 # Usuário sem privilégios.
-RUN apt-get update && apt-get install --yes --no-install-recommends poppler-utils \
+RUN apt-get update && apt-get install --yes --no-install-recommends \
+      poppler-utils tesseract-ocr tesseract-ocr-por \
     && rm -rf /var/lib/apt/lists/* \
     && groupadd --system --gid 10001 aplicacao \
     && useradd \

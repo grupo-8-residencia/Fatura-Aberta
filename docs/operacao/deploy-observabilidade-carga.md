@@ -20,7 +20,9 @@ ambas as respostas.
 
 ### Leitor de imagens e PDF digitalizado
 
-Para executar com o Ollama no host, instale o modelo auditado com
+O Compose usa Tesseract em português para fotos e Poppler para renderizar a primeira página dos PDFs digitalizados. Esse perfil funciona localmente, inclusive sem o serviço Ollama. Para exigir o leitor na prontidão, configure `FA_PRONTIDAO_EXIGE_VISAO=1` no `.env`. Execute `docker compose up --build --wait` e confira `foto: true` e `pdf_digitalizado: true` em `/api/ready`. A escolha do leitor é independente do gerador de texto configurado por `FA_LLM_PROVEDOR`.
+
+Para usar um modelo de visão no lugar do OCR, defina `FA_LEITOR_IMAGEM=ollama` na API. No host, instale o modelo com
 `ollama pull qwen2.5vl:3b`. O Compose usa `host.docker.internal:11434` como destino.
 Em Linux, configure o Ollama para aceitar conexões da rede Docker e mantenha a
 porta protegida do acesso público. No Docker Desktop, confirme que o contêiner
@@ -31,7 +33,7 @@ Outra opção é o serviço privado do Compose. Execute:
 ```bash
 docker compose -f infra/docker-compose.yml --profile visao up -d ollama
 docker compose -f infra/docker-compose.yml exec ollama ollama pull qwen2.5vl:3b
-FA_VLM_URL=http://ollama:11434 FA_PRONTIDAO_EXIGE_VISAO=1 \
+FA_LEITOR_IMAGEM=ollama FA_VLM_URL=http://ollama:11434 FA_PRONTIDAO_EXIGE_VISAO=1 \
   docker compose -f infra/docker-compose.yml up -d --build --wait api web
 ```
 

@@ -228,8 +228,10 @@ export function validar(d: DadosConfirmados): Erros {
       ...(indice === 0 && { leituraAnterior: d.leituraAnterior, leituraAtual: d.leituraAtual }),
     };
     for (const campo of ["leituraAnterior", "leituraAtual", "constante"] as const) {
-      if (!DECIMAL.test(campos[campo]) || (campo === "constante" && !/[1-9]/.test(campos[campo])))
-        erros[`medidor-${indice}-${campo}`] = "Informe o número como está na fatura ou remova o medidor incompleto.";
+      if (!DECIMAL.test(campos[campo]) || (campo === "constante" && !/[1-9]/.test(campos[campo]))) {
+        const id = indice === 0 && campo !== "constante" ? campo : `medidor-${indice}-${campo}`;
+        erros[id] = "Informe o número como está na fatura ou remova o medidor incompleto.";
+      }
     }
   });
   d.itens.forEach((item, i) => {
@@ -279,6 +281,7 @@ function useFocoPreso(
   useEffect(() => {
     if (!aberto) return;
     const anterior = document.activeElement as HTMLElement | null;
+    const janela = ref.current;
     ref.current?.querySelector<HTMLElement>("[data-foco-inicial]")?.focus();
     const teclado = (evento: KeyboardEvent) => {
       if (evento.key === "Escape" && aoFechar) {
@@ -307,7 +310,9 @@ function useFocoPreso(
     document.addEventListener("keydown", teclado);
     return () => {
       document.removeEventListener("keydown", teclado);
-      anterior?.focus();
+      if (document.activeElement === document.body || janela?.contains(document.activeElement)) {
+        anterior?.focus();
+      }
     };
   }, [aberto, aoFechar, ref]);
 }
@@ -770,7 +775,9 @@ function FormularioConfirmacao({
     <Campo
       key={nome}
       id={nome}
-      rotulo={CAMPOS[nome].rotulo}
+      rotulo={dados.medidores.length > 0 && (nome === "leituraAnterior" || nome === "leituraAtual")
+        ? `${CAMPOS[nome].rotulo.replace(" (opcional)", "")} do medidor 1`
+        : CAMPOS[nome].rotulo}
       ajuda={CAMPOS[nome].ajuda}
       modo={CAMPOS[nome].modo}
       valor={dados[nome]}
@@ -1050,7 +1057,7 @@ function ItensConferidos({ dados }: { dados: DadosConfirmados }) {
               <h3>{item.descricao}</h3>
               {item.quantidade && item.tarifa && (
                 <p>
-                  {item.quantidade} kWh × R$ {item.tarifa}
+                  {[item.quantidade, item.unidade].filter(Boolean).join(" ")} × R$ {item.tarifa}
                 </p>
               )}
             </div>
@@ -1324,7 +1331,7 @@ export default function FaturaAberta() {
   function concluirOnboarding() {
     gravar(CHAVE_ONBOARDING, "1");
     setOnboardingConcluido(true);
-    window.requestAnimationFrame(() => document.getElementById("conteudo")?.focus());
+    document.getElementById("conteudo")?.focus();
   }
 
   function cancelarEnvio() {
