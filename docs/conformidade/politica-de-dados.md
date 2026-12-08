@@ -2,7 +2,7 @@
 
 ## Regra central
 
-**Fatura real nunca entra no Git.** Uma fatura tem nome, endereço e número da instalação. No repositório só entram faturas **sintéticas** ou **anonimizadas**.
+**Fatura real nunca entra no Git.** Uma fatura tem nome, endereço e número da instalação. No repositório só entram faturas **sintéticas** ou submetidas a **processo de anonimização previamente avaliado**.
 
 ## O que pode e o que não pode
 
@@ -39,7 +39,7 @@ Durante essa revisão, identificou-se que a pasta principal do projeto possuía 
 
 Conforme registro da F1 no RIPD e revisão por pares realizada por Talita no PR #207, a subpasta destinada às 15 faturas reais foi configurada em modo restrito, com compartilhamento público por link desativado e acesso concedido exclusivamente aos integrantes autorizados.
 
-Esse registro refere-se à subpasta das faturas reais e não constitui confirmação da regularização das permissões da pasta principal.
+Esse registro refere-se à subpasta das faturas reais e não constitui confirmação da regularização das permissões da pasta principal. A efetividade do controle deverá ser revalidada mediante verificação das permissões herdadas, da lista de usuários/grupos, dos links compartilhados, do histórico e de teste de acesso por conta não autorizada, com registro em ambiente privado.
 
 A relação dos integrantes autorizados e os registros detalhados das permissões deverão permanecer no controle privado da equipe, sem divulgação de dados pessoais ou links de acesso no repositório.
 
@@ -49,8 +49,8 @@ As permissões deverão ser reavaliadas quando houver alterações nos compartil
 
 O armazenamento temporário das faturas reais destinadas à pesquisa não se confunde com a política de retenção zero da aplicação, estabelecida no RNF-01.
 
-As faturas reais armazenadas no Google Drive e as respectivas cópias locais deverão ser excluídas ao término das atividades do Challenge 2, respeitando o prazo máximo de 18/12/2026.
+As faturas reais armazenadas no Google Drive (incluindo esvaziamento da lixeira) e as respectivas cópias locais deverão ser excluídas ao término das atividades do Challenge 2, respeitando o prazo máximo futuro de 18/12/2026.
 
-A comprovação do descarte deverá ser registrada na issue #3, sem exposição de informações pessoais.
+A comprovação do descarte deverá ser registrada na issue #3 após a execução efetiva, sem exposição de informações pessoais.
 
-As informações sobre base legal, agentes de tratamento, procedimentos de exclusão e canal dos titulares estão documentadas no [RIPD simplificado](ripd.md), observadas as pendências de validação jurídica nele registradas.
+As informações sobre base legal, agentes de tratamento, procedimentos de exclusão, resposta a incidentes e canal dos titulares estão documentadas no [RIPD simplificado](ripd.md), observadas as pendências institucionais, técnicas e de validação jurídica formal nele registradas.
