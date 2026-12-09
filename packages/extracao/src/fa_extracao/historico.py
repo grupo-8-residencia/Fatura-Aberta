@@ -74,7 +74,7 @@ def extrair_historico_texto(texto: str, mes_atual: date) -> tuple[list[ConsumoMe
         return [], False
     valores: dict[date, Decimal] = {}
     conflitantes: set[date] = set()
-    parcial = len(inicios) != 1
+    parcial = False
 
     def acrescentar(mes_txt: str, consumo_txt: str) -> None:
         nonlocal parcial
@@ -88,12 +88,17 @@ def extrair_historico_texto(texto: str, mes_atual: date) -> tuple[list[ConsumoMe
         elif mes not in conflitantes:
             valores[mes] = consumo
 
-    for inicio in inicios[:1]:
-        trecho = linhas[inicio + 1 : inicio + 20]
+    for posicao, inicio in enumerate(inicios):
+        fim = inicios[posicao + 1] if posicao + 1 < len(inicios) else len(linhas)
+        trecho = linhas[inicio + 1 : min(inicio + 20, fim)]
         for indice, linha in enumerate(trecho):
             if _FIM.match(linha):
                 break
-            if not linha or linha.startswith(("mes/ano", "mes consumo", "mes  consumo")):
+            if (
+                not linha
+                or ("historico" in linha and "consumo" in linha)
+                or linha.startswith(("mes/ano", "mes consumo", "mes  consumo"))
+            ):
                 continue
             achado = _PAR.fullmatch(linha)
             if achado:

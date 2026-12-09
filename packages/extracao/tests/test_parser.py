@@ -65,6 +65,38 @@ def test_historico_ausente_ou_parcial_nao_impede_analise(linhas_fatura: LinhasFa
     assert parcial.historico_consumo_parcial is True
 
 
+def test_cabecalho_de_historico_repetido_nao_marca_parcial(linhas_fatura: LinhasFatura) -> None:
+    linhas = linhas_fatura("06/2026") + [
+        "HISTÓRICO DE CONSUMO (kWh)",
+        "04/2026 99,5",
+        "HISTÓRICO DE CONSUMO (kWh)",
+        "05/2026 110,0",
+    ]
+    fatura = parse_texto("\n".join(linhas))
+    assert [item.mes_referencia for item in fatura.historico_consumo] == [
+        date(2026, 4, 1),
+        date(2026, 5, 1),
+    ]
+    assert fatura.historico_consumo_parcial is False
+
+
+def test_historicos_repetidos_com_valores_conflitantes_marcam_parcial(
+    linhas_fatura: LinhasFatura,
+) -> None:
+    linhas = linhas_fatura("06/2026") + [
+        "HISTÓRICO DE CONSUMO (kWh)",
+        "04/2026 99,5",
+        "HISTÓRICO DE CONSUMO (kWh)",
+        "04/2026 100,0",
+        "05/2026 110,0",
+    ]
+    fatura = parse_texto("\n".join(linhas))
+    assert [(item.mes_referencia, item.consumo_kwh) for item in fatura.historico_consumo] == [
+        (date(2026, 5, 1), Decimal("110.0")),
+    ]
+    assert fatura.historico_consumo_parcial is True
+
+
 def test_leituras_vem_da_tabela_do_medidor_e_nao_das_datas(pdf_fatura: bytes) -> None:
     fatura = parse_pdf(pdf_fatura)
 

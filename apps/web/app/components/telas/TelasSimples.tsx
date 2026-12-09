@@ -1,11 +1,10 @@
 import { Guia } from "../comum/Guia";
 import { Botao } from "../comum/ui";
 import { numeroParaApi, type DadosConfirmados } from "../../lib/api";
+import { ordenarHistorico } from "../../lib/historico";
 
 export function TelaHistorico({ dados, aoBaixar }: { dados: DadosConfirmados | null; aoBaixar: () => void }) {
-  const historico = [...(dados?.historicoConsumo ?? [])]
-    .sort((a, b) => `${a.mesReferencia.slice(3)}${a.mesReferencia.slice(0, 2)}`.localeCompare(
-      `${b.mesReferencia.slice(3)}${b.mesReferencia.slice(0, 2)}`));
+  const historico = ordenarHistorico(dados?.historicoConsumo ?? []);
   const maior = Math.max(1, ...historico.map((item) => Number(numeroParaApi(item.consumo)) || 0));
   return (
     <>

@@ -1,4 +1,5 @@
 import { formatarData, type Citacao, type DadosConfirmados, type Decisao, type RespostaPergunta } from "./api";
+import { ordenarHistorico } from "./historico";
 
 function fonte(c: Citacao) {
   return `${c.ato}, ${c.dispositivo}. Vigência desde ${formatarData(c.vigencia_inicio)}${c.vigencia_fim ? " até " + formatarData(c.vigencia_fim) : ""}. ${c.url}`;
@@ -22,8 +23,7 @@ export function textoRelatorio(d: DadosConfirmados, decisoes: Decisao[], aviso: 
     "Fatura Aberta · Relatório da conferência", `${d.distribuidora} · ${d.grupoTarifario} · ${d.mesReferencia}`,
     "", "Dados confirmados", `Consumo: ${d.consumo} kWh`,
     ...(d.historicoConsumo?.length ? ["Histórico de consumo impresso nesta fatura:",
-      ...[...d.historicoConsumo].sort((a, b) => `${a.mesReferencia.slice(3)}${a.mesReferencia.slice(0, 2)}`.localeCompare(
-        `${b.mesReferencia.slice(3)}${b.mesReferencia.slice(0, 2)}`)).map((item) => `${item.mesReferencia}: ${item.consumo} kWh`)] : []),
+      ...ordenarHistorico(d.historicoConsumo).map((item) => `${item.mesReferencia}: ${item.consumo} kWh`)] : []),
     ...(d.historicoConsumoParcial ? ["Histórico parcial: meses ilegíveis ou ausentes não foram estimados."] : []),
     ...(d.medidores.length ? [] : [dado("Leitura anterior", d.leituraAnterior), dado("Leitura atual", d.leituraAtual)]),
     ...d.medidores.map((m, i) =>
