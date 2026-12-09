@@ -1,6 +1,6 @@
 # Rubrica independente de fundamentação das respostas T5 (S7)
 
-**Issue:** #190 · **Estado:** protocolo executado ponta a ponta sobre a rodada final #48 (`seed = 19020261209`, Etapas 1 e 2 e cálculo ponderado/bootstrap em `avaliacao/resultados/s7-190-fundamentacao-t5.json`), com planilhas preenchidas em **modo simulado assistido** (explicitamente rotulado em [resultados-fundamentacao-t5.md](resultados-fundamentacao-t5.md), em alinhamento ao precedente administrativo do PR #302; substituível por dupla anotação humana real em um comando).
+**Issue:** #190 · **Estado:** protocolo humano pré-registrado; além da demonstração simulada inicial entregue no PR #302 ([resultados_s7_07.md](resultados_s7_07.md)), o pipeline completo (sorteio estratificado `seed = 19020261209`, Etapas 1 e 2 e cálculo ponderado/bootstrap em `avaliacao/resultados/s7-190-fundamentacao-t5.json`) foi executado sobre a rodada final congelada #48 em **modo simulado assistido** ([resultados-fundamentacao-t5.md](resultados-fundamentacao-t5.md)), substituível por dupla anotação humana real em um comando.
 
 ## Objetivo e unidade
 
