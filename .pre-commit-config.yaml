@@ -6,6 +6,8 @@ repos:
         args: [--unsafe] # mkdocs.yml usa tags !!python/name
       - id: check-toml
       - id: end-of-file-fixer
+        # Preserva os bytes do download e da resposta JSON capturados na demonstração S6.
+        exclude: '^docs/assets/demo-s6/evidencias/(?:relatorio-baixado\.txt|respostas-api\.json)$'
       - id: trailing-whitespace
         args: [--markdown-linebreak-ext=md]
       - id: check-merge-conflict
