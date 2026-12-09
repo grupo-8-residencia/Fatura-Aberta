@@ -1,0 +1,28 @@
+qua  9 dez 2026 15:05:16 -03
+=== Conectividade antes da inicializacao ===
+curl: (6) Could not resolve host: github.com
+HTTP: 000
+=== Reinicializacao dos conteineres ===
+ Container fatura-aberta-demo-s7-web-1 Stopping
+ Container fatura-aberta-demo-s7-web-1 Stopped
+ Container fatura-aberta-demo-s7-api-1 Stopping
+ Container fatura-aberta-demo-s7-api-1 Stopped
+ Container fatura-aberta-demo-s7-api-1 Starting
+ Container fatura-aberta-demo-s7-api-1 Started
+ Container fatura-aberta-demo-s7-api-1 Waiting
+ Container fatura-aberta-demo-s7-api-1 Healthy
+ Container fatura-aberta-demo-s7-web-1 Starting
+ Container fatura-aberta-demo-s7-web-1 Started
+ Container fatura-aberta-demo-s7-api-1 Waiting
+ Container fatura-aberta-demo-s7-web-1 Waiting
+ Container fatura-aberta-demo-s7-api-1 Healthy
+ Container fatura-aberta-demo-s7-web-1 Healthy
+NAME                          IMAGE                       COMMAND                  SERVICE   CREATED          STATUS                    PORTS
+fatura-aberta-demo-s7-api-1   fatura-aberta-demo-s7-api   "sh -c 'exec uvicorn…"   api       25 minutes ago   Up 11 seconds (healthy)   127.0.0.1:8001->8000/tcp
+fatura-aberta-demo-s7-web-1   fatura-aberta-demo-s7-web   "docker-entrypoint.s…"   web       25 minutes ago   Up 5 seconds (healthy)    127.0.0.1:3001->3000/tcp
+=== Disponibilidade local ===
+{"status":"ok","capacidades":{"tarifas":true,"corpus":true,"foto":true,"pdf_digitalizado":true}}
+=== Conectividade apos a inicializacao ===
+curl: (6) Could not resolve host: github.com
+HTTP: 000
+qua  9 dez 2026 15:05:28 -03

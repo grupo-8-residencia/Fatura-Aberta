@@ -1,6 +1,6 @@
 # Rubrica independente de fundamentação das respostas T5 (S7)
 
-**Issue:** #190 · **Estado:** protocolo pronto para aplicação; anotações e métricas pendentes da rodada final #48.
+**Issue:** #190 · **Estado:** protocolo humano pré-registrado. A entrega da issue foi redimensionada para uma demonstração com dados e rótulos simulados, documentada em [resultados_s7_07.md](resultados_s7_07.md). A validação científica com pessoas e a rodada final #48 não foram realizadas nesta entrega.
 
 ## Objetivo e unidade
 

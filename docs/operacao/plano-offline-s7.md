@@ -257,7 +257,7 @@ Não incluir credenciais, tokens de acesso, faturas reais ou dados pessoais de c
 - O teste foi realizado no commit `e200f4a`, não devendo seus resultados ser automaticamente atribuídos a versões posteriores.
 - A ferramenta possui finalidade acadêmica e informativa, não substituindo os órgãos oficiais ou os canais de atendimento da distribuidora.
 
-## 9. Checklist de preparação
+## 9. Checklist histórico — 07/12/2026
 
 - [x] Configurar Docker e Ollama.
 - [x] Disponibilizar os modelos locais.
@@ -273,17 +273,126 @@ Não incluir credenciais, tokens de acesso, faturas reais ou dados pessoais de c
 - [ ] Registrar os resultados do ensaio.
 - [ ] Submeter a documentação para revisão.
 
-## 10. Critérios de aceite da issue #50
+## 10. Situação histórica dos critérios de aceite — 07/12/2026
 
 | Critério | Situação |
 | --- | --- |
 | Plano offline testado sem rede | Jornada principal executada; evidências originais pendentes de incorporação |
 | Pelo menos um ensaio completo | Pendente |
 
-## 11. Conclusão
+## 11. Conclusão do teste de 07/12/2026
 
 O teste funcional realizado em 07/12/2026 demonstrou a viabilidade da execução local da jornada principal do Fatura Aberta, incluindo extração de PDF, conferência determinística, comparação tarifária e fundamentação normativa com inferência local pelo Ollama.
 
 A configuração constitui uma alternativa de contingência para a apresentação da Sprint 7 em caso de indisponibilidade da conexão externa.
 
 A conclusão da issue #50 permanece condicionada à consolidação das evidências, à preparação da apresentação e à realização do ensaio completo.
+
+## 12. Atualização da validação — 09/12/2026
+
+A F1 realizou uma nova rodada de validação operacional
+utilizando a release S7, commit `31a9479` da main.
+
+Os resultados anteriores permanecem como registro
+histórico do teste realizado em 07/12/2026.
+
+### 12.1. Resultados da release S7
+
+- [x] Ambiente independente com Docker e Ollama.
+- [x] Disponibilidade da API e da interface Web.
+- [x] Extração da fatura sintética em PDF.
+- [x] Conferência aritmética e tarifária.
+- [x] Inferência local online sem cache.
+- [x] Inferência local offline sem cache.
+- [x] Exportação dos relatórios online e offline.
+- [x] Reinicialização dos contêineres offline.
+- [x] Reprodução local de vídeo de contingência.
+- [x] Organização e verificação das novas evidências.
+- [ ] Identificação definitiva do vídeo selecionado.
+- [ ] Confirmação da atualização do Render.
+- [ ] Revisão dos slides.
+- [ ] Realização do ensaio completo.
+- [ ] Registro do resultado do ensaio.
+
+### 12.2. Ambiente local de contingência
+
+O ambiente de demonstração foi configurado
+separadamente do ambiente de usabilidade.
+
+| Componente | Configuração |
+|---|---|
+| Commit | 31a9479 |
+| Projeto Docker | fatura-aberta-demo-s7 |
+| Interface Web | localhost:3001 |
+| API | localhost:8001 |
+| LLM | qwen2.5:3b |
+| Provedor | Ollama |
+
+Comando validado para reinicialização offline:
+
+    docker compose -p fatura-aberta-demo-s7 up -d --no-build --pull never --wait
+
+Verificação de disponibilidade:
+
+    curl -fsS http://localhost:3001/api/ready
+
+Acesso à aplicação:
+
+    http://localhost:3001
+
+A reinicialização dos contêineres foi concluída
+com sucesso em um procedimento de 12 segundos.
+
+O acesso externo ao GitHub estava indisponível
+antes e depois da inicialização.
+
+O teste não incluiu a reinicialização do computador,
+do Docker Desktop ou do serviço Ollama.
+
+### 12.3. Ressalvas sobre a inteligência artificial
+
+A execução do modelo local foi comprovada pelos logs.
+
+A resposta final online apresentou origem
+`analista_auditado`, enquanto a resposta offline
+apresentou origem `pesquisador_extrativo`.
+
+A execução do LLM não implica necessariamente
+a utilização do texto gerado na resposta final.
+
+As limitações de clareza e pertinência das
+referências normativas deverão ser encaminhadas
+às frentes F2 e F5.
+
+### 12.4. Relatório e evidências
+
+Os resultados detalhados desta rodada estão disponíveis
+no documento:
+
+[Validação técnica da demonstração S7](validacao-offline-s7.md).
+
+As cinco novas evidências foram organizadas em:
+
+    docs/assets/demo-s7/evidencias/
+
+As cópias foram comparadas com os arquivos preservados
+localmente, sem diferenças identificadas.
+
+As evidências originais de 07/12 constituem registros
+separados e não foram substituídas por esta rodada.
+
+### 12.5. Situação atual dos critérios de aceite
+
+| Critério | Situação |
+|---|---|
+| Plano offline testado sem rede | Validado no cenário de contingência testado em 09/12 |
+| Pelo menos um ensaio completo | Pendente |
+
+O Plano B encontra-se operacionalmente validado
+no cenário testado, com as ressalvas documentadas.
+
+A utilização do Plano A depende da confirmação
+da versão publicada no Render pela F6.
+
+A issue #50 permanece em andamento até a realização
+do ensaio completo e o registro de seus resultados.
