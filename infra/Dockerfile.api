@@ -67,14 +67,18 @@ ENV PATH="/opt/venv/bin:$PATH" \
 WORKDIR /app
 
 # Usuário sem privilégios.
-RUN groupadd --system --gid 10001 aplicacao \
+RUN apt-get update && apt-get install --yes --no-install-recommends \
+      poppler-utils tesseract-ocr tesseract-ocr-por \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system --gid 10001 aplicacao \
     && useradd \
       --system \
       --uid 10001 \
       --gid aplicacao \
       --create-home \
       --home-dir /home/aplicacao \
-      aplicacao
+      aplicacao \
+    && install -d -o aplicacao -g aplicacao /home/aplicacao/.cache/fa-rag
 
 # Ambiente Python instalado no builder.
 COPY --from=builder --chown=aplicacao:aplicacao \
@@ -103,4 +107,4 @@ USER aplicacao
 EXPOSE 8000
 
 # Consome as variáveis configuradas no .env.
-CMD [ "sh", "-c", "exec uvicorn fa_api.main:app --host \"${FA_API_HOST:-0.0.0.0}\" --port \"${FA_API_PORT:-8000}\"" ]
+CMD [ "sh", "-c", "exec uvicorn fa_api.main:app --host \"${FA_API_HOST:-0.0.0.0}\" --port \"${FA_API_PORT:-8000}\" --no-access-log" ]

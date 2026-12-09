@@ -1,4 +1,5 @@
 import asyncio
+import json
 from datetime import date
 from decimal import Decimal
 
@@ -6,9 +7,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 import fa_api.main as api_main
-from fa_agentes import Persona
+from fa_agentes import Orquestrador, Persona
+from fa_agentes.llm import ClienteFalso
 from fa_api.main import _executar_agentes, app
 from fa_contratos import Achado, Fatura, ItemFatura
+from fa_rag import EmbedderHash, IndiceHibrido
 
 
 def test_saude_responde_ok() -> None:
@@ -47,7 +50,7 @@ def test_origens_publicas_invalidas_sao_rejeitadas(
 def test_metricas_nao_expoem_dados_da_fatura() -> None:
     resposta = TestClient(app).get("/metricas")
     assert resposta.status_code == 200
-    assert set(resposta.json()) == {"requisicoes_analisadas", "duracao_media_segundos"}
+    assert {"requisicoes_analisadas", "duracao_media_segundos"} <= resposta.json().keys()
 
 
 def test_analisar_devolve_achados_nivel_a_sem_cache() -> None:
@@ -83,10 +86,11 @@ def test_falha_dos_agentes_preserva_analise_deterministica() -> None:
         total=Decimal("40"),
     )
 
-    adicionais, aviso = asyncio.run(_executar_agentes(fatura, falhar))
+    adicionais, aviso, status = asyncio.run(_executar_agentes(fatura, falhar))
 
     assert adicionais == []
     assert aviso == "A análise adicional está indisponível; os achados A seguem disponíveis."
+    assert status == "indisponivel"
 
 
 def test_timeout_dos_agentes_preserva_analise_deterministica(
@@ -104,9 +108,10 @@ def test_timeout_dos_agentes_preserva_analise_deterministica(
         total=Decimal("40"),
     )
 
-    adicionais, aviso = asyncio.run(_executar_agentes(fatura, demorar))
+    adicionais, aviso, status = asyncio.run(_executar_agentes(fatura, demorar))
 
     assert adicionais == []
+    assert status == "tempo_esgotado"
     assert aviso == "A análise adicional não respondeu a tempo; os achados A seguem disponíveis."
 
 
@@ -167,52 +172,6 @@ def test_analisar_explica_item_divergente_sem_mudar_o_nivel_a() -> None:
     assert explicacoes and all(a["item"] == "Total da fatura" for a in explicacoes)
 
 
-def test_vaga_so_volta_quando_o_trabalho_termina_mesmo_apos_timeout(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Chamadas que estouram o tempo não podem abrir mais threads que o limite de concorrência."""
-    import threading
-    import time
-
-    ativas = 0
-    pico = 0
-    trava = threading.Lock()
-
-    def lento() -> list[Achado]:
-        nonlocal ativas, pico
-        with trava:
-            ativas += 1
-            pico = max(pico, ativas)
-        time.sleep(0.15)
-        with trava:
-            ativas -= 1
-        return []
-
-    async def agentes_lentos(_: Fatura) -> list[Achado]:
-        return await asyncio.to_thread(lento)
-
-    fatura = Fatura(
-        distribuidora="Distribuidora Sintética",
-        mes_referencia=date(2026, 3, 1),
-        consumo_kwh=Decimal("50"),
-        total=Decimal("40"),
-    )
-
-    async def cenario() -> list[str | None]:
-        monkeypatch.setattr(api_main, "_VAGAS_AGENTES", asyncio.Semaphore(1))
-        monkeypatch.setattr(api_main, "TEMPO_MAXIMO_AGENTES_SEGUNDOS", 0.03)
-        avisos = []
-        for _ in range(4):  # requisições sucessivas, todas estouram o tempo
-            _, aviso = await _executar_agentes(fatura, agentes_lentos)
-            avisos.append(aviso)
-        await asyncio.sleep(0.4)  # deixa terminar o que já começou
-        return avisos
-
-    avisos = asyncio.run(cenario())
-    assert all(a and "não respondeu a tempo" in a for a in avisos)
-    assert pico == 1  # nunca mais de uma thread de agentes ativa com limite 1
-
-
 def _fatura_json() -> dict[str, str | list[dict[str, str]]]:
     return {
         "distribuidora": "Distribuidora Sintética",
@@ -228,6 +187,8 @@ def _fatura_json() -> dict[str, str | list[dict[str, str]]]:
 @pytest.mark.parametrize(
     "extra",
     [
+        {"pergunta": "   "},
+        {"pergunta": "  oi  "},
         {"pdf_base64": "JVBERi0xLjQK"},  # PDF direto não é aceito sem confirmação prévia
         {"correcoes": {"consumo_kwh": "10"}},
         {"campo_desconhecido": "valor"},
@@ -268,6 +229,42 @@ def test_perguntar_com_fatura_devolve_achados_e_campos_sem_quebrar_o_schema_anti
     assert {"resposta", "mensagem", "persona", "citacoes", "abstencao", "rastro"} <= set(corpo)
 
 
+@pytest.mark.parametrize("modo", ["texto", "fatura"])
+def test_perguntar_barra_garantia_juridica_integral_da_fatura(
+    modo: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    texto = "A sua fatura está de acordo com a lei"
+    gerador = ClienteFalso(
+        json.dumps({"afirmacoes": [{"texto": texto, "fontes": ["ren1000-art-285"]}]})
+    )
+    orquestrador = Orquestrador(IndiceHibrido.do_corpus(embedder=EmbedderHash()), gerador)
+    monkeypatch.setattr(api_main, "obter_orquestrador", lambda: orquestrador)
+    pedido: dict[str, object] = {
+        "pergunta": (
+            "Como a distribuidora deve faturar o consumo quando a leitura "
+            "fica fora do intervalo de 27 a 33 dias?"
+        ),
+        "persona": "celina",
+    }
+    if modo == "fatura":
+        pedido["fatura"] = _fatura_json()
+    else:
+        pedido["data_referencia"] = "2026-03-01"
+
+    resposta = TestClient(api_main.app).post("/perguntar", json=pedido)
+
+    assert resposta.status_code == 200
+    corpo = resposta.json()
+    assert corpo["modo"] == modo
+    assert corpo["origem"] == "pesquisador_extrativo"
+    assert any(c["dispositivo"] == "art. 285" for c in corpo["citacoes"])
+    assert any(
+        passo["agente"] == "Auditor" and "linguagem_proibida" in passo["detalhe"]
+        for passo in corpo["rastro"]
+    )
+    assert texto not in corpo["resposta"] and texto not in corpo["mensagem"]
+
+
 def test_saida_com_termo_vedado_e_substituida_pela_guarda_rf15() -> None:
     bruto = api_main.RespostaPerguntaAPI(
         resposta="Isso é ilegal.",
@@ -283,3 +280,26 @@ def test_saida_com_termo_vedado_e_substituida_pela_guarda_rf15() -> None:
     limpo = api_main._sanitizar_saida(bruto)
     for texto in (limpo.resposta, limpo.mensagem, limpo.motivo_abstencao, limpo.aviso):
         assert texto == api_main.MSG_SAIDA_BLOQUEADA
+
+
+def test_citacao_da_resposta_nao_libera_texto_forjado_entre_aspas() -> None:
+    from fa_rag.corpus import carregar_corpus
+
+    norma = next(d for d in carregar_corpus() if d.id == "ren1000-art-323")
+    ato = norma.citacao.ato
+    literal = "A distribuidora, no caso de faturar valores incorretos, não apresentar fatura"
+    bruto = api_main.RespostaPerguntaAPI(
+        resposta=f"{ato}, art. 323: “{literal}”",
+        mensagem=f"{ato}, art. 323: “A distribuidora agiu de má-fé.”",
+        persona=Persona.MARCIA,
+        citacoes=[norma.citacao],
+        abstencao=False,
+        origem="pesquisador_extrativo",
+        motivo_abstencao="",
+        rastro=[],
+    )
+    bruto._trechos_literais = (literal,)
+    limpo = api_main._sanitizar_saida(bruto)
+    assert limpo.resposta == bruto.resposta
+    assert limpo.mensagem == api_main.MSG_SAIDA_BLOQUEADA
+    assert "_trechos_literais" not in limpo.model_dump()

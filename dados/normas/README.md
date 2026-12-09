@@ -9,7 +9,15 @@ da Neoenergia Brasília. É a única fonte que entra no índice do RAG (`package
 `vigencia_fim`, `url`), `subgrupos`, `tags`, `conferido` (`"sim"` ou `"A verificar"`), `conferido_em`,
 `fonte_conferencia` e `observacoes`. `vigencia_fim` vazio significa em vigor.
 
-## O que está no corpus (39 itens, conferidos em 09–11/11/2026)
+## O que está no corpus (5 atos oficiais · 39 dispositivos · 78 chunks, conferidos em 09–11/11/2026)
+
+> **Nota sobre contagens:** o corpus indexado soma **5 atos oficiais distintos**, **39 dispositivos**
+> e **78 chunks literais** (na S2 eram 3 atos, 28 dispositivos e 62 chunks). O manifesto
+> `manifesto_atos.json` inventaria 25 atos, dos quais **17 seguem como `a_confirmar`** e ficam fora do
+> índice até conferência humana. O teste automatizado exige ao menos 20 dispositivos auditáveis
+> (atendido com 39); a confirmação com a coordenação sobre se o critério acadêmico de "20
+> documentos-fonte" conta dispositivos ou atos oficiais distintos segue registrada em
+> `docs/avaliacao/fechamento-debitos-s2-s3.md`.
 
 - **REN ANEEL nº 1.000/2021** (vigência a partir de 03/01/2022): arts. 177, 260, 281, 285, 289, 290,
   307, 322, 323, 324, 327, 337, 338, 342, 343, 347, 356, 357, 358, 360 e 361. Texto consolidado em

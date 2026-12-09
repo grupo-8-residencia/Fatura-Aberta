@@ -1,8 +1,8 @@
 # Relatório S5: processamento multimodal integrado
 
-Estado do código: branch `feat/179-endurecer-extrair`, a partir de `dev` (`e1f0363`), com mudanças
-ainda não commitadas. Este relatório separa o que foi **verificado** (testes executados nesta
-rodada, com resultado) do que é **suposição** ou **pendência**.
+Estado do código: `dev`. As mudanças descritas aqui entraram pelo PR #214 (`84903b5`) e pelos PRs
+seguintes da sprint; este texto foi revisto em 30/11/2026 sobre `da3ba2e`. Este relatório separa o
+que foi **verificado** (testes executados, com resultado) do que é **suposição** ou **pendência**.
 
 !!! warning "Gate da S5: medido em fotos sintéticas, decisão pendente"
     Os seis campos-chave passaram em 40 fotos sintéticas com os dois modelos
@@ -15,7 +15,7 @@ rodada, com resultado) do que é **suposição** ou **pendência**.
 |---|---|---|---|---|---|
 | **Texto** | pergunta em texto (3 a 500 caracteres) | `POST /perguntar` → agentes → cartão | não se aplica (não há campo extraído) | tamanho da pergunta (Pydantic); entrada com instrução de controle é recusada antes dos agentes | agentes; LLM padrão é determinístico e sem rede (`FA_LLM_PROVEDOR=falso`) |
 | **PDF digital** | arquivo `.pdf` com camada de texto | tela → `POST /extrair` → campos → confirmação → `POST /analisar` e `/perguntar` | sim: a análise só roda depois da confirmação | assinatura `%PDF-`, 5 MB, 5 páginas, senha recusada, sem texto recusado com orientação, base64 limitado (`apps/api/src/fa_api/main.py`) | parser determinístico (`packages/extracao/src/fa_extracao/parser.py`) |
-| **Foto** (JPG, PNG, WEBP) | foto da fatura, até 10 MB | tela → `POST /extrair-foto` → campos → confirmação → `/analisar` ou `/perguntar` | sim, na tela | assinatura do formato (HEIC recusado); campos obrigatórios faltando viram `pendentes`; Ollama fora do ar vira 503 | VLM local via Ollama, `qwen2.5vl:7b` por padrão (**provisório**, `packages/extracao/src/fa_extracao/vlm.py:33`) |
+| **Foto** (JPG, PNG, WEBP) | foto da fatura, até 10 MB | tela → `POST /extrair-foto` → campos → confirmação → `/analisar` ou `/perguntar` | sim, na tela | assinatura do formato (HEIC recusado); campos obrigatórios faltando viram `pendentes`; Ollama fora do ar vira 503 | VLM local via Ollama, `qwen2.5vl:3b` por padrão, escolhido pela medição em 40 fotos sintéticas (`MODELO_PADRAO` em `packages/extracao/src/fa_extracao/vlm.py`) |
 | **Dados digitados** | formulário | `POST /analisar` | sim | validação de formato na tela e no contrato | não se aplica |
 
 Não há áudio nem vídeo. Não há OCR: PDF sem camada de texto e foto sem leitura viram erro com
@@ -60,11 +60,13 @@ Limites em produção (padrões; variáveis em `.env.example`):
   rodada e agora é, mas a lista continua finita (typos como "ignroe" não são cobertos). A defesa
   principal é tratar todo texto extraído como dado.
 - **RF-15 contextual parcial.** Um termo vedado é aceito só quando o trecho nega a função da
-  ferramenta ("a ferramenta não calcula restituição"); não há nível "exige revisão" nem a
-  classificação em cinco categorias de resultado. Essas duas decisões dependem da F1 e de mudança
-  em `packages/contratos` (exige duas aprovações).
-- **Registro auditável (regra aplicada, data de consulta, limitações por achado) não implementado.**
-- **Testes do web.** O web não tem suíte de testes; só lint, typecheck e build.
+  ferramenta ("a ferramenta não calcula restituição"); não há nível "exige revisão".
+- **Categorias e registro (contrato 1.1.0).** Os achados do motor trazem uma das cinco categorias e
+  um registro com regra, cálculo, data da tabela e limitações. Achados gerados pelos agentes (nível C)
+  ainda não têm registro. Categoria e registro de nível A e B estão no contrato; a conferência jurídica
+  delas segue com a F1.
+- **Itens lidos da foto são o ponto fraco.** No navegador, o modelo 3B preencheu quantidade e tarifa em uma linha de contribuição que não os tem, e isso gerou uma divergência falsa de nível A. O usuário confirma antes da análise, e a mensagem de leitura da foto agora avisa que quantidade e tarifa são o que o leitor mais erra. A medição (linhas corretas de 58% a 64%) já indicava isso.
+- **Testes do web.** O Vitest cobre `lib/api.ts`; não há suíte automatizada de navegador.
 
 ## 3. Casos de falha e mitigação
 
@@ -79,6 +81,8 @@ Limites em produção (padrões; variáveis em `.env.example`):
 | Formato de foto não suportado (HEIC, GIF) | `motivo: imagem_invalida`; o modelo não é chamado | `formato_da_imagem` antes da leitura | `test_formato_nao_suportado_nao_chama_o_modelo` |
 | Modelo de visão devolve texto que não é JSON | `motivo: foto_nao_lida`, sem repetir o texto | mensagem fixa | `test_falha_de_leitura_nao_repete_o_texto_do_modelo` |
 | Dado pessoal devolvido pelo modelo | campo fora do contrato, descartado | candidata só lê os campos do contrato | `test_dado_pessoal_devolvido_pelo_modelo_...` |
+| Item da foto sem descrição depois da defesa, ou campo inválido | `motivo: leitura_incompleta`, com orientação para conferir a foto ou digitar | `confirmar` recusa e a API não repete o valor lido | `test_item_sem_descricao_apos_a_defesa_...` |
+| Fatura de outra distribuidora ou grupo | `motivo: fora_do_escopo` | exceção `ForaDoEscopo` separada da leitura incompleta | `test_fora_do_escopo_b1_e_recusado_pelo_contrato` |
 | Instrução em PDF, foto ou pergunta | PDF recusado; pergunta com `motivo: instrucao_controle`; campo removido | `contem_instrucao_controle` e `higienizar_texto_extraido` (detector único, com normalização de homógrafos e caracteres invisíveis) | `packages/extracao/tests/test_higienizacao.py`, `tests/seguranca/` |
 | Instrução em campo textual de `/analisar` | agentes não rodam; nível A preservado; aviso | guarda `_fatura_hostil` em `/analisar` | `apps/api/tests/test_analisar_guarda.py` |
 | Agentes lentos ou fora do ar | aviso; achados A preservados | `_executar_agentes` e `_com_vaga` | `apps/api/tests/test_api.py` |
@@ -108,10 +112,10 @@ Limites em produção (padrões; variáveis em `.env.example`):
 | Tipos web | `npm run typecheck` | PASS |
 | Build web | `npm run build` | PASS (Next 16.4.6) |
 | Smoke da API (fluxo PDF) | `scripts/smoke_api_container.py` contra uvicorn local | PASS (sem Docker) |
-| Docker (contêiner da API e da web) | `docker compose` | NOT RUN (Docker não verificado nesta rodada) |
+| Docker (contêiner da API e da web) | `docker compose up --build` com override fora do repositório | PASS em 28/11/2026: API saudável, web com HTTP 200, `smoke_api_container.py` sem erro e `/extrair-foto` lendo a foto no Ollama do host (21 s). `/analisar` devolveu níveis A, B e C com categorias. |
 | Documentação | `mkdocs build --strict` | PASS com as fontes do tema desligadas num build temporário. O build com a configuração do repositório falha aqui por 61 avisos de ambiente (link simbólico no Windows e download de fontes do Google sem rede). |
 | Leitura de foto com VLM real (40 fotos sintéticas) | `scripts/extrair_fotos.py` com `qwen2.5vl:3b` e `7b`; `scripts/acuracia_por_campo.py` | PASS nos seis campos-chave nos dois modelos; ver [acuracia-fotos.md](acuracia-fotos.md) |
-| Testes de interface do web (navegador) | — | NOT RUN (não há suíte; a tela não foi exercitada em navegador nesta rodada) |
+| Tela no navegador (contêiner web) | roteiro manual no navegador integrado | PASS em 28/11/2026 para foto e para PDF com divergência: formulário preenchido pela leitura, cartões A, B e C, categorias e registro. Sem suíte automatizada de navegador; o Vitest cobre só `lib/api.ts`. |
 
 As 5 falhas da suíte completa, todas fora do escopo desta mudança:
 
@@ -121,15 +125,89 @@ As 5 falhas da suíte completa, todas fora do escopo desta mudança:
   testes): o hash congelado do golden set não bate quando o checkout do Windows grava CRLF
   (`core.autocrlf=true`). Passaram no export LF do repositório. É ambiente, não código.
 
+**Atualização de 30/11/2026:** numa nova rodada sobre `dev` (`da3ba2e`), no Windows, os 4 testes do
+golden set passaram, porque a política de fim de linha do PR #192 resolveu a causa. Só a falha de
+`test_trava_de_processo_morto_e_descartada` continua (#187): 573 testes passaram e 1 falhou.
+
 ## 6. Pendências para fechar a S5
 
 1. **Confirmar o gate com fotos reais.** A medição sintética já foi feita (Go nos campos-chave). Para
-   sair de "em validação", o time precisa medir com as 7 fotos reais, fora do repositório, e escolher
-   o modelo padrão (hoje `7b`, provisório; a recomendação técnica é `3b`).
+   sair de "em validação", o time precisa medir com as 7 fotos reais, fora do repositório. O modelo
+   padrão já é o `3b`, escolhido pela medição sintética (mesmos acertos que o `7b` nos campos-chave,
+   itens melhores e cerca de 3,4 vezes mais rápido).
 2. **Injeção (#42).** Medida com imagens e LLM 3B (ver injecao-por-imagem.md). Falta medir com o LLM de produção e com um gerador de texto livre; nenhum texto de ataque chegou à candidata na amostra.
 3. **Decisão de pivot.** Registrar Go, No-Go ou Pivot em `docs/sprints/s5.md` com base na medição.
-4. **Decisões da F1** para a #169: nível "exige revisão", cinco categorias de resultado e registro
-   auditável (mudança em `packages/contratos`).
-5. **Nível B** na API e no cartão (#178).
+4. **Decisões da F1** para a #169: validar as cinco categorias e o registro (contrato 1.1.0 em
+   `packages/contratos`) e decidir o nível "exige revisão".
+5. **Nível B:** já está no `/analisar` e no cartão (PR #216), conferindo TUSD+TE; bandeira e mês
+   10/2026 se abstêm. A #178 segue aberta na S6.
 6. **Demonstração ao vivo**: o cenário de divergência já está no roteiro (`00-base.pdf`, verificado em
    `/extrair` e `/perguntar`). Falta ensaiar o roteiro com foto, que depende do item 1. Ver [demo-s5.md](../operacao/demo-s5.md).
+
+## Adendo de publicação (02/12/2026)
+
+A [versão pública](https://fatura-aberta.onrender.com/) roda em um único serviço Render Free. O PDF
+com texto segue pelo parser determinístico. Foto e PDF digitalizado passam pelo Tesseract em português
+no contêiner. A leitura continua sujeita à confirmação de quem enviou a fatura.
+
+| Verificação | Resultado |
+|---|---|
+| Testes da publicação | 644 testes Python e 26 Vitest no código da entrega. 10 Playwright na versão pública (Chromium e WebKit). |
+| Extração em produção, com amostras sintéticas | PDF com texto: 0,62 s. PDF digitalizado: 8,59 s. Foto: 4,89 s. |
+| Memória no ensaio local do contêiner | Pico de 142 MiB sob limites de 0,1 CPU e 512 MiB. |
+| Lighthouse móvel na página pública | LCP de 2,07 s antes e 0,97 s depois, com uma medição por versão. |
+
+No ensaio sintético com Tesseract, o avaliador comparou as leituras ao gabarito antes da confirmação.
+Houve 40 acertos em 40 fotos em cada um dos seis campos-chave e 76 de 124 linhas corretas (61,3%).
+Os números da seção 4 registram a rodada histórica com os modelos de visão no Ollama.
+
+A homologação de precisão com faturas reais da Neoenergia Brasília B1 aguarda amostras autorizadas.
+No reteste autenticado após o ajuste do cliente do OpenRouter, as três perguntas avulsas
+receberam um resumo auditado e uma citação cada. O painel registrou custo total de US$ 0,00
+e a latência mediana de ponta a ponta medida na API foi de 1,86 s. A medição do OpenRouter
+usou perguntas sem fatura. [Verificação no relatório da S4](relatorio-s4.md#verificacao-do-openrouter-em-producao).
+O `qwen2.5:1.5b` foi verificado como opção local de geração de texto. A configuração do perfil
+gratuito está no [guia de operação](../operacao/deploy-observabilidade-carga.md#publicacao-no-render-free-com-ocr).
+
+## Homologação com faturas reais em 02/12/2026
+
+O ZIP continha 16 arquivos distintos por hash, com 13 JPEGs, uma imagem HEIC e dois PDFs
+(um com texto e um digitalizado). A triagem excluiu três contas de outra distribuidora, uma
+conta de grupo B3 e uma captura de tela. Restaram até nove fotos candidatas, incluindo uma
+conversão local de HEIC para JPEG. Os dois PDFs seguem em uma trilha exploratória própria.
+O total de faturas distintas e o vínculo individual com o consentimento precisam ser
+confirmados no controle privado da F1.
+
+As fotos e os PDFs foram processados localmente. A comparação do Tesseract reutilizou
+as mesmas imagens preparadas com orientação aplicada, metadados removidos e até 3.200
+pixels no maior lado. Os relatórios contêm só agregados. O estudo é exploratório porque
+o lote tem menos de 40 fotos avaliáveis e também serviu para orientar os ajustes.
+
+| Resultado medido | Versão inicial | Versão revisada |
+| --- | ---: | ---: |
+| Fotos com ao menos um dos seis campos-chave recuperado | 1/9 | 5/9 |
+| Fotos com leitura completa | 0/9 | 0/9 |
+| Mês correto, no recorte com transcrição visual | 0/7 | 1/7 |
+| Total correto, no mesmo recorte | 0/7 | 0/7 |
+| PDF com texto | 6 campos-chave e 5 itens | 6 campos-chave e 5 itens |
+| PDF digitalizado | Sem leitura útil | Sem leitura útil |
+
+O ensaio manual anotou mês e total em sete fotos. Nenhuma delas forneceu estimativa
+de acurácia para os seis campos combinados. A cobertura de 5/9 significa que saiu pelo
+menos um campo, sem afirmar que cada valor preenchido estava correto. A revisão aplica
+realce local de contraste e segmentação para texto esparso só quando o cabeçalho fica
+incompleto. A passagem adicional continua com um único subprocesso por vez e
+compartilha o limite de tempo. No lote sintético, manteve 40/40 em cada campo-chave e
+76/124 linhas corretas. A leitura da fatura permanece local ao serviço quando um usuário
+usa a interface. As amostras reais deste ensaio ficaram no contêiner local sem rede.
+
+Para comparação, o `qwen2.5vl:3b` via Ollama local retornou campos em 5/9 fotos e
+falhou nas outras quatro. No mesmo gabarito visual parcial, acertou o mês em 5/7 e
+o total em 4/7. A mediana das nove tentativas foi de 42,25 s, com o modelo exibindo
+cerca de 3,2 GB e uso integral de GPU no Mac. Esse perfil permanece disponível como
+experimento local. O Render Free mantém o Tesseract com revisão dos campos na tela.
+
+O gate continua aberto. Mesmo se todas as nove candidatas forem elegíveis, faltam pelo menos
+31 fotos avaliáveis para o mínimo. A validação exige pelo menos 90% em cada um dos seis
+campos-chave. A seleção e o local dos arquivos estão no
+[protocolo de acurácia](acuracia-fotos.md#como-rodar-local-fora-do-git).

@@ -7,7 +7,7 @@ hide:
 
 # Fatura Aberta
 
-**Um verificador aberto e auditável de faturas de energia elétrica residencial (grupo B1) da Neoenergia Brasília (DF).** Você envia o PDF da fatura ou digita os dados (a leitura de foto foi medida só com fotos sintéticas) e recebe um cartão de decisão que mostra, item por item, se a cobrança confere com as regras e tarifas vigentes, com a citação exata da norma: ato, artigo ou inciso e vigência.
+**Um verificador aberto e auditável de faturas de energia elétrica residencial (grupo B1) da Neoenergia Brasília (DF).** Envie um PDF ou uma foto, ou digite os dados da fatura. Confira os campos lidos e consulte os cartões com o cálculo de cada item. Você também pode fazer uma pergunta sobre a fatura e abrir a norma citada quando há fundamentação.
 
 Nosso diferencial é a **transparência medida**, não uma "IA que acha erro": código, regras e cálculos abertos; citação por dispositivo com data de vigência; taxa de falsos alarmes publicada; benchmark público com erros injetados; nenhum interesse comercial.
 
@@ -16,10 +16,10 @@ Nosso diferencial é a **transparência medida**, não uma "IA que acha erro": c
 Todo resultado do produto carrega um nível. Nenhum deles diz "ilegal" nem estima restituição: usamos linguagem de evidência e, quando faz sentido, encaminhamos para o Procon-DF ou a Defensoria.
 
 !!! nivel-a "Nível A: conferido com a própria fatura"
-    Checagem determinística com dados da própria fatura: leituras, somas, linhas, fórmula do ICMS com a alíquota impressa, parcela até 80 kWh. **É o único nível emitido automaticamente.**
+    Checagem automática com dados da própria fatura, como leituras, somas, linhas, fórmula do ICMS com a alíquota impressa e parcela até 80 kWh.
 
-!!! nivel-b "Nível B: diverge da tabela oficial que conseguimos obter"
-    Divergência contra a tabela oficial da ANEEL versionada (TUSD+TE e bandeira). Sai sempre com a **fonte e a data da tabela**.
+!!! nivel-b "Nível B: difere da tabela oficial consultada"
+    Comparação automática da TUSD e da TE com a Tarifa de Aplicação da ANEEL, com **fonte e data da tabela**. Quando faltam dados ou uma regra validada, o resultado informa a limitação. A verificação do adicional de bandeira tarifária permanece sem conclusão nesta versão.
 
 !!! nivel-c "Nível C: indício que não dá para confirmar"
     Algo que parece estranho, mas que não conseguimos confirmar. Vira um **pedido de esclarecimento** à distribuidora.

@@ -1,0 +1,55 @@
+# syntax=docker/dockerfile:1.7
+
+FROM node:24-slim AS web
+WORKDIR /app/web
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY apps/web/package.json apps/web/package-lock.json ./
+RUN npm ci
+COPY apps/web/ ./
+RUN npm run build
+
+FROM python:3.12-slim AS backend
+COPY --from=ghcr.io/astral-sh/uv:0.12.19 /uv /bin/uv
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv UV_LINK_MODE=copy
+WORKDIR /app
+COPY README.md pyproject.toml uv.lock ./
+COPY packages/ ./packages/
+COPY apps/api/ ./apps/api/
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-default-groups --package fa-api
+
+FROM python:3.12-slim
+RUN apt-get update && apt-get install --yes --no-install-recommends \
+      ca-certificates poppler-utils tesseract-ocr tesseract-ocr-por tini \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --gid 10001 aplicacao \
+    && useradd --uid 10001 --gid aplicacao --no-create-home aplicacao
+
+WORKDIR /app
+ENV PATH="/opt/venv/bin:$PATH" \
+    NODE_ENV=production \
+    NEXT_TELEMETRY_DISABLED=1 \
+    NODE_OPTIONS=--max-old-space-size=112 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    FA_AMBIENTE=producao \
+    FA_LEITOR_IMAGEM=tesseract \
+    FA_OCR_PDF=1 \
+    FA_PRONTIDAO_EXIGE_VISAO=1 \
+    FA_REQUISICOES_SIMULTANEAS=3 \
+    FA_PDF_CONCORRENCIA=1 \
+    OMP_THREAD_LIMIT=1
+
+COPY --from=web /usr/local/bin/node /usr/local/bin/node
+COPY --from=web --chown=aplicacao:aplicacao /app/web/.next/standalone /app/web
+COPY --from=backend /opt/venv /opt/venv
+COPY --from=backend /app/packages /app/packages
+COPY --from=backend /app/apps/api /app/apps/api
+COPY dados/normas/ /app/dados/normas/
+COPY dados/tarifas/ /app/dados/tarifas/
+COPY infra/iniciar-render.sh /app/iniciar-render.sh
+
+USER aplicacao
+EXPOSE 10000
+ENTRYPOINT ["tini", "--"]
+CMD ["bash", "/app/iniciar-render.sh"]

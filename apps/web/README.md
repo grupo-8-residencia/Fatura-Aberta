@@ -1,11 +1,33 @@
-# Web (F6)
+# Fatura Aberta na web
 
-Web app em Next.js com o fluxo de envio, confirmação de campos e cartão de decisão (nível de evidência, estados de confere/divergência/abstenção e linguagem cautelosa). Consome `POST /analisar` da API.
+A interface Next.js recebe PDF, foto da câmera, foto da galeria ou valores digitados. Mostra os dados para revisão antes da conferência. Os cartões trazem o nível de evidência, os cálculos, as fontes e as limitações aplicáveis. O relatório pode ser baixado, impresso ou enviado ao compartilhamento do aparelho quando o navegador oferece essa opção.
+
+## Rodar localmente
+
+Com a API em `http://127.0.0.1:8000` e Node compatível com `package.json`:
 
 ```bash
-cd apps/web
-npm install
+npm ci
 npm run dev
 ```
 
-As versões estão fixas em `package.json` (sem `latest`) e o `package-lock.json` está versionado; use `npm ci` para instalações reproduzíveis. O CI exige `npm audit --omit=dev --audit-level=high` sem achados. Exceção documentada: o `picomatch` (GHSA-fc5q-39xc-vjpf) não tem versão corrigida e só entra pelo ferramental de lint; o audit completo roda como aviso até sair a correção (#159).
+A interface usa as rotas da própria origem sob `/api`. Para redirecionar o Next a outra API, defina `FA_PROXY_API_URL` antes de iniciar o servidor local ou compilar a imagem.
+
+## Validar
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npm start
+```
+
+O build de produção prepara a cópia standalone, com o manifesto, os ícones e o service worker. Para os testes de navegador, mantenha a API e o build de produção em execução:
+
+```bash
+npx playwright install chromium webkit
+PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 npm run test:e2e
+```
+
+O perfil de produção com HTTPS e leitor de imagens está descrito no [guia de deploy](../../docs/operacao/deploy-observabilidade-carga.md).

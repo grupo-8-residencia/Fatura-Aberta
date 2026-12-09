@@ -19,6 +19,7 @@ from typing import Any, Protocol
 
 from pydantic import Field
 
+from fa_contratos import distribuidora_brasilia
 from fa_contratos.base import ModeloBase
 from fa_extracao.anonimizacao import anonimizar
 from fa_extracao.erros import ErroExtracao
@@ -35,19 +36,21 @@ CAMPOS = (
     "consumo_kwh",
     "bandeira",
     "aliquota_icms",
+    "base_icms",
+    "valor_icms",
     "total",
 )
-CAMPOS_ITEM = ("descricao", "quantidade", "unidade", "tarifa", "valor")
+CAMPOS_ITEM = ("descricao", "quantidade", "unidade", "tarifa", "tarifa_sem_tributos", "valor")
+CAMPOS_MEDIDOR = ("leitura_anterior", "leitura_atual", "constante")
+_NEOENERGIA_SEM_REGIAO = re.compile(r"neoenergia(?: distribuicao)?(?: s\.?/?a\.?)?")
 
-_NUMERO = re.compile(r"^(?:R\$\s*)?-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+|\.\d+)?-?\s*%?$", re.I)
+_NUMERO = re.compile(r"-?(?:[1-9]\d{0,2}(?:\.\d{3})+|\d+)(?:,\d+)?")
+_PONTO_DECIMAL = re.compile(r"-?\d+\.\d+")
+_SIMBOLO_MONETARIO = re.compile(r"^R\$\s*|\s*(?:R\$|%)$")
 _MES_ANO = re.compile(r"^(\d{1,2})/(\d{4})$")
 _GRUPO = re.compile(
     r"^([ab][1-4])(?:\s+(?:residencial|rural|comercial|demais\s+classes|poder\s+publico|iluminacao\s+publica))?$"
 )
-_NEOENERGIA = re.compile(
-    r"^neoenergia(?:\s+distribuicao)?(?:\s+brasilia)?(?:\s+s\.?/?a\.?)?(?:\s*-?\s*df)?$"
-)
-
 _BANDEIRAS = {
     "verde": "Verde",
     "bandeira verde": "Verde",
@@ -188,9 +191,17 @@ _VOCABULARIO_ITEM = frozenset(
     }
 )
 _NUMERICOS = frozenset(
-    {"leitura_anterior", "leitura_atual", "consumo_kwh", "aliquota_icms", "total"}
+    {
+        "leitura_anterior",
+        "leitura_atual",
+        "consumo_kwh",
+        "aliquota_icms",
+        "base_icms",
+        "valor_icms",
+        "total",
+    }
 )
-_NUMERICOS_ITEM = frozenset({"quantidade", "tarifa", "valor"})
+_NUMERICOS_ITEM = frozenset({"quantidade", "tarifa", "tarifa_sem_tributos", "valor"})
 
 
 class ItemCandidato(ModeloBase):
@@ -200,7 +211,16 @@ class ItemCandidato(ModeloBase):
     quantidade: str | None = None
     unidade: str | None = None
     tarifa: str | None = None
+    tarifa_sem_tributos: str | None = None
     valor: str | None = None
+
+
+class MedidorCandidato(ModeloBase):
+    """Leituras impressas do medidor, sem a identificação do equipamento."""
+
+    leitura_anterior: str | None = None
+    leitura_atual: str | None = None
+    constante: str | None = None
 
 
 class FaturaCandidata(ModeloBase):
@@ -214,8 +234,11 @@ class FaturaCandidata(ModeloBase):
     consumo_kwh: str | None = None
     bandeira: str | None = None
     aliquota_icms: str | None = None
+    base_icms: str | None = None
+    valor_icms: str | None = None
     total: str | None = None
     itens: list[ItemCandidato] = Field(default_factory=list)
+    medidores: list[MedidorCandidato] = Field(default_factory=list)
 
 
 class ExtratorDeFoto(Protocol):
@@ -239,17 +262,27 @@ def _texto(valor: object) -> str | None:
 
 def _numero(valor: object) -> str | None:
     limpo = _texto(valor)
-    if not limpo or not _NUMERO.fullmatch(limpo):
+    if not limpo:
         return None
-    return limpo
+    limpo = _SIMBOLO_MONETARIO.sub("", limpo).strip()
+    if limpo.endswith("-"):
+        limpo = "-" + limpo[:-1].rstrip()
+    if _NUMERO.fullmatch(limpo):
+        return limpo
+    if _PONTO_DECIMAL.fullmatch(limpo):
+        # Alguns leitores devolvem ponto decimal em números sem agrupamento brasileiro.
+        return limpo.replace(".", ",")
+    return None
 
 
 def _distribuidora(valor: object) -> str | None:
     limpo = _texto(valor)
     if not limpo:
         return None
-    if _NEOENERGIA.fullmatch(_sem_acentos(limpo)):
+    if distribuidora_brasilia(limpo):
         return "Neoenergia Brasília"
+    if _NEOENERGIA_SEM_REGIAO.fullmatch(_sem_acentos(limpo)):
+        return None
     # Não preserva texto livre de outra distribuidora para evitar vazamento de PII sem rótulo.
     return "Outra distribuidora"
 
@@ -337,7 +370,7 @@ def extrair_candidata(imagem: bytes, extrator: ExtratorDeFoto) -> FaturaCandidat
     """Lê a foto com o extrator e devolve a candidata, que ainda precisa de confirmação."""
     try:
         bruto = extrator.extrair(imagem)
-    except ErroExtracao:
+    except (ErroExtracao, TimeoutError):
         raise  # mensagens escritas por nós, sem trechos da fatura
     except Exception:
         # Não propaga a exceção: a mensagem do modelo pode repetir trechos da fatura.
@@ -352,7 +385,13 @@ def extrair_candidata(imagem: bytes, extrator: ExtratorDeFoto) -> FaturaCandidat
         for item in (itens_brutos if isinstance(itens_brutos, list) else [])
         if isinstance(item, Mapping)
     ]
-    candidata = FaturaCandidata(**campos, itens=itens)
+    medidores_brutos = bruto.get("medidores")
+    medidores = [
+        MedidorCandidato(**{nome: _numero(medidor.get(nome)) for nome in CAMPOS_MEDIDOR})
+        for medidor in (medidores_brutos if isinstance(medidores_brutos, list) else [])
+        if isinstance(medidor, Mapping)
+    ]
+    candidata = FaturaCandidata(**campos, itens=itens, medidores=medidores)
     log.info(
         "Candidata extraída: campos_lidos=%d itens=%d",
         sum(valor is not None for valor in campos.values()),

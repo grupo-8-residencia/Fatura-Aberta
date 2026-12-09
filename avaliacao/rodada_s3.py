@@ -39,7 +39,14 @@ from auditar_cobertura import auditar, carregar, ids_esperados  # noqa: E402
 from calibrar_juiz import escrever_csv, ler_csv  # noqa: E402
 from estatistica import B_PADRAO, SEMENTE_PADRAO, bootstrap_ic, mcnemar  # noqa: E402
 
-from fa_agentes import ClienteLLM, criar_cliente, metadados_rodada, verificar_linguagem  # noqa: E402
+from fa_agentes import (  # noqa: E402
+    ClienteLLM,
+    NivelRF15,
+    classificar_linguagem,
+    criar_cliente,
+    metadados_rodada,
+    verificar_linguagem,
+)
 from fa_contratos import Achado, Fatura, ItemFatura  # noqa: E402
 from fa_motor import analisar_nivel_a  # noqa: E402
 from fa_rag import IndiceHibrido, carregar_corpus, responder  # noqa: E402
@@ -554,6 +561,11 @@ def rodar_rag_extrativo_perguntas(
             p["pergunta"], data_referencia=data, top_k=TOP_K, um_por_dispositivo=True
         )
         r = responder(top)
+        fontes = [x.documento for x in top if x.documento.id in r.ids_fontes]
+        classificacao = classificar_linguagem(r.texto, fontes=fontes)
+        termos_bloqueados = [
+            x.termo for x in classificacao.ocorrencias if x.nivel is not NivelRF15.PERMITIDO
+        ]
         citados = {_artigo(i) for i in r.ids_fontes}
         canon = set(p["citacao_canonica"])
         acerto = (
@@ -566,7 +578,7 @@ def rodar_rag_extrativo_perguntas(
                 "id": p["id"], "baseline": "RAG", "tipo": p["tipo"], "valido": True,
                 "abstencao": r.abstencao, "citacoes": list(r.ids_fontes), "acerto": acerto,
                 "citacoes_inventadas": [], "citacoes_fora_de_vigencia": [],
-                "linguagem": [x.termo for x in verificar_linguagem(r.texto)],
+                "linguagem": termos_bloqueados,
                 "duracao_s": round(time.perf_counter() - t0, 4), "do_cache": False,
                 "recuperou_canonico": bool({_artigo(x.documento.id) for x in top} & canon),
             }
@@ -722,20 +734,87 @@ def _gravar(dados: dict[str, Any], caminho: Path) -> None:
     os.replace(tmp, caminho)
 
 
+def processo_existe(pid: int) -> bool:
+    """Diz se há um processo vivo com esse PID, sem afetar o processo.
+
+    POSIX: ``os.kill(pid, 0)`` só verifica (sinal 0). Windows: ``os.kill`` NÃO serve, porque
+    qualquer sinal fora de ``CTRL_C_EVENT``/``CTRL_BREAK_EVENT`` chama ``TerminateProcess`` e
+    encerra o processo; e, para um PID inexistente, ``OpenProcess`` falha com
+    ``ERROR_INVALID_PARAMETER`` (``OSError: [WinError 87]``), que era a falha do teste (#187).
+    Lá a sonda consulta se o processo foi sinalizado, sem esperar nem usar o código de saída.
+
+    Erro que não diz nada sobre o processo (ambiente) vira ``OSError`` para quem chama decidir;
+    nunca é tratado como "processo morto".
+    """
+    if pid <= 0:
+        return False
+    if sys.platform == "win32":
+        return _processo_existe_windows(pid)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True  # existe, mas é de outro usuário
+    return True
+
+
+if sys.platform == "win32":
+    import ctypes
+    from ctypes import wintypes
+
+    _ERRO_PARAMETRO_INVALIDO = 87  # PID que não existe
+    _ERRO_ACESSO_NEGADO = 5  # existe, mas sem permissão para abrir
+    _SINCRONIZAR = 0x00100000  # SYNCHRONIZE
+    _AGUARDOU = 258  # WAIT_TIMEOUT: ainda não terminou
+
+    def _processo_existe_windows(pid: int) -> bool:
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.argtypes = (wintypes.DWORD, wintypes.BOOL, wintypes.DWORD)
+        kernel32.OpenProcess.restype = wintypes.HANDLE
+        kernel32.WaitForSingleObject.argtypes = (wintypes.HANDLE, wintypes.DWORD)
+        kernel32.WaitForSingleObject.restype = wintypes.DWORD
+        kernel32.CloseHandle.argtypes = (wintypes.HANDLE,)
+        kernel32.CloseHandle.restype = wintypes.BOOL
+        alca = kernel32.OpenProcess(_SINCRONIZAR, False, pid)
+        if not alca:
+            erro = ctypes.get_last_error()
+            if erro == _ERRO_PARAMETRO_INVALIDO:
+                return False
+            if erro == _ERRO_ACESSO_NEGADO:
+                return True
+            raise ctypes.WinError(erro)
+        try:
+            estado = kernel32.WaitForSingleObject(alca, 0)
+            if estado == 0:  # WAIT_OBJECT_0: processo encerrado
+                return False
+            if estado == _AGUARDOU:
+                return True
+            raise ctypes.WinError(ctypes.get_last_error())
+        finally:
+            kernel32.CloseHandle(alca)
+
+
 @contextmanager
 def trava_de_rodada(caminho: Path) -> Iterator[None]:
     """Impede duas rodadas ao mesmo tempo no mesmo arquivo de saída (PID no arquivo de trava)."""
     caminho.parent.mkdir(parents=True, exist_ok=True)
     if caminho.exists():
+        conteudo = caminho.read_text().strip()
         try:
-            pid = int(caminho.read_text().strip())
-            os.kill(pid, 0)
-        except (ValueError, ProcessLookupError):
-            caminho.unlink(missing_ok=True)  # trava velha de processo que não existe mais
-        except PermissionError:
-            raise RuntimeError(f"Já há uma rodada em andamento (trava {caminho})") from None
-        else:
+            pid = int(conteudo)
+        except ValueError:
+            pid = 0  # trava ilegível: tratada como velha
+        try:
+            vivo = processo_existe(pid)
+        except OSError as erro:
+            raise RuntimeError(
+                f"Não foi possível verificar a trava {caminho} (erro do ambiente, não do processo: "
+                f"{type(erro).__name__}). Confira se há outra rodada e apague a trava à mão."
+            ) from erro
+        if vivo:
             raise RuntimeError(f"Já há uma rodada em andamento (PID {pid}, trava {caminho})")
+        caminho.unlink(missing_ok=True)  # trava velha de processo que não existe mais
     caminho.write_text(str(os.getpid()), encoding="utf-8")
     try:
         yield

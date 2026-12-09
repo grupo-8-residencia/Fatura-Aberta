@@ -12,8 +12,11 @@ mantenha os arquivos de entrada fora do Git: com fotos reais eles têm dados da 
 Uso:
     uv run python scripts/acuracia_por_campo.py previsto.json gabarito.json [--saida relatorio.md]
 
-Código de saída: 0 se todos os campos-chave passaram, 1 se algum ficou abaixo da meta, 2 se os
-arquivos de entrada não puderam ser lidos.
+Com --homologacao, a amostra precisa ter ao menos 40 fotos com gabarito avaliável.
+O script mede a amostra fornecida. A origem e as autorizações são conferidas pela equipe.
+
+Código de saída: 0 se o critério escolhido passou, 1 se a amostra ou a acurácia ficou abaixo
+da meta, 2 se os argumentos forem inválidos ou os arquivos de entrada não puderem ser lidos.
 """
 
 from __future__ import annotations
@@ -28,7 +31,18 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any
 
-NUMERICOS = ("leitura_anterior", "leitura_atual", "consumo_kwh", "aliquota_icms", "total")
+from fa_contratos import distribuidora_brasilia
+
+NUMERICOS = (
+    "leitura_anterior",
+    "leitura_atual",
+    "consumo_kwh",
+    "aliquota_icms",
+    "base_icms",
+    "valor_icms",
+    "total",
+)
+NUMERICOS_ITEM = ("quantidade", "tarifa", "tarifa_sem_tributos")
 TEXTOS = ("distribuidora", "grupo_tarifario", "bandeira")
 CAMPOS = ("mes_referencia", *NUMERICOS, *TEXTOS)
 # Campos-chave como em docs/avaliacao/metricas.md, escolhidos antes de qualquer medição (#41).
@@ -41,6 +55,7 @@ CAMPOS_CHAVE = (
     "aliquota_icms",
 )
 META_PADRAO = 0.90
+MINIMO_FOTOS_HOMOLOGACAO = 40
 TOLERANCIA_SOMA = Decimal("0.01")
 
 _NUMERO = re.compile(r"^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$")
@@ -75,8 +90,7 @@ def _numero(valor: object) -> Decimal | None:
 def _texto(valor: object) -> str | None:
     if valor is None:
         return None
-    limpo = " ".join(str(valor).split()).casefold()
-    return "neoenergia" if "neoenergia" in limpo else (limpo or None)
+    return " ".join(str(valor).split()).casefold() or None
 
 
 def normalizar(campo: str, valor: object) -> object | None:
@@ -86,11 +100,32 @@ def normalizar(campo: str, valor: object) -> object | None:
     if campo == "mes_referencia":
         achado = _MES_ANO.match(str(valor).strip()) if valor is not None else None
         return (int(achado.group(2)), int(achado.group(1))) if achado else None
-    return _texto(valor)
+    texto = _texto(valor)
+    if campo == "distribuidora" and texto and distribuidora_brasilia(texto):
+        return "neoenergia brasília"
+    if campo == "bandeira" and texto:
+        return texto.removeprefix("bandeira ").replace(" patamar ", " ")
+    return texto
 
 
-def _linhas(foto: Foto) -> list[tuple[str, Decimal]]:
-    """Itens como (descrição normalizada, valor), ignorando linhas incompletas ou inválidas."""
+@dataclass(frozen=True)
+class LinhaAvaliada:
+    descricao: str
+    valor: Decimal
+    atributos: dict[str, str | Decimal]
+
+    def corresponde(self, prevista: LinhaAvaliada) -> bool:
+        return (
+            self.descricao == prevista.descricao
+            and self.valor == prevista.valor
+            and all(
+                prevista.atributos.get(chave) == valor for chave, valor in self.atributos.items()
+            )
+        )
+
+
+def _linhas(foto: Foto) -> list[LinhaAvaliada]:
+    """Inclui os campos da linha preenchidos no gabarito ou na previsão."""
     itens = foto.get("itens")
     linhas = []
     for item in itens if isinstance(itens, list) else []:
@@ -98,7 +133,15 @@ def _linhas(foto: Foto) -> list[tuple[str, Decimal]]:
             continue
         descricao, valor = _texto(item.get("descricao")), _numero(item.get("valor"))
         if descricao and valor is not None:
-            linhas.append((descricao, valor))
+            atributos: dict[str, str | Decimal] = {}
+            unidade = _texto(item.get("unidade"))
+            if unidade:
+                atributos["unidade"] = unidade
+            for campo in NUMERICOS_ITEM:
+                numero = _numero(item.get(campo))
+                if numero is not None:
+                    atributos[campo] = numero
+            linhas.append(LinhaAvaliada(descricao, valor, atributos))
     return linhas
 
 
@@ -119,15 +162,18 @@ def avaliar(previsto: Mapping[str, Foto], gabarito: Mapping[str, Foto]) -> list[
         restantes = _linhas(obtido)
         for linha in _linhas(esperado):
             linhas_total += 1
-            if linha in restantes:
-                restantes.remove(linha)  # cada linha prevista vale uma vez
-                linhas_certas += 1
+            for indice, prevista in enumerate(restantes):
+                if linha.corresponde(prevista):
+                    restantes.pop(indice)  # cada linha prevista vale uma vez
+                    linhas_certas += 1
+                    break
 
         previstas, total = _linhas(obtido), _numero(obtido.get("total"))
         if previstas and total is not None:
             soma_avaliadas += 1
             soma_certas += (
-                abs(sum((v for _, v in previstas), Decimal(0)) - total) <= TOLERANCIA_SOMA
+                abs(sum((linha.valor for linha in previstas), Decimal(0)) - total)
+                <= TOLERANCIA_SOMA
             )
 
     resultados = [Resultado(campo, n, a) for campo, (n, a) in contagem.items() if n]
@@ -139,9 +185,13 @@ def avaliar(previsto: Mapping[str, Foto], gabarito: Mapping[str, Foto]) -> list[
 
 
 def relatorio(
-    resultados: Sequence[Resultado], chave: Sequence[str], meta: float
+    resultados: Sequence[Resultado],
+    chave: Sequence[str],
+    meta: float,
+    *,
+    fotos_homologacao: int | None = None,
 ) -> tuple[str, bool]:
-    """Tabela em Markdown (só contagens) e se todos os campos-chave passaram."""
+    """Tabela em Markdown e resultado dos critérios de acurácia e amostragem."""
     por_campo = {r.campo: r for r in resultados}
     linhas = [
         "| Campo | Avaliados | Acertos | Acerto | Campo-chave | Situação |",
@@ -163,8 +213,16 @@ def relatorio(
         if campo not in por_campo:
             passou = False
             linhas.append(f"| `{campo}` | 0 | 0 | — | sim | sem dados no gabarito |")
+    criterio = f"todos os campos-chave com acerto >= {meta:.0%}"
+    if fotos_homologacao is not None:
+        passou &= fotos_homologacao >= MINIMO_FOTOS_HOMOLOGACAO
+        criterio += f" e pelo menos {MINIMO_FOTOS_HOMOLOGACAO} fotos com gabarito avaliável"
+        linhas.append(
+            f"\nCobertura da amostra: {fotos_homologacao}/{MINIMO_FOTOS_HOMOLOGACAO} fotos."
+        )
+        linhas.append("A equipe confirma a origem e as autorizações da amostra.")
     veredito = "PASSOU" if passou else "FALHOU"
-    linhas.append(f"\nGate: **{veredito}** (todos os campos-chave com acerto >= {meta:.0%}).")
+    linhas.append(f"\nGate: **{veredito}** ({criterio}).")
     return "\n".join(linhas) + "\n", passou
 
 
@@ -182,7 +240,17 @@ def main(argv: list[str]) -> int:
     parser.add_argument("--saida", type=Path, help="grava o relatório neste arquivo")
     parser.add_argument("--meta", type=float, default=META_PADRAO, help="acerto mínimo (0 a 1)")
     parser.add_argument("--campos-chave", nargs="+", default=list(CAMPOS_CHAVE))
+    parser.add_argument(
+        "--homologacao",
+        action="store_true",
+        help=f"exige ao menos {MINIMO_FOTOS_HOMOLOGACAO} fotos e a meta mínima do protocolo",
+    )
     args = parser.parse_args(argv)
+    if args.homologacao:
+        if not META_PADRAO <= args.meta <= 1:
+            parser.error(f"--homologacao exige meta entre {META_PADRAO:.2f} e 1")
+        if not set(CAMPOS_CHAVE).issubset(args.campos_chave):
+            parser.error("--homologacao exige todos os campos-chave do protocolo")
 
     try:
         previsto, gabarito = _carregar(args.previsto), _carregar(args.gabarito)
@@ -191,7 +259,20 @@ def main(argv: list[str]) -> int:
         print("Não foi possível ler os arquivos de entrada (JSON de fotos).", file=sys.stderr)
         return 2
 
-    texto, passou = relatorio(avaliar(previsto, gabarito), args.campos_chave, args.meta)
+    fotos_homologacao = (
+        sum(
+            any(normalizar(campo, foto.get(campo)) is not None for campo in CAMPOS_CHAVE)
+            for foto in gabarito.values()
+        )
+        if args.homologacao
+        else None
+    )
+    texto, passou = relatorio(
+        avaliar(previsto, gabarito),
+        args.campos_chave,
+        args.meta,
+        fotos_homologacao=fotos_homologacao,
+    )
     if args.saida:
         args.saida.write_text(texto, encoding="utf-8")
     print(texto)

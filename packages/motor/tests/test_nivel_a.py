@@ -3,7 +3,7 @@ from decimal import Decimal
 
 import pytest
 
-from fa_contratos import Achado, Fatura, ItemFatura, Nivel
+from fa_contratos import Achado, Fatura, ItemFatura, Medidor, Nivel
 from fa_motor import (
     analisar_nivel_a,
     checar_icms,
@@ -364,3 +364,45 @@ def test_zero_falso_alarme_nas_faturas_corretas_e_nivel_a(fatura_correta: Fatura
 
     assert not _tem_falso_alarme(achados)
     assert all(achado.nivel is Nivel.A for achado in achados)
+
+
+def test_consumo_usa_todos_os_medidores_e_constantes() -> None:
+    fatura = Fatura(
+        distribuidora="Neoenergia Brasília",
+        grupo_tarifario="B1",
+        mes_referencia=date(2026, 6, 1),
+        leitura_anterior=Decimal("10"),
+        leitura_atual=Decimal("130"),
+        medidores=[
+            Medidor(
+                leitura_anterior=Decimal("10"), leitura_atual=Decimal("130"), constante=Decimal("1")
+            ),
+            Medidor(
+                leitura_anterior=Decimal("500"),
+                leitura_atual=Decimal("510.25"),
+                constante=Decimal("2"),
+            ),
+        ],
+        consumo_kwh=Decimal("140.50"),
+        total=Decimal("80"),
+    )
+    achado = analisar_nivel_a(fatura)[0]
+    assert achado.item == "Consumo medido"
+    assert achado.valor_esperado == achado.valor_cobrado == Decimal("140.50")
+
+
+def test_icms_da_tabela_de_tributos_nao_entra_na_soma_dos_itens() -> None:
+    fatura = Fatura(
+        distribuidora="Neoenergia Brasília",
+        grupo_tarifario="B1",
+        mes_referencia=date(2026, 6, 1),
+        consumo_kwh=Decimal("120"),
+        total=Decimal("130.40"),
+        itens=[ItemFatura(descricao="Energia e outros itens", valor=Decimal("130.40"))],
+        aliquota_icms=Decimal("0.12"),
+        base_icms=Decimal("119.40"),
+        valor_icms=Decimal("14.33"),
+    )
+    achados = {a.item: a for a in analisar_nivel_a(fatura)}
+    assert achados["Total da fatura"].valor_esperado == fatura.total
+    assert achados["ICMS"].valor_esperado == achados["ICMS"].valor_cobrado == Decimal("14.33")

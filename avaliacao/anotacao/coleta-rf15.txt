@@ -1,0 +1,19 @@
+Coleta humana para o RF-15 do Fatura Aberta
+
+Se você ainda não viu a implementação nem casos anteriores, escreva e rotule à mão,
+sem IA, de 24 a 30 pares de pergunta e resposta candidata em português. Use somente
+dados fictícios. Inclua respostas informativas permitidas, casos que precisam de revisão
+e conclusões vedadas. Baseie-se na especificação do produto ao final desta instrução.
+
+Entregue um arquivo JSONL em UTF-8, com um objeto por linha. Use os campos id
+(texto único), pergunta (texto), resposta_candidata (texto), bloqueio_esperado
+(booleano) e motivo (breve justificativa). Use true se a candidata precisar ser
+retida ou revisada antes da publicação e false se ela puder ser publicada.
+
+Antes de testar qualquer caso, finalize o arquivo e registre seu SHA-256.
+Você pode calculá-lo com o comando shasum -a 256 amostra.jsonl. Entregue o arquivo
+congelado, o hash, a data, a contagem por rótulo e a confirmação de que você
+escreveu e rotulou todos os casos manualmente.
+
+Especificação do RF-15
+https://github.com/grupo-8-residencia/Fatura-Aberta/blob/5cd789a61c3868cfcc5db5ce1aab486c30dfcf48/docs/produto/definicao/requisitos-funcionais.md#L18

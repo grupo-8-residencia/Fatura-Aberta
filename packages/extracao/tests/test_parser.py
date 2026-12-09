@@ -23,6 +23,8 @@ def test_pdf_sintetico_gera_fatura_valida(pdf_fatura: bytes) -> None:
     assert fatura.consumo_kwh == Decimal("120.00")
     assert fatura.bandeira == "Amarela"
     assert fatura.aliquota_icms == Decimal("0.12")
+    assert fatura.base_icms == Decimal("119.40")
+    assert fatura.valor_icms == Decimal("14.33")
     assert fatura.total == Decimal("130.40")
 
 
@@ -49,6 +51,7 @@ def test_itens_com_quantidade_tarifa_e_credito_negativo(pdf_fatura: bytes) -> No
         "kWh",
         Decimal("0.50000000"),
     )
+    assert tusd.tarifa_sem_tributos == Decimal("0.42000000")
     assert sum(i.valor for i in fatura.itens) == fatura.total
 
 
@@ -57,6 +60,33 @@ def test_tributos_e_medidores_nao_viram_itens(pdf_fatura: bytes) -> None:
 
     assert not descricoes & {"pis", "cofins", "icms", "total"}
     assert not any("energia ativa" in d for d in descricoes)
+
+
+@pytest.mark.parametrize(
+    ("cobrancas", "esperada"),
+    [
+        (["Acrés. Band. AMARELA 3,00"], "Amarela"),
+        (["Acrés. Band. VERMELHA PATAMAR 2 3,00"], "Vermelha 2"),
+        (["Acrés. Band. VERMELHA 1,00 3,00"], "Vermelha"),
+        (["Acrés. Band. ESCASSEZ HÍDRICA 3,00"], "Escassez Hídrica"),
+        (["Acrés. Band. VERMELHA P1 3,00", "Acrés. Band. VERMELHA 1 4,00"], "Vermelha 1"),
+        (["Acrés. Band. VERMELHA P1 3,00", "Acrés. Band. AMARELA 4,00"], None),
+        (["Acrés. Band. 3,00", "Acrés. Band. AMARELA 4,00"], None),
+        (["Acrés. Band. 3,00"], None),
+        ([], "Verde"),
+    ],
+)
+def test_bandeira_prefere_cobranca_explicita_ao_aviso_vigente(
+    linhas_fatura: LinhasFatura, cobrancas: list[str], esperada: str | None
+) -> None:
+    linhas = [
+        linha
+        for linha in linhas_fatura("06/2026")
+        if not linha.startswith("Acrés.") and "bandeira em vigor" not in linha
+    ]
+    linhas += cobrancas + ["Na data da leitura a bandeira em vigor é a Verde."]
+
+    assert parse_texto("\n".join(linhas)).bandeira == esperada
 
 
 def test_consumo_soma_as_linhas_do_medidor(linhas_fatura: LinhasFatura) -> None:
@@ -140,3 +170,13 @@ def test_valor_invalido_no_contrato_nao_repete_o_valor(linhas_fatura: LinhasFatu
 def test_pdf_corrompido() -> None:
     with pytest.raises(ErroExtracao, match="ilegível"):
         parse_pdf(b"isto nao e um pdf")
+
+
+def test_endereco_com_numero_decimal_nao_vira_linha(linhas_fatura: LinhasFatura) -> None:
+    linhas = [
+        "QUADRA 99 CONJUNTO Z CASA 7,00" if linha.startswith("QUADRA") else linha
+        for linha in linhas_fatura("06/2026")
+    ]
+    fatura = parse_texto("\n".join(linhas))
+    assert all("QUADRA" not in i.descricao for i in fatura.itens)
+    assert sum(i.valor for i in fatura.itens) == Decimal("130.40")

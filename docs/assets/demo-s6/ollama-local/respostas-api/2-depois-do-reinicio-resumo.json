@@ -1,0 +1,14 @@
+{
+  "rotulo": "2-depois-do-reinicio",
+  "status": 200,
+  "request_id": "718b73bc-b7eb-49b6-9b66-4e12401f128b",
+  "ms": 3961,
+  "modo": "fatura",
+  "origem": "analista_auditado",
+  "abstencao": false,
+  "citacoes": [
+    "REN ANEEL nº 1.000/2021 art. 285"
+  ],
+  "texto_cartao": "Resposta à sua pergunta\nPergunta recebida: “Como o consumo desta fatura deve ser ajustado se o intervalo entre leituras passar de 33 dias?”\nDados da fatura confirmada: mês 06/2026, consumo 120.00 kWh, total R$ 130,40.\nConferência do motor determinístico:\n- Consumo medido: As diferenças de leitura, ajustadas pelas constantes dos medidores, conferem com o consumo informado. (calculado: 120.0000000; informado: 120.00)\nFundamentação normativa:\nAfirmações conferidas com os dispositivos vigentes na data de referência:\n- Casos em que o consumo passar do limite máximo de 33 dias: proporcionalizar o consumo registrado pelo número máximo de dias permitido, ajustando a leitura atual ao consumo resultante. (REN ANEEL nº 1.000/2021, art. 285 (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.\nREN ANEEL nº 1.000/2021, art. 285 · vigência desde 03/01/2022",
+  "erros_console": 0
+}

@@ -8,8 +8,9 @@ from fa_extracao.confirmacao import (
     analisar_foto,
     campos_pendentes,
     confirmar,
+    validar_escopo_candidata,
 )
-from fa_extracao.erros import ErroExtracao, VlmIndisponivel
+from fa_extracao.erros import ErroExtracao, ForaDoEscopo, VlmIndisponivel
 from fa_extracao.higienizacao import contem_instrucao_controle, higienizar_texto_extraido
 from fa_extracao.parser import parse_pdf, parse_texto
 from fa_extracao.vlm import ExtratorOllama, criar_extrator, formato_da_imagem
@@ -21,6 +22,7 @@ __all__ = [
     "Confirmacao",
     "ConfirmacaoPendente",
     "ErroExtracao",
+    "ForaDoEscopo",
     "VlmIndisponivel",
     "ExtratorDeFoto",
     "ExtratorOllama",
@@ -38,4 +40,5 @@ __all__ = [
     "higienizar_texto_extraido",
     "parse_pdf",
     "parse_texto",
+    "validar_escopo_candidata",
 ]

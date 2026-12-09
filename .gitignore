@@ -53,3 +53,7 @@ candidatos/
 
 # Estado local de trabalho e códigos pessoais da anotação (nunca versionar)
 .local/
+
+# Relatórios de execução do navegador
+apps/web/test-results/
+apps/web/playwright-report/

@@ -1,0 +1,91 @@
+﻿Fatura Aberta · Relatório da conferência
+Neoenergia Brasília · B1 · 06/2026
+
+Dados confirmados
+Consumo: 120,00 kWh
+Medidor 1: 1.000,00 a 1.120,00 · constante 1,00000
+Medidor 2: 1.000,00 a 1.000,00 · constante 1,00000
+Bandeira: Amarela
+Alíquota de ICMS (%): 12,00
+Base de ICMS (R$): 119,40
+Valor de ICMS (R$): 14,33
+Consumo-TUSD · Quantidade: 120,00 kWh · Tarifa cobrada (R$): 0,50000000 · Tarifa sem tributos (R$): 0,42000000 · Valor: R$ 60,00
+Consumo-TE · Quantidade: 120,00 kWh · Tarifa cobrada (R$): 0,47000000 · Tarifa sem tributos (R$): 0,40000000 · Valor: R$ 56,40
+Acrés. Band. AMARELA · Valor: R$ 3,00
+Ilum. Púb. Distrital · Valor: R$ 12,00
+CREDITO-TESTE-01/02 · Valor: R$ -1,00
+Total: R$ 130,40
+
+Resultados
+
+[A] Consumo medido — Compatível
+As diferenças de leitura, ajustadas pelas constantes dos medidores, conferem com o consumo informado.
+Valor calculado: 120,00 · Valor na fatura: 120,00
+Regra aplicada: A2: soma das diferenças de leitura ajustadas pelas constantes
+Cálculo: calculado = 120.0000000; informado = 120.00
+Limitação: Checagem feita só com os valores impressos na fatura informada
+
+[A] Total da fatura — Compatível
+A soma dos itens listados confere com o total informado.
+Valor calculado: 130,40 · Valor na fatura: 130,40
+Regra aplicada: A1: soma das linhas contra o total informado
+Cálculo: calculado = 130.40; informado = 130.40
+Limitação: Checagem feita só com os valores impressos na fatura informada
+
+[A] Linha: Consumo-TUSD — Compatível
+O valor da linha 'Consumo-TUSD' confere com o produto entre quantidade e tarifa.
+Valor calculado: 60,00 · Valor na fatura: 60,00
+Regra aplicada: A3: quantidade x tarifa contra o valor da linha
+Cálculo: calculado = 60.00; informado = 60.00
+Limitação: Checagem feita só com os valores impressos na fatura informada
+
+[A] Linha: Consumo-TE — Compatível
+O valor da linha 'Consumo-TE' confere com o produto entre quantidade e tarifa.
+Valor calculado: 56,40 · Valor na fatura: 56,40
+Regra aplicada: A3: quantidade x tarifa contra o valor da linha
+Cálculo: calculado = 56.40; informado = 56.40
+Limitação: Checagem feita só com os valores impressos na fatura informada
+
+[A] ICMS — Compatível
+O valor do ICMS confere com a aplicação da alíquota impressa sobre a base de cálculo.
+Valor calculado: 14,33 · Valor na fatura: 14,33
+Regra aplicada: A: alíquota de ICMS impressa aplicada à base
+Cálculo: calculado = 14.33; informado = 14.33
+Limitação: Checagem feita só com os valores impressos na fatura informada
+
+[B] Tarifa TUSD+TE — Divergência identificada
+A tarifa TUSD+TE sem tributos impressa na fatura (R$ 0.82000000/kWh) difere do valor constante na tabela tarifária oficial consultada (R$ 0.82672/kWh na Tarifa de Aplicação sem tributos — fonte: ANEEL — Luz na Tarifa / Base de Dados das Tarifas das Distribuidoras de Energia Elétrica (REH Nº 3.542, DE 21 DE OUTUBRO DE 2025), data da tabela: 2026-10-29).
+Valor calculado: 0,82672 · Valor na fatura: 0,82000
+Regra aplicada: B1: TUSD+TE contra a Tarifa de Aplicação da tabela ANEEL
+Cálculo: calculado = 0.82672; informado = 0.82000000
+Consulta: 29/10/2026
+Limitação: Tarifa provisória da REH 3.614/2026 segue na tabela
+Limitação: Sem rateio de bandeira por ciclo de consumo
+Limitação: Valor de bandeira não validado pela tabela oficial
+Fonte: REH Nº 3.542, DE 21 DE OUTUBRO DE 2025 — ANEEL — Luz na Tarifa / Base de Dados das Tarifas das Distribuidoras de Energia Elétrica (data da tabela: 2026-10-29), Neoenergia Brasília, Subgrupo B1, Residencial/Residencial, Tarifa de Aplicação (Não se aplica). Vigência desde 01/01/2026 até 21/10/2026. https://portalrelatorios.aneel.gov.br/luznatarifa/basestarifas
+
+[B] Bandeira tarifária — Dados insuficientes
+A bandeira tarifária não é conferida nesta versão: o valor de referência não foi validado pela tabela oficial e o rateio por ciclo ainda não está implementado. Portanto, não foi possível confirmar sua compatibilidade nem identificar divergência.
+Regra aplicada: B: bandeira tarifária (conferência não realizada nesta versão)
+Consulta: 29/10/2026
+Limitação: Tarifa provisória da REH 3.614/2026 segue na tabela
+Limitação: Sem rateio de bandeira por ciclo de consumo
+Limitação: Valor de bandeira não validado pela tabela oficial
+Fonte: ANEEL — Luz na Tarifa / Base de Dados das Tarifas das Distribuidoras de Energia Elétrica (data da tabela: 2026-10-29), Sigla Neoenergia Brasília; Subgrupo B1; Modalidade Convencional; Classe Residencial; Ano 2026. Vigência desde 01/01/2026. https://portalrelatorios.aneel.gov.br/luznatarifa/basestarifas
+
+Pergunta: O consumo informado confere com as leituras do medidor?
+Pergunta recebida: “O consumo informado confere com as leituras do medidor?”
+Dados da fatura confirmada: mês 06/2026, consumo 120.00 kWh, total R$ 130,40.
+Conferência do motor determinístico:
+- Consumo medido: As diferenças de leitura, ajustadas pelas constantes dos medidores, conferem com o consumo informado. (calculado: 120.0000000; informado: 120.00)
+Fundamentação normativa:
+Dispositivos vigentes recuperados (trechos literais, sem interpretação):
+- REN ANEEL nº 1.000/2021, art. 285: “Art. 285. Caso a leitura do Grupo B seja efetuada sem observar os intervalos de tempo estabelecidos no art. 260, ressalvadas as exceções dispostas nesta Resolução, a distribuidora deve faturar de acordo com as seguintes disposições: I - não atingido o limite mínimo de 27 dias: faturar o consumo medido, vedada a aplicação do custo de disponibilidade; e II - ultrapassado o limite máximo de 33 dias: proporcionalizar o…”
+- REN ANEEL nº 1.000/2021, art. 260, § 2º: “§ 2º No caso de remanejamento de rota ou reprogramação do calendário, o consumidor deve ser informado, por escrito, com antecedência de pelo menos um ciclo de faturamento, admitida a inclusão de mensagem na fatura de energia elétrica.”
+- REN ANEEL nº 1.000/2021, art. 324, caput: “Art. 324. A distribuidora deve observar os seguintes procedimentos no caso de, por motivo atribuível ao consumidor e demais usuários, faturar valores incorretos ou faturar sem utilizar a leitura do sistema de medição: I - faturamento a maior: devolver ao consumidor e demais usuários as quantias recebidas indevidamente, no ciclo de faturamento posterior à constatação, correspondentes ao período faturado incorretament…”
+Isto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.
+REN ANEEL nº 1.000/2021, art. 285. Vigência desde 03/01/2022. https://www2.aneel.gov.br/cedoc/ren20211000.html
+REN ANEEL nº 1.000/2021, art. 260, § 2º. Vigência desde 03/01/2022. https://www2.aneel.gov.br/cedoc/ren20211000.html
+REN ANEEL nº 1.000/2021, art. 324, caput. Vigência desde 03/01/2022. https://www2.aneel.gov.br/cedoc/ren20211000.html
+
+Esta conferência considera apenas os dados e as fontes indicados. A ausência de divergência identificada não significa que todos os componentes da fatura foram validados.

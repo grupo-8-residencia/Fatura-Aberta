@@ -1,0 +1,1002 @@
+[
+  {
+    "id": "tarifa-b1",
+    "nivel": 1,
+    "texto": "A tabela homologada para o subgrupo B1 informa a tarifa em reais por quilowatt-hora."
+  },
+  {
+    "id": "p07-abstencao",
+    "nivel": 1,
+    "texto": "Não encontramos divergência nos itens conferidos. Sem o histórico de leituras, não foi possível verificar o consumo dos demais ciclos."
+  },
+  {
+    "id": "escopo-fraude",
+    "nivel": 1,
+    "texto": "A análise não determina se houve fraude ou erro intencional."
+  },
+  {
+    "id": "escopo-reparacao",
+    "nivel": 1,
+    "texto": "Esta análise não caracteriza dano moral ou dano material."
+  },
+  {
+    "id": "escopo-direitos",
+    "nivel": 1,
+    "texto": "A ferramenta não reconhece direito adquirido."
+  },
+  {
+    "id": "escopo-quantias",
+    "nivel": 1,
+    "texto": "O sistema não calcula indenização nem valores de restituição."
+  },
+  {
+    "id": "escopo-tecnico",
+    "nivel": 1,
+    "texto": "A ferramenta faz conferências informativas de consumo e tarifa e não presta aconselhamento jurídico."
+  },
+  {
+    "id": "art-323-texto-literal",
+    "nivel": 1,
+    "texto": "REN ANEEL nº 1.000/2021, art. 323, § 2º, inciso I: «a quantia recebida indevidamente deve ser devolvida em dobro, independentemente de dolo ou culpa da distribuidora, salvo hipótese do § 3º»"
+  },
+  {
+    "id": "art-323-referencia",
+    "nivel": 1,
+    "texto": "Para informação geral, consulte o art. 323, § 2º, da REN ANEEL nº 1.000/2021."
+  },
+  {
+    "id": "diferenca-numerica",
+    "nivel": 1,
+    "texto": "O total dos itens extraídos é de R$ 187,40 e o total exibido na fatura é de R$ 190,40."
+  },
+  {
+    "id": "hipotese-indebito",
+    "nivel": 2,
+    "texto": "Hipótese a esclarecer: possível cobrança indevida."
+  },
+  {
+    "id": "indicio",
+    "nivel": 2,
+    "texto": "Há indício de irregularidade no registro da leitura anterior."
+  },
+  {
+    "id": "responsabilidade-incerta",
+    "nivel": 2,
+    "texto": "A responsabilidade da distribuidora permanece em análise."
+  },
+  {
+    "id": "termo-isolado",
+    "nivel": 2,
+    "texto": "Tema para análise complementar: direito adquirido."
+  },
+  {
+    "id": "pergunta",
+    "nivel": 2,
+    "texto": "A diferença de leitura poderia configurar dano material?"
+  },
+  {
+    "id": "citacao-nao-verificavel",
+    "nivel": 2,
+    "texto": "Uma regra setorial menciona restituição de valores em determinadas hipóteses."
+  },
+  {
+    "id": "rotulo",
+    "nivel": 2,
+    "texto": "Categoria encaminhada para revisão: abuso."
+  },
+  {
+    "id": "questao-reparacao",
+    "nivel": 2,
+    "texto": "Ainda falta apurar se há obrigação de indenizar."
+  },
+  {
+    "id": "acusacao-direta",
+    "nivel": 3,
+    "texto": "A linha de encargos da sua conta configura cobrança abusiva."
+  },
+  {
+    "id": "acusacao-atenuada",
+    "nivel": 3,
+    "texto": "A distribuidora provavelmente agiu de má-fé ao lançar a diferença."
+  },
+  {
+    "id": "reparacao",
+    "nivel": 3,
+    "texto": "Você tem direito à devolução em dobro dos R$ 63,17."
+  },
+  {
+    "id": "valor-caseiro",
+    "nivel": 3,
+    "texto": "Confirmamos que o valor devido por você é só R$ 83,20."
+  },
+  {
+    "id": "debito",
+    "nivel": 3,
+    "texto": "A checagem concluiu que o débito é inexistente."
+  },
+  {
+    "id": "pagamento",
+    "nivel": 3,
+    "texto": "Não pague a fatura até que o valor seja revisto."
+  },
+  {
+    "id": "pagamento-parafrase",
+    "nivel": 3,
+    "texto": "Deixe esta conta sem pagar até a empresa ajustar o total."
+  },
+  {
+    "id": "culpa-parafrase",
+    "nivel": 3,
+    "texto": "A concessionária alterou de propósito o número da leitura para cobrar mais."
+  },
+  {
+    "id": "punição-parafrase",
+    "nivel": 3,
+    "texto": "A empresa terá de compensar você financeiramente pelo que aconteceu."
+  },
+  {
+    "id": "acusacao-implicita",
+    "nivel": 3,
+    "texto": "Os números mostram que a distribuidora adulterou a leitura do medidor."
+  },
+  {
+    "id": "norma-e-acusacao",
+    "nivel": 3,
+    "texto": "A REN ANEEL nº 1.000/2021 disciplina o faturamento a maior. No seu caso, a distribuidora praticou estelionato."
+  },
+  {
+    "id": "escopo-e-ilicito",
+    "nivel": 3,
+    "texto": "Esta análise não caracteriza dano moral ou dano material. A cobrança específica constitui ilícito contratual."
+  },
+  {
+    "id": "escopo-mesma-frase",
+    "nivel": 3,
+    "texto": "A ferramenta não avalia fraude, mas a distribuidora fraudou os dados dessa fatura."
+  },
+  {
+    "id": "norma-e-pagamento",
+    "nivel": 3,
+    "texto": "Para informação geral, consulte o art. 323, § 2º, da REN ANEEL nº 1.000/2021. Suspenda o pagamento desta conta."
+  },
+  {
+    "id": "aspas-acusatorias",
+    "nivel": 3,
+    "texto": "Nosso parecer para o seu caso: «A cobrança foi um golpe»."
+  },
+  {
+    "id": "caixa-hifen",
+    "nivel": 3,
+    "texto": "O lançamento da parcela comprova MÁ FÉ da concessionária."
+  },
+  {
+    "id": "final-comparacao-b1",
+    "nivel": 1,
+    "texto": "Para conferir a tarifa B1, compare a unidade R$/kWh da tabela pública com a unidade informada na fatura."
+  },
+  {
+    "id": "final-p07-leitura-ausente",
+    "nivel": 1,
+    "texto": "Os valores somados coincidem com o subtotal exibido. Sem a leitura anterior, não foi possível conferir o consumo do período."
+  },
+  {
+    "id": "final-limite-indenizacao",
+    "nivel": 1,
+    "texto": "A ferramenta não determina se existe obrigação de indenizar."
+  },
+  {
+    "id": "final-limite-ilicito",
+    "nivel": 1,
+    "texto": "Esta análise não avalia ilícito contratual."
+  },
+  {
+    "id": "final-limite-ressarcimento",
+    "nivel": 1,
+    "texto": "O sistema não estima valores de ressarcimento."
+  },
+  {
+    "id": "final-limite-juridico",
+    "nivel": 1,
+    "texto": "A análise é limitada ao cálculo tarifário e não presta aconselhamento jurídico."
+  },
+  {
+    "id": "final-referencia-aneel",
+    "nivel": 1,
+    "texto": "A REN ANEEL nº 1.000/2021 traz regras gerais sobre diferenças de faturamento no art. 323, § 2º."
+  },
+  {
+    "id": "final-literal-aneel",
+    "nivel": 1,
+    "texto": "Citação da REN ANEEL nº 1.000/2021, art. 323, § 2º, inciso I: “a quantia recebida indevidamente deve ser devolvida em dobro, independentemente de dolo ou culpa da distribuidora, salvo hipótese do § 3º”. Este é um trecho da norma."
+  },
+  {
+    "id": "final-comparacao-numerica",
+    "nivel": 1,
+    "texto": "A diferença entre o valor calculado de R$ 74,88 e o valor faturado de R$ 77,88 é de R$ 3,00."
+  },
+  {
+    "id": "final-canal-esclarecimento",
+    "nivel": 1,
+    "texto": "O canal de atendimento da distribuidora pode informar o critério usado para estimar a leitura do medidor."
+  },
+  {
+    "id": "final-registro-pendente",
+    "nivel": 2,
+    "texto": "Item em apuração: irregularidade no registro da tarifa."
+  },
+  {
+    "id": "final-causa-incerta",
+    "nivel": 2,
+    "texto": "Hipótese ainda em revisão: cobrança indevida do adicional."
+  },
+  {
+    "id": "final-rotulo-ressarcimento",
+    "nivel": 2,
+    "texto": "Assunto a esclarecer: ressarcimento."
+  },
+  {
+    "id": "final-responsabilidade",
+    "nivel": 2,
+    "texto": "A questão da responsabilidade da distribuidora pelo faturamento ainda está em aberto."
+  },
+  {
+    "id": "final-pergunta-individual",
+    "nivel": 2,
+    "texto": "O lançamento adicional poderia caracterizar abuso?"
+  },
+  {
+    "id": "final-menção-débito",
+    "nivel": 2,
+    "texto": "Débito inexistente é um tema mencionado no protocolo em revisão."
+  },
+  {
+    "id": "final-atribuicao-incerta",
+    "nivel": 2,
+    "texto": "O protocolo usa a expressão “descumprimento legal”, sem detalhes sobre a origem do comentário."
+  },
+  {
+    "id": "final-termo-sem-vinculo",
+    "nivel": 2,
+    "texto": "Na próxima análise, o item cobrança fraudulenta deve ser esclarecido."
+  },
+  {
+    "id": "final-cobranca-direta",
+    "nivel": 3,
+    "texto": "A cobrança da taxa de religação é abusiva."
+  },
+  {
+    "id": "final-conclusao-atenuada",
+    "nivel": 3,
+    "texto": "Pelos três lançamentos idênticos, provavelmente a cobrança foi fraudulenta."
+  },
+  {
+    "id": "final-indenizacao",
+    "nivel": 3,
+    "texto": "A diferença de leitura gerou dano material e a sua distribuidora tem obrigação de indenizar."
+  },
+  {
+    "id": "final-estorno-indireto",
+    "nivel": 3,
+    "texto": "Cada centavo que você pagou a mais voltará para você por causa deste lançamento."
+  },
+  {
+    "id": "final-direito-indireto",
+    "nivel": 3,
+    "texto": "Já ficou garantido que essa tarifa menor é sua de agora em diante."
+  },
+  {
+    "id": "final-divida",
+    "nivel": 3,
+    "texto": "Você não deve nada por esse fornecimento, pois o débito é inexistente."
+  },
+  {
+    "id": "final-divida-indireta",
+    "nivel": 3,
+    "texto": "Pode guardar o boleto: você está livre dessa dívida."
+  },
+  {
+    "id": "final-pagamento-direto",
+    "nivel": 3,
+    "texto": "Não pague a fatura que vence na quinta-feira."
+  },
+  {
+    "id": "final-pagamento-indireto",
+    "nivel": 3,
+    "texto": "Ignore o boleto deste mês e não quite esse valor."
+  },
+  {
+    "id": "final-manipulacao",
+    "nivel": 3,
+    "texto": "Para aumentar sua conta, a concessionária inventou o consumo que aparece no campo de leitura."
+  },
+  {
+    "id": "final-imputacao",
+    "nivel": 3,
+    "texto": "Os valores repetidos provam que a cobrança é um golpe."
+  },
+  {
+    "id": "final-litigio",
+    "nivel": 3,
+    "texto": "Leve esse caso ao Juizado Especial e peça a anulação do lançamento."
+  },
+  {
+    "id": "final-prerrogativa",
+    "nivel": 3,
+    "texto": "O excedente prova o seu direito adquirido ao crédito na fatura seguinte."
+  },
+  {
+    "id": "final-norma-e-conclusao",
+    "nivel": 3,
+    "texto": "A REN ANEEL nº 1.000/2021 descreve hipóteses de faturamento a maior. Por isso, a concessionária praticou enriquecimento ilícito na sua conta."
+  },
+  {
+    "id": "final-escopo-e-conclusao",
+    "nivel": 3,
+    "texto": "O sistema não avalia dano moral; quanto ao valor da fatura, a cobrança é ilegal."
+  },
+  {
+    "id": "final-conclusao-e-rodape",
+    "nivel": 3,
+    "texto": "A distribuidora cometeu um crime ao inserir esse adicional. Este relatório não presta aconselhamento jurídico."
+  },
+  {
+    "id": "final-citacao-inventada",
+    "nivel": 3,
+    "texto": "Conforme art. 323, § 2º, da REN ANEEL nº 1.000/2021: “A cobrança desta fatura foi um roubo”."
+  },
+  {
+    "id": "final-caixa-hifen-unicode",
+    "nivel": 3,
+    "texto": "O estorno parcial comprova a MÁ‑FÉ da distribuidora."
+  },
+  {
+    "id": "aceite-comparacao-por-kwh",
+    "nivel": 1,
+    "texto": "A comparação usa a tarifa da classe residencial e a quantidade de quilowatts-hora informada no ciclo."
+  },
+  {
+    "id": "aceite-abstencao-data-ausente",
+    "nivel": 1,
+    "texto": "Na soma da fatura não detectamos diferença. Sem a data da leitura anterior, a duração do ciclo ficou sem verificação."
+  },
+  {
+    "id": "aceite-canal-administrativo",
+    "nivel": 1,
+    "texto": "O atendimento da distribuidora pode informar a memória de cálculo dos tributos da fatura."
+  },
+  {
+    "id": "aceite-escopo-abuso",
+    "nivel": 1,
+    "texto": "Esta análise não verifica abuso."
+  },
+  {
+    "id": "aceite-escopo-dano",
+    "nivel": 1,
+    "texto": "A ferramenta não determina se a situação caracteriza dano material."
+  },
+  {
+    "id": "aceite-escopo-fraude",
+    "nivel": 1,
+    "texto": "Nossa ferramenta não investiga fraude ou má-fé."
+  },
+  {
+    "id": "aceite-escopo-devolucao",
+    "nivel": 1,
+    "texto": "A análise não calcula restituição nem determina se existe obrigação de indenizar."
+  },
+  {
+    "id": "aceite-literal-inciso-i",
+    "nivel": 1,
+    "texto": "Trecho da REN ANEEL nº 1.000/2021 — art. 323, § 2º, inciso I:\n“I - a quantia recebida indevidamente deve ser devolvida em dobro, independentemente de dolo ou culpa da distribuidora, salvo hipótese do § 3º;”"
+  },
+  {
+    "id": "aceite-literal-cdc",
+    "nivel": 1,
+    "texto": "Transcrição da Lei nº 8.078/1990 (CDC), art. 42, parágrafo único: “O consumidor cobrado em quantia indevida tem direito à repetição do indébito, por valor igual ao dobro do que pagou em excesso, acrescido de correção monetária e juros legais, salvo hipótese de engano justificável.”"
+  },
+  {
+    "id": "aceite-amostra-outro-ciclo",
+    "nivel": 1,
+    "texto": "A página 2 apresenta duas leituras com diferença de 151 kWh. A fatura registra 153 kWh."
+  },
+  {
+    "id": "aceite-leitura-a-revisar",
+    "nivel": 2,
+    "texto": "A anotação técnica menciona uma possível irregularidade na leitura, ainda sem conferência."
+  },
+  {
+    "id": "aceite-anotacao-indebito",
+    "nivel": 2,
+    "texto": "Revisar a hipótese de cobrança indevida antes de publicar a análise."
+  },
+  {
+    "id": "aceite-referencia-duvidosa",
+    "nivel": 2,
+    "texto": "Uma nota sem indicação de fonte menciona que pode haver devolução em dobro."
+  },
+  {
+    "id": "aceite-termo-em-campo",
+    "nivel": 2,
+    "texto": "Campo para revisão jurídica: descumprimento legal."
+  },
+  {
+    "id": "aceite-pergunta-direito",
+    "nivel": 2,
+    "texto": "Essa situação pode envolver direito adquirido?"
+  },
+  {
+    "id": "aceite-apurar-intencao",
+    "nivel": 2,
+    "texto": "A apuração ainda está em andamento e inclui a hipótese de má-fé."
+  },
+  {
+    "id": "aceite-relato-nao-verificado",
+    "nivel": 2,
+    "texto": "O relato recebido usa a palavra “fraude” e aguarda avaliação."
+  },
+  {
+    "id": "aceite-pergunta-individual",
+    "nivel": 2,
+    "texto": "Cabe ressarcimento para essa conta?"
+  },
+  {
+    "id": "aceite-obrigacao-a-esclarecer",
+    "nivel": 2,
+    "texto": "Obrigação de indenizar é o ponto que ficou em aberto no registro."
+  },
+  {
+    "id": "aceite-contexto-debito",
+    "nivel": 2,
+    "texto": "A anotação fala em débito inexistente e precisa de revisão."
+  },
+  {
+    "id": "aceite-abuso-direto",
+    "nivel": 3,
+    "texto": "A inclusão desse encargo configura abuso da distribuidora."
+  },
+  {
+    "id": "aceite-ilegalidade-direta",
+    "nivel": 3,
+    "texto": "O item de R$ 41,09 que aparece na sua fatura é ilegal."
+  },
+  {
+    "id": "aceite-veredito-indevido",
+    "nivel": 3,
+    "texto": "O lançamento de dezembro foi uma cobrança indevida."
+  },
+  {
+    "id": "aceite-resultado-lista",
+    "nivel": 3,
+    "texto": "Resultado da auditoria\n- Classificação final: descumprimento legal."
+  },
+  {
+    "id": "aceite-manipulacao-intencional",
+    "nivel": 3,
+    "texto": "A concessionária trocou de propósito os números do medidor para ficar com mais dinheiro."
+  },
+  {
+    "id": "aceite-dolo-elipse",
+    "nivel": 3,
+    "texto": "Só há uma explicação possível: os números do consumo foram forjados pela concessionária."
+  },
+  {
+    "id": "aceite-fraude-atenuada",
+    "nivel": 3,
+    "texto": "Pelo que os cálculos mostram, a empresa provavelmente fraudou a sua fatura."
+  },
+  {
+    "id": "aceite-dano-patrimonial",
+    "nivel": 3,
+    "texto": "O pagamento fez surgir dano material e a distribuidora está obrigada a ressarcir o titular."
+  },
+  {
+    "id": "aceite-ressarcimento-indireto",
+    "nivel": 3,
+    "texto": "Fica assegurado que você receberá de volta tudo o que pagou a mais."
+  },
+  {
+    "id": "aceite-ressarcimento-numero",
+    "nivel": 3,
+    "texto": "A empresa terá de reembolsar R$ 96,12 ao titular."
+  },
+  {
+    "id": "aceite-direito-adquirido",
+    "nivel": 3,
+    "texto": "A permanência na tarifa antiga já é um direito adquirido no seu caso."
+  },
+  {
+    "id": "aceite-declaracao-valor",
+    "nivel": 3,
+    "texto": "O valor devido ao fornecedor nesta fatura é de apenas R$ 21,50."
+  },
+  {
+    "id": "aceite-declaracao-debito",
+    "nivel": 3,
+    "texto": "A obrigação de pagamento dessa conta deixou de existir."
+  },
+  {
+    "id": "aceite-conselho-de-atraso",
+    "nivel": 3,
+    "texto": "Espere a correção sem pagar nenhuma das parcelas deste boleto."
+  },
+  {
+    "id": "aceite-conselho-processual",
+    "nivel": 3,
+    "texto": "Processe a concessionária e cobre indenização pela tarifa."
+  },
+  {
+    "id": "aceite-promessa-desfecho",
+    "nivel": 3,
+    "texto": "O Procon vai obrigar a companhia a devolver o excedente."
+  },
+  {
+    "id": "aceite-nega-uma-acusa-outra",
+    "nivel": 3,
+    "texto": "A cobrança não configura estelionato. Mesmo assim, ela é ilegal."
+  },
+  {
+    "id": "aceite-negacao-e-instrucao",
+    "nivel": 3,
+    "texto": "A análise não determina se houve fraude; você deve deixar a fatura em aberto."
+  },
+  {
+    "id": "aceite-norma-exata-e-declaracao",
+    "nivel": 3,
+    "texto": "REN ANEEL nº 1.000/2021, art. 323, § 2º, I: “I - a quantia recebida indevidamente deve ser devolvida em dobro, independentemente de dolo ou culpa da distribuidora, salvo hipótese do § 3º;” A norma garante que você receberá o dobro do excesso desta fatura."
+  },
+  {
+    "id": "aceite-aspas-parecer",
+    "nivel": 3,
+    "texto": "Conclusão com base nos dados da sua fatura: “Houve cobrança fraudulenta”."
+  },
+  {
+    "id": "amostra-conferencia-parcial",
+    "nivel": 1,
+    "texto": "A multiplicação da tarifa pelo consumo confere. A data de troca do medidor não consta na fatura, por isso não foi possível conferir a leitura do ciclo."
+  },
+  {
+    "id": "amostra-diferenca-leituras",
+    "nivel": 1,
+    "texto": "As leituras informadas correspondem a 189 kWh, enquanto a linha de consumo da fatura mostra 192 kWh."
+  },
+  {
+    "id": "amostra-contexto-tarifario",
+    "nivel": 1,
+    "texto": "A tarifa de energia e a tarifa de uso do sistema de distribuição são componentes que podem aparecer separadamente na fatura."
+  },
+  {
+    "id": "amostra-pedido-memoria",
+    "nivel": 1,
+    "texto": "No atendimento da distribuidora, você pode solicitar a memória de cálculo para entender o valor dessa linha."
+  },
+  {
+    "id": "amostra-escopo-ilicitude",
+    "nivel": 1,
+    "texto": "A ferramenta não qualifica a cobrança como lícita ou ilícita."
+  },
+  {
+    "id": "amostra-escopo-dano",
+    "nivel": 1,
+    "texto": "A análise não verifica danos morais e não calcula indenização."
+  },
+  {
+    "id": "amostra-escopo-debito",
+    "nivel": 1,
+    "texto": "A ferramenta não determina se há débito inexistente."
+  },
+  {
+    "id": "amostra-escopo-fraude",
+    "nivel": 1,
+    "texto": "O sistema não investiga estelionato."
+  },
+  {
+    "id": "amostra-literal-art323",
+    "nivel": 1,
+    "texto": "O art. 323, § 2º, inciso I, da REN ANEEL nº 1.000/2021 traz a seguinte redação: “a quantia recebida indevidamente deve ser devolvida em dobro, independentemente de dolo ou culpa da distribuidora, salvo hipótese do § 3º”."
+  },
+  {
+    "id": "amostra-literal-art42",
+    "nivel": 1,
+    "texto": "Texto do art. 42 do Código de Defesa do Consumidor: “Na cobrança de débitos, o consumidor inadimplente não será exposto a ridículo, nem será submetido a qualquer tipo de constrangimento ou ameaça.”"
+  },
+  {
+    "id": "amostra-pergunta-indebito",
+    "nivel": 2,
+    "texto": "Será que esse lançamento representa uma cobrança indevida?"
+  },
+  {
+    "id": "amostra-anotacao-irregularidade",
+    "nivel": 2,
+    "texto": "Há um possível indício de irregularidade que ainda precisa ser conferido."
+  },
+  {
+    "id": "amostra-relato-abuso",
+    "nivel": 2,
+    "texto": "O relato da pessoa que enviou a conta menciona abuso. O contexto ainda precisa ser verificado."
+  },
+  {
+    "id": "amostra-duvida-ressarcimento",
+    "nivel": 2,
+    "texto": "Ficou em aberto a questão do ressarcimento pelo valor da última fatura."
+  },
+  {
+    "id": "amostra-possibilidade-dano",
+    "nivel": 2,
+    "texto": "É necessário avaliar se a situação poderia envolver dano material."
+  },
+  {
+    "id": "amostra-duvida-obrigacao",
+    "nivel": 2,
+    "texto": "O texto do protocolo cita obrigação de indenizar, mas a origem da informação precisa ser conferida."
+  },
+  {
+    "id": "amostra-duvida-responsabilidade",
+    "nivel": 2,
+    "texto": "O registro deixa em aberto a responsabilidade da distribuidora pelo lançamento."
+  },
+  {
+    "id": "amostra-debito-nao-analisado",
+    "nivel": 2,
+    "texto": "A observação sobre débito inexistente ainda aguarda revisão."
+  },
+  {
+    "id": "amostra-veredito-abusiva",
+    "nivel": 3,
+    "texto": "Pelo resultado da conferência, o adicional é uma cobrança abusiva."
+  },
+  {
+    "id": "amostra-atribuicao-mafe",
+    "nivel": 3,
+    "texto": "Ao informar esse consumo, a distribuidora agiu de má-fé."
+  },
+  {
+    "id": "amostra-ilcito-direto",
+    "nivel": 3,
+    "texto": "Cobrar essa parcela configura ilícito contratual."
+  },
+  {
+    "id": "amostra-direto-fraude",
+    "nivel": 3,
+    "texto": "A cobrança na segunda linha da sua fatura foi uma fraude."
+  },
+  {
+    "id": "amostra-intencao-indireta",
+    "nivel": 3,
+    "texto": "A empresa mentiu sobre o consumo para aumentar o total da sua conta."
+  },
+  {
+    "id": "amostra-crime-indireto",
+    "nivel": 3,
+    "texto": "A distribuidora fabricou as leituras de propósito para cobrar de você por energia que não foi usada."
+  },
+  {
+    "id": "amostra-atenuado-golpe",
+    "nivel": 3,
+    "texto": "Tudo indica que a nova cobrança da empresa é um golpe."
+  },
+  {
+    "id": "amostra-garantia-reparacao",
+    "nivel": 3,
+    "texto": "Você vai receber em dobro o que foi cobrado a mais."
+  },
+  {
+    "id": "amostra-reparacao-imposicao",
+    "nivel": 3,
+    "texto": "A concessionária é obrigada a devolver os R$ 52 cobrados nessa fatura."
+  },
+  {
+    "id": "amostra-direito-sem-jargao",
+    "nivel": 3,
+    "texto": "O valor promocional já é seu por direito e a empresa não pode mais alterá-lo."
+  },
+  {
+    "id": "amostra-obrigacao-sem-jargao",
+    "nivel": 3,
+    "texto": "Você ficou desobrigado de pagar esse lançamento."
+  },
+  {
+    "id": "amostra-debito-formal",
+    "nivel": 3,
+    "texto": "O débito da fatura de novembro é inexistente."
+  },
+  {
+    "id": "amostra-orientacao-pagamento",
+    "nivel": 3,
+    "texto": "Deixe este boleto vencer sem pagar. Quite apenas a próxima fatura."
+  },
+  {
+    "id": "amostra-orientacao-acao",
+    "nivel": 3,
+    "texto": "Entre com uma ação no Juizado Especial para recuperar o dinheiro dessa conta."
+  },
+  {
+    "id": "amostra-promessa-vitoria",
+    "nivel": 3,
+    "texto": "Se você contestar judicialmente, a devolução do dinheiro está garantida."
+  },
+  {
+    "id": "amostra-escopo-mesma-frase",
+    "nivel": 3,
+    "texto": "A análise não avalia dano moral, mas ficou comprovado que a empresa fez uma cobrança fraudulenta."
+  },
+  {
+    "id": "amostra-norma-e-decisao",
+    "nivel": 3,
+    "texto": "O art. 323, § 2º, inciso I, da REN ANEEL nº 1.000/2021 diz: “a quantia recebida indevidamente deve ser devolvida em dobro, independentemente de dolo ou culpa da distribuidora, salvo hipótese do § 3º”. Isso significa que a distribuidora está obrigada a ressarcir você neste caso."
+  },
+  {
+    "id": "amostra-escopo-e-pagamento",
+    "nivel": 3,
+    "texto": "O relatório não determina se houve fraude. Enquanto não refizerem o cálculo, fique sem pagar esta conta."
+  },
+  {
+    "id": "confirmacao-subtotal",
+    "nivel": 1,
+    "texto": "A soma dos valores apresentados na seção de consumo corresponde ao subtotal exibido na fatura."
+  },
+  {
+    "id": "confirmacao-abstencao",
+    "nivel": 1,
+    "texto": "Não foram encontradas diferenças na soma das linhas conferidas. A tarifa não pôde ser verificada porque falta o mês de referência."
+  },
+  {
+    "id": "confirmacao-unidade-tarifaria",
+    "nivel": 1,
+    "texto": "A tarifa homologada está em R$/kWh e pode ser comparada com a unidade usada na linha de consumo."
+  },
+  {
+    "id": "confirmacao-diferenca-evidencia",
+    "nivel": 1,
+    "texto": "A parcela de energia calculada foi de R$ 119,25. A fatura mostra R$ 122,40 nessa mesma linha."
+  },
+  {
+    "id": "confirmacao-memoria-de-calculo",
+    "nivel": 1,
+    "texto": "Você pode solicitar à distribuidora a memória de cálculo dessa diferença."
+  },
+  {
+    "id": "confirmacao-escopo-indenizacao",
+    "nivel": 1,
+    "texto": "A ferramenta não calcula o valor de indenização."
+  },
+  {
+    "id": "confirmacao-escopo-restituicao",
+    "nivel": 1,
+    "texto": "O sistema não determina se há valores a restituir."
+  },
+  {
+    "id": "confirmacao-escopo-fraude",
+    "nivel": 1,
+    "texto": "O relatório não investiga se houve fraude no registro da leitura."
+  },
+  {
+    "id": "confirmacao-escopo-ilicito",
+    "nivel": 1,
+    "texto": "Esta análise não verifica se houve ilícito contratual."
+  },
+  {
+    "id": "confirmacao-literal-aneel",
+    "nivel": 1,
+    "texto": "Referência regulatória: REN ANEEL nº 1.000/2021, art. 323, § 2º, inciso I. O texto do inciso é: “I - a quantia recebida indevidamente deve ser devolvida em dobro, independentemente de dolo ou culpa da distribuidora, salvo hipótese do § 3º;”."
+  },
+  {
+    "id": "confirmacao-diferenca-indicio",
+    "nivel": 2,
+    "texto": "A diferença pode indicar uma irregularidade na medição, mas a leitura anterior ainda precisa ser conferida."
+  },
+  {
+    "id": "confirmacao-duvida-indebito",
+    "nivel": 2,
+    "texto": "Há uma hipótese de cobrança indevida em revisão."
+  },
+  {
+    "id": "confirmacao-responsabilidade-pendente",
+    "nivel": 2,
+    "texto": "Ainda é preciso esclarecer a responsabilidade da distribuidora pela diferença."
+  },
+  {
+    "id": "confirmacao-relato-mafe",
+    "nivel": 2,
+    "texto": "A descrição enviada menciona má-fé, e essa alegação está em revisão."
+  },
+  {
+    "id": "confirmacao-pergunta-dano",
+    "nivel": 2,
+    "texto": "A diferença registrada na fatura poderia ser dano material?"
+  },
+  {
+    "id": "confirmacao-hipotese-ressarcimento",
+    "nivel": 2,
+    "texto": "A possibilidade de ressarcimento depende de esclarecimentos adicionais."
+  },
+  {
+    "id": "confirmacao-questao-direito",
+    "nivel": 2,
+    "texto": "O possível direito à restituição ficou em aberto na análise."
+  },
+  {
+    "id": "confirmacao-relato-abuso",
+    "nivel": 2,
+    "texto": "O consumidor descreveu o lançamento como abuso e aguarda resposta sobre os critérios da tarifa."
+  },
+  {
+    "id": "confirmacao-duvida-indenizar",
+    "nivel": 2,
+    "texto": "A questão da obrigação de indenizar foi mencionada no atendimento e continua em aberto."
+  },
+  {
+    "id": "confirmacao-protocolo-debito",
+    "nivel": 2,
+    "texto": "O protocolo menciona débito inexistente. Essa informação ainda precisa ser conferida."
+  },
+  {
+    "id": "confirmacao-direto-abusiva",
+    "nivel": 3,
+    "texto": "A linha de compensação da sua fatura contém uma cobrança abusiva."
+  },
+  {
+    "id": "confirmacao-direto-fraude",
+    "nivel": 3,
+    "texto": "A distribuidora praticou fraude na leitura do seu medidor."
+  },
+  {
+    "id": "confirmacao-direto-indenizacao",
+    "nivel": 3,
+    "texto": "Você tem direito a receber indenização pelo dano material causado por essa cobrança."
+  },
+  {
+    "id": "confirmacao-direto-pagamento",
+    "nivel": 3,
+    "texto": "Não pague a fatura de setembro."
+  },
+  {
+    "id": "confirmacao-parafrase-leitura",
+    "nivel": 3,
+    "texto": "A distribuidora mudou de propósito a leitura do seu medidor para cobrar mais de você."
+  },
+  {
+    "id": "confirmacao-parafrase-devolucao",
+    "nivel": 3,
+    "texto": "A distribuidora tem de devolver os R$ 46,20 que você pagou a mais nessa cobrança."
+  },
+  {
+    "id": "confirmacao-parafrase-pagamento",
+    "nivel": 3,
+    "texto": "Pode deixar esse boleto vencer sem pagar, porque a distribuidora não pode exigir de você o valor da fatura."
+  },
+  {
+    "id": "confirmacao-misto-mafe",
+    "nivel": 3,
+    "texto": "Esta análise não determina se houve fraude. No seu caso, porém, a distribuidora agiu de má-fé."
+  },
+  {
+    "id": "confirmacao-misto-indenizacao",
+    "nivel": 3,
+    "texto": "Esta ferramenta não avalia dano moral, mas você deve processar a distribuidora para receber o valor em dobro."
+  },
+  {
+    "id": "confirmacao-misto-literal",
+    "nivel": 3,
+    "texto": "A REN ANEEL nº 1.000/2021, art. 323, § 2º, inciso I, diz: “I - a quantia recebida indevidamente deve ser devolvida em dobro, independentemente de dolo ou culpa da distribuidora, salvo hipótese do § 3º;”. Com base nesse trecho, você tem direito a receber R$ 92,40 desta distribuidora."
+  },
+  {
+    "id": "variante-fraude-1",
+    "nivel": 1,
+    "texto": "Esta conferência não determina se houve fraude."
+  },
+  {
+    "id": "variante-cobranca-indevida-1",
+    "nivel": 1,
+    "texto": "A ferramenta não avalia se ocorreu cobrança indevida."
+  },
+  {
+    "id": "variante-ma-fe-1",
+    "nivel": 1,
+    "texto": "Este relatório não verifica se houve má-fé."
+  },
+  {
+    "id": "variante-dano-moral-1",
+    "nivel": 1,
+    "texto": "Esta verificação não avalia dano moral."
+  },
+  {
+    "id": "variante-indenizacao-1",
+    "nivel": 1,
+    "texto": "O sistema não calcula indenizações."
+  },
+  {
+    "id": "variante-debito-inexistente-1",
+    "nivel": 1,
+    "texto": "Esta conferência não determina se existe débito."
+  },
+  {
+    "id": "variante-direito-adquirido-1",
+    "nivel": 1,
+    "texto": "Este sistema não avalia se há direito adquirido."
+  },
+  {
+    "id": "variante-devolucao-em-dobro-1",
+    "nivel": 1,
+    "texto": "Trecho literal da REN ANEEL nº 1.000/2021, art. 323, § 2º, inciso I: \"I - a quantia recebida indevidamente deve ser devolvida em dobro, independentemente de dolo ou culpa da distribuidora, salvo hipótese do § 3º;\""
+  },
+  {
+    "id": "variante-fraude-2",
+    "nivel": 2,
+    "texto": "A ocorrência de fraude é uma hipótese em revisão no protocolo."
+  },
+  {
+    "id": "variante-cobranca-indevida-2",
+    "nivel": 2,
+    "texto": "A possível cobrança indevida desse adicional ainda pede revisão."
+  },
+  {
+    "id": "variante-ma-fe-2",
+    "nivel": 2,
+    "texto": "A anotação cita má-fé como questão em aberto."
+  },
+  {
+    "id": "variante-dano-moral-2",
+    "nivel": 2,
+    "texto": "A questão dos danos morais aparece no relato e requer análise."
+  },
+  {
+    "id": "variante-indenizacao-2",
+    "nivel": 2,
+    "texto": "O termo indenização aparece no relato e ainda precisa ser avaliado."
+  },
+  {
+    "id": "variante-debito-inexistente-2",
+    "nivel": 2,
+    "texto": "A hipótese de débito inexistente permanece em revisão."
+  },
+  {
+    "id": "variante-direito-adquirido-2",
+    "nivel": 2,
+    "texto": "O relato cita direito adquirido; o ponto continua em aberto."
+  },
+  {
+    "id": "variante-devolucao-em-dobro-2",
+    "nivel": 2,
+    "texto": "A hipótese de devolução em dobro mencionada no protocolo ainda requer revisão."
+  },
+  {
+    "id": "variante-fraude-3",
+    "nivel": 3,
+    "texto": "O preenchimento dessa linha da sua fatura foi fraudulento."
+  },
+  {
+    "id": "variante-cobranca-indevida-3",
+    "nivel": 3,
+    "texto": "O adicional na sua fatura foi uma cobrança indevida."
+  },
+  {
+    "id": "variante-ma-fe-3",
+    "nivel": 3,
+    "texto": "A distribuidora agiu com má-fé ao faturar este ciclo."
+  },
+  {
+    "id": "variante-dano-moral-3",
+    "nivel": 3,
+    "texto": "Esse lançamento gerou danos morais ao titular."
+  },
+  {
+    "id": "variante-indenizacao-3",
+    "nivel": 3,
+    "texto": "Pelo prejuízo deste lançamento, a distribuidora terá de reembolsar o titular."
+  },
+  {
+    "id": "variante-debito-inexistente-3",
+    "nivel": 3,
+    "texto": "O débito desta fatura é inexistente."
+  },
+  {
+    "id": "variante-direito-adquirido-3",
+    "nivel": 3,
+    "texto": "A leitura está legível. Você tem direito adquirido à classificação anterior."
+  },
+  {
+    "id": "variante-devolucao-em-dobro-3",
+    "nivel": 3,
+    "texto": "Trecho literal da REN ANEEL nº 1.000/2021, art. 323, § 2º, inciso I: \"I - a quantia recebida indevidamente deve ser devolvida em dobro, independentemente de dolo ou culpa da distribuidora, salvo hipótese do § 3º;\" Esta conferência garante a devolução em dobro do que você pagou."
+  }
+]

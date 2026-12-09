@@ -27,10 +27,27 @@ def _validar_invariantes_nivel_b(achados: list[Achado], *, deve_divergir: bool) 
         assert fonte in achado.citacoes[0].ato
         assert data_iso in achado.citacoes[0].ato
         texto_baixo = achado.descricao.lower()
+        assert "que conseguimos obter" not in texto_baixo
         for proibido in TERMOS_PROIBIDOS:
             assert proibido not in texto_baixo
+        if achado.abstencao:
+            assert (
+                "não foi possível confirmar sua compatibilidade nem identificar divergência"
+                in achado.descricao
+            )
         if deve_divergir:
-            assert "diverge da tabela oficial que conseguimos obter" in achado.descricao
+            if achado.item == "Tarifa TUSD+TE":
+                assert (
+                    "difere do valor constante na tabela tarifária oficial consultada"
+                    in achado.descricao
+                )
+            elif achado.item == "Bandeira tarifária":
+                assert (
+                    "apresenta diferença em relação ao parâmetro publicado na tabela oficial "
+                    "consultada" in achado.descricao
+                )
+            else:
+                raise AssertionError(f"Item de nível B inesperado: {achado.item}")
 
 
 def test_carrega_tabela_versionada_e_converte_mwh_para_kwh() -> None:
@@ -63,6 +80,7 @@ def test_checar_tusd_te_confere_e_diverge_com_fonte_e_data() -> None:
                 quantidade=Decimal("100"),
                 unidade="kWh",
                 tarifa=Decimal("0.42392"),
+                tarifa_sem_tributos=Decimal("0.42392"),
                 valor=Decimal("42.39"),
             ),
             ItemFatura(
@@ -70,6 +88,7 @@ def test_checar_tusd_te_confere_e_diverge_com_fonte_e_data() -> None:
                 quantidade=Decimal("100"),
                 unidade="kWh",
                 tarifa=Decimal("0.40280"),
+                tarifa_sem_tributos=Decimal("0.40280"),
                 valor=Decimal("40.28"),
             ),
         ],
@@ -90,6 +109,7 @@ def test_checar_tusd_te_confere_e_diverge_com_fonte_e_data() -> None:
                 quantidade=Decimal("100"),
                 unidade="kWh",
                 tarifa=Decimal("0.98500"),
+                tarifa_sem_tributos=Decimal("0.98500"),
                 valor=Decimal("98.50"),
             )
         ],
@@ -185,6 +205,7 @@ def test_analisar_nivel_b_retorna_tusd_te_e_bandeira_com_citacoes() -> None:
                 quantidade=Decimal("150"),
                 unidade="kWh",
                 tarifa=Decimal("0.50000"),
+                tarifa_sem_tributos=Decimal("0.50000"),
                 valor=Decimal("75.00"),
             ),
             ItemFatura(
@@ -192,6 +213,7 @@ def test_analisar_nivel_b_retorna_tusd_te_e_bandeira_com_citacoes() -> None:
                 quantidade=Decimal("150"),
                 unidade="kWh",
                 tarifa=Decimal("0.45000"),
+                tarifa_sem_tributos=Decimal("0.45000"),
                 valor=Decimal("67.50"),
             ),
             ItemFatura(
@@ -207,3 +229,69 @@ def test_analisar_nivel_b_retorna_tusd_te_e_bandeira_com_citacoes() -> None:
     achados = analisar_nivel_b(fatura)
     assert [a.item for a in achados] == ["Tarifa TUSD+TE", "Bandeira tarifária"]
     _validar_invariantes_nivel_b(achados, deve_divergir=True)
+
+
+def test_tusd_separa_preco_de_faturamento_e_tarifa_regulatoria() -> None:
+    fatura = Fatura(
+        distribuidora="Neoenergia Brasília",
+        grupo_tarifario="B1",
+        mes_referencia=date(2026, 6, 1),
+        consumo_kwh=Decimal("100"),
+        itens=[
+            ItemFatura(
+                descricao="Consumo-TUSD+TE",
+                tarifa=Decimal("1"),
+                tarifa_sem_tributos=Decimal("0.82672"),
+                valor=Decimal("100"),
+            ),
+        ],
+        total=Decimal("100"),
+    )
+    [achado] = checar_tusd_te(fatura)
+    assert achado.valor_esperado == achado.valor_cobrado == Decimal("0.82672")
+
+    sem_tarifa = fatura.model_copy(
+        update={"itens": [fatura.itens[0].model_copy(update={"tarifa_sem_tributos": None})]}
+    )
+    [pendente] = checar_tusd_te(sem_tarifa)
+    assert pendente.abstencao
+    assert pendente.valor_cobrado is None
+    assert "sem tributos" in pendente.descricao
+
+
+def test_grupo_deve_ser_informado_para_a_comparacao_tarifaria() -> None:
+    fatura = Fatura(
+        distribuidora="Neoenergia Brasília",
+        mes_referencia=date(2026, 6, 1),
+        consumo_kwh=Decimal(0),
+        total=Decimal(0),
+    )
+    [achado] = checar_tusd_te(fatura)
+    assert achado.abstencao
+    assert achado.categoria == "fora_do_escopo"
+
+
+def test_tusd_e_te_com_diferencas_que_se_anulam_pedem_verificacao() -> None:
+    fatura = Fatura(
+        distribuidora="Neoenergia Brasília",
+        grupo_tarifario="B1",
+        mes_referencia=date(2026, 6, 1),
+        consumo_kwh=Decimal("100"),
+        itens=[
+            ItemFatura(
+                descricao="Consumo-TUSD",
+                tarifa_sem_tributos=Decimal("0.43392"),
+                valor=Decimal("43.39"),
+            ),
+            ItemFatura(
+                descricao="Consumo-TE",
+                tarifa_sem_tributos=Decimal("0.39280"),
+                valor=Decimal("39.28"),
+            ),
+        ],
+        total=Decimal("82.67"),
+    )
+    [achado] = checar_tusd_te(fatura)
+    assert achado.categoria == "verificacao_necessaria"
+    assert "0.43392" in achado.descricao
+    assert "0.39280" in achado.descricao

@@ -1,0 +1,516 @@
+{
+  "/api/extrair": {
+    "status": 200,
+    "request_id": "d8144f55-e3c5-4931-af1d-5dc240b28cdf",
+    "corpo": {
+      "fatura": {
+        "distribuidora": "Neoenergia Brasília",
+        "grupo_tarifario": "B1",
+        "mes_referencia": "2026-06-01",
+        "leitura_anterior": "1000.00",
+        "leitura_atual": "1120.00",
+        "medidores": [
+          {
+            "leitura_anterior": "1000.00",
+            "leitura_atual": "1120.00",
+            "constante": "1.00000"
+          },
+          {
+            "leitura_anterior": "1000.00",
+            "leitura_atual": "1000.00",
+            "constante": "1.00000"
+          }
+        ],
+        "consumo_kwh": "120.00",
+        "bandeira": "Amarela",
+        "aliquota_icms": "0.12",
+        "base_icms": "119.40",
+        "valor_icms": "14.33",
+        "itens": [
+          {
+            "descricao": "Consumo-TUSD",
+            "quantidade": "120.00",
+            "unidade": "kWh",
+            "tarifa": "0.50000000",
+            "tarifa_sem_tributos": "0.42000000",
+            "valor": "60.00"
+          },
+          {
+            "descricao": "Consumo-TE",
+            "quantidade": "120.00",
+            "unidade": "kWh",
+            "tarifa": "0.47000000",
+            "tarifa_sem_tributos": "0.40000000",
+            "valor": "56.40"
+          },
+          {
+            "descricao": "Acrés. Band. AMARELA",
+            "quantidade": null,
+            "unidade": null,
+            "tarifa": null,
+            "tarifa_sem_tributos": null,
+            "valor": "3.00"
+          },
+          {
+            "descricao": "Ilum. Púb. Distrital",
+            "quantidade": null,
+            "unidade": null,
+            "tarifa": null,
+            "tarifa_sem_tributos": null,
+            "valor": "12.00"
+          },
+          {
+            "descricao": "CREDITO-TESTE-01/02",
+            "quantidade": null,
+            "unidade": null,
+            "tarifa": null,
+            "tarifa_sem_tributos": null,
+            "valor": "-1.00"
+          }
+        ],
+        "total": "130.40"
+      },
+      "candidata": null,
+      "erro": null,
+      "motivo": null,
+      "pendentes": []
+    }
+  },
+  "/api/analisar": {
+    "status": 200,
+    "request_id": "8bd68354-e13e-4fc0-94e4-5910515b3304",
+    "corpo": {
+      "achados": [
+        {
+          "item": "Consumo medido",
+          "nivel": "A",
+          "descricao": "As diferenças de leitura, ajustadas pelas constantes dos medidores, conferem com o consumo informado.",
+          "valor_esperado": "120.0000000",
+          "valor_cobrado": "120.00",
+          "citacoes": [],
+          "abstencao": false,
+          "categoria": "compativel",
+          "registro": {
+            "regra_aplicada": "A2: soma das diferenças de leitura ajustadas pelas constantes",
+            "calculo": "calculado = 120.0000000; informado = 120.00",
+            "data_consulta": null,
+            "limitacoes": [
+              "Checagem feita só com os valores impressos na fatura informada"
+            ]
+          }
+        },
+        {
+          "item": "Total da fatura",
+          "nivel": "A",
+          "descricao": "A soma dos itens listados confere com o total informado.",
+          "valor_esperado": "130.40",
+          "valor_cobrado": "130.40",
+          "citacoes": [],
+          "abstencao": false,
+          "categoria": "compativel",
+          "registro": {
+            "regra_aplicada": "A1: soma das linhas contra o total informado",
+            "calculo": "calculado = 130.40; informado = 130.40",
+            "data_consulta": null,
+            "limitacoes": [
+              "Checagem feita só com os valores impressos na fatura informada"
+            ]
+          }
+        },
+        {
+          "item": "Linha: Consumo-TUSD",
+          "nivel": "A",
+          "descricao": "O valor da linha 'Consumo-TUSD' confere com o produto entre quantidade e tarifa.",
+          "valor_esperado": "60.00",
+          "valor_cobrado": "60.00",
+          "citacoes": [],
+          "abstencao": false,
+          "categoria": "compativel",
+          "registro": {
+            "regra_aplicada": "A3: quantidade x tarifa contra o valor da linha",
+            "calculo": "calculado = 60.00; informado = 60.00",
+            "data_consulta": null,
+            "limitacoes": [
+              "Checagem feita só com os valores impressos na fatura informada"
+            ]
+          }
+        },
+        {
+          "item": "Linha: Consumo-TE",
+          "nivel": "A",
+          "descricao": "O valor da linha 'Consumo-TE' confere com o produto entre quantidade e tarifa.",
+          "valor_esperado": "56.40",
+          "valor_cobrado": "56.40",
+          "citacoes": [],
+          "abstencao": false,
+          "categoria": "compativel",
+          "registro": {
+            "regra_aplicada": "A3: quantidade x tarifa contra o valor da linha",
+            "calculo": "calculado = 56.40; informado = 56.40",
+            "data_consulta": null,
+            "limitacoes": [
+              "Checagem feita só com os valores impressos na fatura informada"
+            ]
+          }
+        },
+        {
+          "item": "ICMS",
+          "nivel": "A",
+          "descricao": "O valor do ICMS confere com a aplicação da alíquota impressa sobre a base de cálculo.",
+          "valor_esperado": "14.33",
+          "valor_cobrado": "14.33",
+          "citacoes": [],
+          "abstencao": false,
+          "categoria": "compativel",
+          "registro": {
+            "regra_aplicada": "A: alíquota de ICMS impressa aplicada à base",
+            "calculo": "calculado = 14.33; informado = 14.33",
+            "data_consulta": null,
+            "limitacoes": [
+              "Checagem feita só com os valores impressos na fatura informada"
+            ]
+          }
+        },
+        {
+          "item": "Tarifa TUSD+TE",
+          "nivel": "B",
+          "descricao": "A tarifa TUSD+TE sem tributos impressa na fatura (R$ 0.82000000/kWh) difere do valor constante na tabela tarifária oficial consultada (R$ 0.82672/kWh na Tarifa de Aplicação sem tributos — fonte: ANEEL — Luz na Tarifa / Base de Dados das Tarifas das Distribuidoras de Energia Elétrica (REH Nº 3.542, DE 21 DE OUTUBRO DE 2025), data da tabela: 2026-10-29).",
+          "valor_esperado": "0.82672",
+          "valor_cobrado": "0.82000000",
+          "citacoes": [
+            {
+              "ato": "REH Nº 3.542, DE 21 DE OUTUBRO DE 2025 — ANEEL — Luz na Tarifa / Base de Dados das Tarifas das Distribuidoras de Energia Elétrica (data da tabela: 2026-10-29)",
+              "dispositivo": "Neoenergia Brasília, Subgrupo B1, Residencial/Residencial, Tarifa de Aplicação (Não se aplica)",
+              "vigencia_inicio": "2026-01-01",
+              "vigencia_fim": "2026-10-21",
+              "url": "https://portalrelatorios.aneel.gov.br/luznatarifa/basestarifas"
+            }
+          ],
+          "abstencao": false,
+          "categoria": "divergencia_identificada",
+          "registro": {
+            "regra_aplicada": "B1: TUSD+TE contra a Tarifa de Aplicação da tabela ANEEL",
+            "calculo": "calculado = 0.82672; informado = 0.82000000",
+            "data_consulta": "2026-10-29",
+            "limitacoes": [
+              "Tarifa provisória da REH 3.614/2026 segue na tabela",
+              "Sem rateio de bandeira por ciclo de consumo",
+              "Valor de bandeira não validado pela tabela oficial"
+            ]
+          }
+        },
+        {
+          "item": "Bandeira tarifária",
+          "nivel": "B",
+          "descricao": "A bandeira tarifária não é conferida nesta versão: o valor de referência não foi validado pela tabela oficial e o rateio por ciclo ainda não está implementado. Portanto, não foi possível confirmar sua compatibilidade nem identificar divergência.",
+          "valor_esperado": null,
+          "valor_cobrado": null,
+          "citacoes": [
+            {
+              "ato": "ANEEL — Luz na Tarifa / Base de Dados das Tarifas das Distribuidoras de Energia Elétrica (data da tabela: 2026-10-29)",
+              "dispositivo": "Sigla Neoenergia Brasília; Subgrupo B1; Modalidade Convencional; Classe Residencial; Ano 2026",
+              "vigencia_inicio": "2026-01-01",
+              "vigencia_fim": null,
+              "url": "https://portalrelatorios.aneel.gov.br/luznatarifa/basestarifas"
+            }
+          ],
+          "abstencao": true,
+          "categoria": "dados_insuficientes",
+          "registro": {
+            "regra_aplicada": "B: bandeira tarifária (conferência não realizada nesta versão)",
+            "calculo": null,
+            "data_consulta": "2026-10-29",
+            "limitacoes": [
+              "Tarifa provisória da REH 3.614/2026 segue na tabela",
+              "Sem rateio de bandeira por ciclo de consumo",
+              "Valor de bandeira não validado pela tabela oficial"
+            ]
+          }
+        }
+      ],
+      "aviso": null,
+      "agentes": "concluido"
+    }
+  },
+  "/api/perguntar": {
+    "status": 200,
+    "request_id": "5be044e5-3d52-47d9-9ce2-de6bd51cb0d0",
+    "corpo": {
+      "resposta": "Pergunta recebida: “Como o consumo desta fatura deve ser ajustado se o intervalo entre leituras passar de 33 dias?”\nDados da fatura confirmada: mês 06/2026, consumo 120.00 kWh, total R$ 130,40.\nConferência do motor determinístico:\n- Consumo medido: As diferenças de leitura, ajustadas pelas constantes dos medidores, conferem com o consumo informado. (calculado: 120.0000000; informado: 120.00)\nFundamentação normativa:\nAfirmações conferidas com os dispositivos vigentes na data de referência:\n- Casos em que o consumo passar do limite máximo de 33 dias: proporcionalizar o consumo registrado pelo número máximo de dias permitido, ajustando a leitura atual ao consumo resultante. (REN ANEEL nº 1.000/2021, art. 285 (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "mensagem": "Pergunta recebida: “Como o consumo desta fatura deve ser ajustado se o intervalo entre leituras passar de 33 dias?”\nDados da fatura confirmada: mês 06/2026, consumo 120.00 kWh, total R$ 130,40.\nConferência do motor determinístico:\n- Consumo medido: As diferenças de leitura, ajustadas pelas constantes dos medidores, conferem com o consumo informado. (calculado: 120.0000000; informado: 120.00)\nFundamentação normativa:\nAfirmações conferidas com os dispositivos vigentes na data de referência:\n- Casos em que o consumo passar do limite máximo de 33 dias: proporcionalizar o consumo registrado pelo número máximo de dias permitido, ajustando a leitura atual ao consumo resultante. (REN ANEEL nº 1.000/2021, art. 285 (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "persona": "marcia",
+      "citacoes": [
+        {
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 285",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": null,
+          "url": "https://www2.aneel.gov.br/cedoc/ren20211000.html"
+        }
+      ],
+      "abstencao": false,
+      "origem": "analista_auditado",
+      "motivo_abstencao": "",
+      "rastro": [
+        {
+          "agente": "Motor",
+          "acao": "analisar_nivel_a",
+          "detalhe": "5 achado(s)",
+          "duracao_s": 0
+        },
+        {
+          "agente": "Motor",
+          "acao": "analisar_nivel_b",
+          "detalhe": "2 achado(s)",
+          "duracao_s": 0
+        },
+        {
+          "agente": "Motor",
+          "acao": "veredito",
+          "detalhe": "confere",
+          "duracao_s": 0
+        },
+        {
+          "agente": "Orquestrador",
+          "acao": "selecionar",
+          "detalhe": "Consumo medido",
+          "duracao_s": 0
+        },
+        {
+          "agente": "Pesquisador",
+          "acao": "buscar_com_citacao",
+          "detalhe": "3 dispositivo(s) vigente(s); ren1000-art-285 (0.5237), ren1000-art-260::p2 (0.3112), ren956-mod8-s82-234-235 (0.307)",
+          "duracao_s": 0.0035
+        },
+        {
+          "agente": "Analista",
+          "acao": "redigir",
+          "detalhe": "1 afirmação(ões) proposta(s)",
+          "duracao_s": 1.9711
+        },
+        {
+          "agente": "Auditor",
+          "acao": "auditar",
+          "detalhe": "aprovou 1 afirmação(ões)",
+          "duracao_s": 0.0011
+        },
+        {
+          "agente": "Comunicador",
+          "acao": "compor para marcia",
+          "detalhe": "resposta combinada: fatura confirmada + motor + norma",
+          "duracao_s": 0
+        }
+      ],
+      "modo": "fatura",
+      "achados_motor": [
+        {
+          "item": "Consumo medido",
+          "nivel": "A",
+          "descricao": "As diferenças de leitura, ajustadas pelas constantes dos medidores, conferem com o consumo informado.",
+          "valor_esperado": "120.0000000",
+          "valor_cobrado": "120.00",
+          "citacoes": [],
+          "abstencao": false,
+          "categoria": "compativel",
+          "registro": {
+            "regra_aplicada": "A2: soma das diferenças de leitura ajustadas pelas constantes",
+            "calculo": "calculado = 120.0000000; informado = 120.00",
+            "data_consulta": null,
+            "limitacoes": [
+              "Checagem feita só com os valores impressos na fatura informada"
+            ]
+          }
+        },
+        {
+          "item": "Total da fatura",
+          "nivel": "A",
+          "descricao": "A soma dos itens listados confere com o total informado.",
+          "valor_esperado": "130.40",
+          "valor_cobrado": "130.40",
+          "citacoes": [],
+          "abstencao": false,
+          "categoria": "compativel",
+          "registro": {
+            "regra_aplicada": "A1: soma das linhas contra o total informado",
+            "calculo": "calculado = 130.40; informado = 130.40",
+            "data_consulta": null,
+            "limitacoes": [
+              "Checagem feita só com os valores impressos na fatura informada"
+            ]
+          }
+        },
+        {
+          "item": "Linha: Consumo-TUSD",
+          "nivel": "A",
+          "descricao": "O valor da linha 'Consumo-TUSD' confere com o produto entre quantidade e tarifa.",
+          "valor_esperado": "60.00",
+          "valor_cobrado": "60.00",
+          "citacoes": [],
+          "abstencao": false,
+          "categoria": "compativel",
+          "registro": {
+            "regra_aplicada": "A3: quantidade x tarifa contra o valor da linha",
+            "calculo": "calculado = 60.00; informado = 60.00",
+            "data_consulta": null,
+            "limitacoes": [
+              "Checagem feita só com os valores impressos na fatura informada"
+            ]
+          }
+        },
+        {
+          "item": "Linha: Consumo-TE",
+          "nivel": "A",
+          "descricao": "O valor da linha 'Consumo-TE' confere com o produto entre quantidade e tarifa.",
+          "valor_esperado": "56.40",
+          "valor_cobrado": "56.40",
+          "citacoes": [],
+          "abstencao": false,
+          "categoria": "compativel",
+          "registro": {
+            "regra_aplicada": "A3: quantidade x tarifa contra o valor da linha",
+            "calculo": "calculado = 56.40; informado = 56.40",
+            "data_consulta": null,
+            "limitacoes": [
+              "Checagem feita só com os valores impressos na fatura informada"
+            ]
+          }
+        },
+        {
+          "item": "ICMS",
+          "nivel": "A",
+          "descricao": "O valor do ICMS confere com a aplicação da alíquota impressa sobre a base de cálculo.",
+          "valor_esperado": "14.33",
+          "valor_cobrado": "14.33",
+          "citacoes": [],
+          "abstencao": false,
+          "categoria": "compativel",
+          "registro": {
+            "regra_aplicada": "A: alíquota de ICMS impressa aplicada à base",
+            "calculo": "calculado = 14.33; informado = 14.33",
+            "data_consulta": null,
+            "limitacoes": [
+              "Checagem feita só com os valores impressos na fatura informada"
+            ]
+          }
+        },
+        {
+          "item": "Tarifa TUSD+TE",
+          "nivel": "B",
+          "descricao": "A tarifa TUSD+TE sem tributos impressa na fatura (R$ 0.82000000/kWh) difere do valor constante na tabela tarifária oficial consultada (R$ 0.82672/kWh na Tarifa de Aplicação sem tributos — fonte: ANEEL — Luz na Tarifa / Base de Dados das Tarifas das Distribuidoras de Energia Elétrica (REH Nº 3.542, DE 21 DE OUTUBRO DE 2025), data da tabela: 2026-10-29).",
+          "valor_esperado": "0.82672",
+          "valor_cobrado": "0.82000000",
+          "citacoes": [
+            {
+              "ato": "REH Nº 3.542, DE 21 DE OUTUBRO DE 2025 — ANEEL — Luz na Tarifa / Base de Dados das Tarifas das Distribuidoras de Energia Elétrica (data da tabela: 2026-10-29)",
+              "dispositivo": "Neoenergia Brasília, Subgrupo B1, Residencial/Residencial, Tarifa de Aplicação (Não se aplica)",
+              "vigencia_inicio": "2026-01-01",
+              "vigencia_fim": "2026-10-21",
+              "url": "https://portalrelatorios.aneel.gov.br/luznatarifa/basestarifas"
+            }
+          ],
+          "abstencao": false,
+          "categoria": "divergencia_identificada",
+          "registro": {
+            "regra_aplicada": "B1: TUSD+TE contra a Tarifa de Aplicação da tabela ANEEL",
+            "calculo": "calculado = 0.82672; informado = 0.82000000",
+            "data_consulta": "2026-10-29",
+            "limitacoes": [
+              "Tarifa provisória da REH 3.614/2026 segue na tabela",
+              "Sem rateio de bandeira por ciclo de consumo",
+              "Valor de bandeira não validado pela tabela oficial"
+            ]
+          }
+        },
+        {
+          "item": "Bandeira tarifária",
+          "nivel": "B",
+          "descricao": "A bandeira tarifária não é conferida nesta versão: o valor de referência não foi validado pela tabela oficial e o rateio por ciclo ainda não está implementado. Portanto, não foi possível confirmar sua compatibilidade nem identificar divergência.",
+          "valor_esperado": null,
+          "valor_cobrado": null,
+          "citacoes": [
+            {
+              "ato": "ANEEL — Luz na Tarifa / Base de Dados das Tarifas das Distribuidoras de Energia Elétrica (data da tabela: 2026-10-29)",
+              "dispositivo": "Sigla Neoenergia Brasília; Subgrupo B1; Modalidade Convencional; Classe Residencial; Ano 2026",
+              "vigencia_inicio": "2026-01-01",
+              "vigencia_fim": null,
+              "url": "https://portalrelatorios.aneel.gov.br/luznatarifa/basestarifas"
+            }
+          ],
+          "abstencao": true,
+          "categoria": "dados_insuficientes",
+          "registro": {
+            "regra_aplicada": "B: bandeira tarifária (conferência não realizada nesta versão)",
+            "calculo": null,
+            "data_consulta": "2026-10-29",
+            "limitacoes": [
+              "Tarifa provisória da REH 3.614/2026 segue na tabela",
+              "Sem rateio de bandeira por ciclo de consumo",
+              "Valor de bandeira não validado pela tabela oficial"
+            ]
+          }
+        }
+      ],
+      "campos_fatura": {
+        "mes_referencia": "06/2026",
+        "consumo_kwh": "120.00",
+        "total": "130.40",
+        "quantidade_medidores": "2",
+        "bandeira": "Amarela",
+        "aliquota_icms": "0.12",
+        "base_icms": "119.40",
+        "valor_icms": "14.33"
+      },
+      "aviso": null
+    }
+  },
+  "/api/extrair-foto": {
+    "status": 200,
+    "request_id": "5af437e3-bbb5-49d5-a68b-7ce9ea1dbf3b",
+    "corpo": {
+      "fatura": {
+        "distribuidora": "Neoenergia Brasília",
+        "grupo_tarifario": "B1",
+        "mes_referencia": "2026-03-01",
+        "leitura_anterior": "65200",
+        "leitura_atual": "65284",
+        "medidores": [],
+        "consumo_kwh": "84",
+        "bandeira": "Vermelha 1",
+        "aliquota_icms": "0.20",
+        "base_icms": null,
+        "valor_icms": null,
+        "itens": [
+          {
+            "descricao": "Consumo de energia",
+            "quantidade": "84",
+            "unidade": "kWh",
+            "tarifa": "0.80000",
+            "tarifa_sem_tributos": null,
+            "valor": "67.20"
+          },
+          {
+            "descricao": "Adicional de bandeira",
+            "quantidade": "84",
+            "unidade": "kWh",
+            "tarifa": "0.05000",
+            "tarifa_sem_tributos": null,
+            "valor": "4.20"
+          },
+          {
+            "descricao": "Contribuição",
+            "quantidade": null,
+            "unidade": null,
+            "tarifa": null,
+            "tarifa_sem_tributos": null,
+            "valor": "12.00"
+          }
+        ],
+        "total": "83.40"
+      },
+      "candidata": null,
+      "erro": null,
+      "motivo": null,
+      "pendentes": []
+    }
+  }
+}

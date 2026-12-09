@@ -150,3 +150,59 @@ def test_main_com_entrada_invalida_nao_vaza_conteudo(
     saida = capsys.readouterr()
     assert "7777,77" not in saida.out + saida.err
     assert "secreto" not in saida.out + saida.err
+
+
+def test_tarifa_errada_e_distribuidora_de_outra_regiao_nao_contam_como_acerto() -> None:
+    esperado = {
+        "f1": {
+            "distribuidora": "Neoenergia Brasília",
+            "itens": [{"descricao": "Energia", "valor": "10,00", "tarifa": "0,50000"}],
+        }
+    }
+    previsto = {
+        "f1": {
+            "distribuidora": "Neoenergia Pernambuco",
+            "itens": [{"descricao": "Energia", "valor": "10,00", "tarifa": "0,05000"}],
+        }
+    }
+    por_campo = {r.campo: r for r in ap.avaliar(previsto, esperado)}
+    assert por_campo["distribuidora"].acertos == 0
+    assert por_campo["itens (linhas corretas)"].acertos == 0
+
+
+@pytest.mark.parametrize(
+    ("quantidade", "erros_total", "codigo", "veredito"),
+    [(39, 0, 1, "FALHOU"), (40, 5, 1, "FALHOU"), (40, 4, 0, "PASSOU")],
+)
+def test_homologacao_exige_amostra_e_meta_por_campo(
+    tmp_path: Path,
+    quantidade: int,
+    erros_total: int,
+    codigo: int,
+    veredito: str,
+) -> None:
+    esperado = {str(i): GABARITO["f1"] for i in range(quantidade)}
+    previsto = {
+        str(i): {**foto, "total": "1,00"} if i < erros_total else foto
+        for i, foto in enumerate(esperado.values())
+    }
+    esperado["foto sem anotação"] = {"total": None}
+    gabarito = tmp_path / "g.json"
+    previsao = tmp_path / "p.json"
+    saida = tmp_path / "relatorio.md"
+    gabarito.write_text(json.dumps(esperado), encoding="utf-8")
+    previsao.write_text(json.dumps(previsto), encoding="utf-8")
+
+    assert ap.main([str(previsao), str(gabarito), "--homologacao", "--saida", str(saida)]) == codigo
+    relatorio = saida.read_text(encoding="utf-8")
+    assert f"Gate: **{veredito}**" in relatorio
+    assert f"{quantidade}/40 fotos" in relatorio
+    assert "foto sem anotação" not in relatorio
+    assert "7777,77" not in relatorio
+
+
+@pytest.mark.parametrize("opcoes", [["--meta", "0.5"], ["--campos-chave", "total"]])
+def test_homologacao_rejeita_criterio_mais_facil(opcoes: list[str]) -> None:
+    with pytest.raises(SystemExit) as exc:
+        ap.main(["p.json", "g.json", "--homologacao", *opcoes])
+    assert exc.value.code == 2

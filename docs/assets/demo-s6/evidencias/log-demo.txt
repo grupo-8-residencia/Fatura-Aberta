@@ -1,0 +1,38 @@
+2026-12-07T19:14:33.866Z http://127.0.0.1:3002
+/api/ready {"status":"ok","capacidades":{"tarifas":true,"corpus":true,"foto":true,"pdf_digitalizado":false}} (80 ms)
+extração do PDF: 272 ms
+análise + agentes: 292 ms
+leitura da foto: 95157 ms
+resumo das chamadas: {
+ "/api/extrair": {
+  "status": 200,
+  "request_id": "25a02099-376c-42df-b6e7-368718689113",
+  "niveis": {}
+ },
+ "/api/analisar": {
+  "status": 200,
+  "request_id": "85b6658d-7a79-4631-84b8-8a5138bf32ad",
+  "agentes": "concluido",
+  "aviso": null,
+  "achados": 7,
+  "niveis": {
+   "A": 5,
+   "B": 2
+  }
+ },
+ "/api/perguntar": {
+  "status": 200,
+  "request_id": "6bdddc0e-36cf-4d3c-baf6-b18dccd6c475",
+  "origem": "pesquisador_extrativo",
+  "aviso": null,
+  "achados": 7,
+  "niveis": {}
+ },
+ "/api/extrair-foto": {
+  "status": 200,
+  "request_id": "0c570998-6baa-4020-8362-42b1b1870414",
+  "niveis": {}
+ }
+}
+/api/metricas: {"requisicoes_analisadas":1,"duracao_media_segundos":0.001941,"analisar_p95_amostras":1,"analisar_p95_segundos":0.003303,"analisar_duracao_ultima_segundos":0.003303,"perguntar_p95_amostras":1,"perguntar_p95_segundos":0.014907,"perguntar_duracao_ultima_segundos":0.014907,"extrair_pdf_p95_amostras":1,"extrair_pdf_p95_segundos":0.008523,"extrair_pdf_duracao_ultima_segundos":0.008523,"extrair_foto_p95_amostras":1,"extrair_foto_p95_segundos":94.957702,"extrair_foto_duracao_ultima_segundos":94.957702,"extracao_p95_amostras":2,"extracao_p95_segundos":94.955811,"extracao_duracao_ultima_segundos":94.955811,"motor_p95_amostras":2,"motor_p95_segundos":0.000318,"motor_duracao_ultima_segundos":0.000318,"rag_p95_amostras":1,"rag_p95_segundos":0.00363,"rag_duracao_ultima_segundos":0.00363,"agentes_p95_amostras":2,"agentes_p95_segundos":0.006939,"agentes_duracao_ultima_segundos":0.006939,"pesquisador_p95_amostras":1,"pesquisador_p95_segundos":0.00363,"pesquisador_duracao_ultima_segundos":0.00363,"analista_p95_amostras":1,"analista_p95_segundos":0.00009,"analista_duracao_ultima_segundos":0.00009,"auditor_p95_amostras":1,"auditor_p95_segundos":0.00002,"auditor_duracao_ultima_segundos":0.00002,"comunicador_p95_amostras":2,"comunicador_p95_segundos":0.00112,"comunicador_duracao_ultima_segundos":0.00001}
+erros no console: 0 erros da página: 0

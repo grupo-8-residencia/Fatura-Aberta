@@ -1,0 +1,5 @@
+Running 1 test using 1 worker
+[1/1] [chromium] › e2e/ollama.spec.ts:6:1 › fundamenta a pergunta da fatura com Ollama local
+[chromium] › e2e/ollama.spec.ts:6:1 › fundamenta a pergunta da fatura com Ollama local
+request_id=174cb32c-ee1f-4c99-a2c9-2d857ab8dd28
+  1 passed (15.2s)

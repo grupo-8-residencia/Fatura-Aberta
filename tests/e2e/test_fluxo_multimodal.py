@@ -185,6 +185,21 @@ def test_4c_pdf_protegido_por_senha(cliente: TestClient) -> None:
     assert d["erro"] and "senha" in d["erro"]
 
 
+def test_4c2_pdf_so_com_senha_de_dono_e_lido(cliente: TestClient) -> None:
+    """Abre sem senha e só restringe cópia/impressão: `is_encrypted` é verdadeiro, mas lê."""
+    from pypdf import PdfReader, PdfWriter
+
+    escritor = PdfWriter(clone_from=PdfReader(BytesIO(_pdf(LINHAS))))
+    escritor.encrypt(user_password="", owner_password="senha-do-dono")
+    saida = BytesIO()
+    escritor.write(saida)
+    assert PdfReader(BytesIO(saida.getvalue())).is_encrypted
+
+    d = _extrair(cliente, saida.getvalue())
+    assert d["erro"] is None and d["motivo"] is None
+    assert d["fatura"] is not None and d["fatura"]["mes_referencia"] == "2026-06-01"
+
+
 def test_4d_pdf_com_paginas_demais(cliente: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(api_main, "PDF_PAGINAS_MAXIMAS", 1)
     buffer = BytesIO()
@@ -193,8 +208,11 @@ def test_4d_pdf_com_paginas_demais(cliente: TestClient, monkeypatch: pytest.Monk
         pagina.drawString(50, 800, "pagina")
         pagina.showPage()
     pagina.save()
-    d = _extrair(cliente, buffer.getvalue())
+    resposta = cliente.post("/extrair", json={"pdf_base64": _b64(buffer.getvalue())})
+    assert resposta.status_code == 422
+    d = resposta.json()
     assert d["fatura"] is None and d["motivo"] == "pdf_muitas_paginas"
+    assert d["erro"] == api_main.MSG_PDF_MUITAS_PAGINAS.format(limite=1)
 
 
 def test_5_pdf_sem_camada_de_texto(cliente: TestClient) -> None:

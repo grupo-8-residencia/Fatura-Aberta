@@ -1,28 +1,31 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible } from "next/font/google";
+import "@fontsource/atkinson-hyperlegible/latin-400.css";
+import "@fontsource/atkinson-hyperlegible/latin-700.css";
 import "./globals.css";
 
-// next/font baixa a fonte no build e a serve do próprio app: o navegador não chama o Google.
-const atkinson = Atkinson_Hyperlegible({
-  subsets: ["latin"],
-  weight: ["400", "700"],
-  display: "swap",
-  variable: "--fonte-base",
-});
+const nome = "Fatura Aberta";
+const descricao = "Confira sua conta de energia residencial da Neoenergia Brasília, com cálculos e fontes.";
 
 export const metadata: Metadata = {
-  title: "Fatura Aberta",
-  description: "Verificador aberto e auditável de faturas de energia (B1) da Neoenergia Brasília.",
+  title: nome,
+  description: descricao,
   manifest: "/manifest.webmanifest",
+  openGraph: { title: nome, description: descricao, locale: "pt_BR", type: "website" },
+  appleWebApp: { capable: true, title: nome, statusBarStyle: "default" },
+  icons: { apple: [{ url: "/icones/180.png", sizes: "180x180", type: "image/png" }] },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0B5D4B",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0B5D4B" },
+    { media: "(prefers-color-scheme: dark)", color: "#0F1715" },
+  ],
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={atkinson.variable}>
+    <html lang="pt-BR">
       <body>{children}</body>
     </html>
   );

@@ -6,7 +6,7 @@ consultam tarifa externa nem emitem conclusão jurídica.
 
 from decimal import ROUND_HALF_UP, Decimal
 
-from fa_contratos import Achado, Fatura, Nivel
+from fa_contratos import Achado, Categoria, Fatura, Medidor, Nivel
 from fa_motor.gerador import (
     CAMINHO_PADRAO_SINTETICAS,
     PASTA_SINTETICAS,
@@ -36,6 +36,7 @@ from fa_motor.nivel_b import (
     construir_citacao_tabela,
     obter_tarifa_aplicacao_b1,
 )
+from fa_motor.registro import anotar_nivel_a
 
 __version__ = "0.1.0"
 FRENTE = "F3"
@@ -270,110 +271,76 @@ def checar_linhas(fatura: Fatura) -> list[Achado]:
 
 
 def checar_icms(fatura: Fatura) -> list[Achado]:
-    """Confere o cálculo do ICMS com a alíquota impressa na fatura."""
-    itens_icms = [item for item in fatura.itens if _eh_item_icms(item.descricao)]
+    """Confere o ICMS impresso. A tabela de tributos não entra na soma dos itens."""
+    aliquota = fatura.aliquota_icms
+    base = fatura.base_icms
+    valor = fatura.valor_icms
+    if base is None and valor is None:
+        # Faturas legadas podem representar o ICMS como uma linha de cobrança.
+        itens_icms = [item for item in fatura.itens if _eh_item_icms(item.descricao)]
+        if len(itens_icms) == 1:
+            item = itens_icms[0]
+            base, valor = item.quantidade, item.valor
+            if aliquota is None and item.tarifa is not None:
+                aliquota = item.tarifa / 100 if item.tarifa > 1 else item.tarifa
 
-    if itens_icms:
-        item_icms = itens_icms[0]
-        if fatura.aliquota_icms is not None:
-            aliquota: Decimal | None = fatura.aliquota_icms
-        elif item_icms.tarifa is not None:
-            aliquota = (
-                item_icms.tarifa / Decimal("100")
-                if item_icms.tarifa > Decimal("1")
-                else item_icms.tarifa
-            )
-        else:
-            aliquota = None
+            if base is None:
+                tributaveis = [
+                    i.valor
+                    for i in fatura.itens
+                    if not _eh_item_icms(i.descricao)
+                    and not _eh_item_isento_icms(i.descricao)
+                    and i.valor > 0
+                ]
+                if tributaveis:
+                    base = sum(tributaveis, start=Decimal(0))
+        elif not itens_icms:
+            if aliquota is None:
+                return []
+            if aliquota > ALIQUOTA_ICMS_MAXIMA_B1:
+                return [
+                    Achado(
+                        item="ICMS",
+                        nivel=Nivel.A,
+                        descricao=(
+                            "A alíquota impressa supera o parâmetro de verificação do "
+                            "projeto. Confira a base de cálculo e o valor do imposto."
+                        ),
+                        valor_esperado=ALIQUOTA_ICMS_MAXIMA_B1,
+                        valor_cobrado=aliquota,
+                        categoria=Categoria.VERIFICACAO_NECESSARIA,
+                    )
+                ]
 
-        if aliquota is None:
-            return [
-                Achado(
-                    item="ICMS",
-                    nivel=Nivel.A,
-                    descricao=(
-                        "A alíquota de ICMS não foi informada na fatura; "
-                        "a conferência do tributo foi interrompida."
-                    ),
-                    abstencao=True,
-                )
-            ]
-
-        if item_icms.quantidade is not None:
-            base_icms: Decimal | None = item_icms.quantidade
-        else:
-            tributaveis = [
-                item
-                for item in fatura.itens
-                if not _eh_item_icms(item.descricao)
-                and not _eh_item_isento_icms(item.descricao)
-                and item.valor > Decimal("0")
-            ]
-            base_icms = (
-                sum((item.valor for item in tributaveis), start=Decimal("0"))
-                if tributaveis
-                else None
-            )
-
-        if base_icms is None or base_icms <= Decimal("0"):
-            return [
-                Achado(
-                    item="ICMS",
-                    nivel=Nivel.A,
-                    descricao=(
-                        "A base de cálculo do ICMS não está disponível na fatura para conferência."
-                    ),
-                    abstencao=True,
-                )
-            ]
-
-        calculado = _arredondar_moeda(base_icms * aliquota)
-        cobrado = _arredondar_moeda(item_icms.valor)
-        confere = calculado == cobrado
-        esperado = item_icms.valor if confere else calculado
+    if base is None or valor is None or aliquota is None or not 0 <= aliquota <= 1:
         return [
             Achado(
                 item="ICMS",
                 nivel=Nivel.A,
                 descricao=(
-                    "O valor de ICMS confere com a aplicação da alíquota impressa "
-                    "sobre a base de cálculo."
-                    if confere
-                    else "O valor de ICMS não confere com a aplicação da alíquota impressa "
-                    "sobre a base de cálculo."
-                ),
-                valor_esperado=esperado,
-                valor_cobrado=item_icms.valor,
-            )
-        ]
-
-    if fatura.aliquota_icms is not None:
-        if fatura.aliquota_icms > ALIQUOTA_ICMS_MAXIMA_B1:
-            return [
-                Achado(
-                    item="ICMS",
-                    nivel=Nivel.A,
-                    descricao=(
-                        "A alíquota de ICMS impressa na fatura não confere com a faixa "
-                        "residencial aplicável ao subgrupo B1."
-                    ),
-                    valor_esperado=ALIQUOTA_ICMS_MAXIMA_B1,
-                    valor_cobrado=fatura.aliquota_icms,
-                )
-            ]
-        return [
-            Achado(
-                item="ICMS",
-                nivel=Nivel.A,
-                descricao=(
-                    "A alíquota de ICMS foi informada, mas a base de cálculo e o valor "
-                    "cobrado do tributo não constam separadamente na fatura."
+                    "A base de cálculo, o valor e a alíquota impressos precisam estar "
+                    "identificados para conferir o cálculo do ICMS."
                 ),
                 abstencao=True,
             )
         ]
 
-    return []
+    calculado = _arredondar_moeda(base * aliquota)
+    confere = calculado == _arredondar_moeda(valor)
+    return [
+        Achado(
+            item="ICMS",
+            nivel=Nivel.A,
+            descricao=(
+                "O valor do ICMS confere com a aplicação da alíquota impressa "
+                "sobre a base de cálculo."
+                if confere
+                else "O valor do ICMS difere do cálculo com a alíquota e a base impressas."
+            ),
+            valor_esperado=valor if confere else calculado,
+            valor_cobrado=valor,
+        )
+    ]
 
 
 def checar_parcela_ate_80_kwh(fatura: Fatura) -> list[Achado]:
@@ -488,41 +455,65 @@ def checar_parcela_ate_80_kwh(fatura: Fatura) -> list[Achado]:
     ]
 
 
+def _checar_consumo(fatura: Fatura) -> Achado:
+    medidores = fatura.medidores
+    if not medidores:
+        if fatura.leitura_anterior is None or fatura.leitura_atual is None:
+            return Achado(
+                item="Consumo medido",
+                nivel=Nivel.A,
+                descricao="Confira as duas leituras na fatura para recompor o consumo.",
+                abstencao=True,
+            )
+        # O contrato legado conserva o caso de uma leitura manual sem multiplicador.
+        if min(fatura.leitura_anterior, fatura.leitura_atual) < 0:
+            return Achado(
+                item="Consumo medido",
+                nivel=Nivel.A,
+                descricao="Confira as leituras informadas antes de recompor o consumo.",
+                abstencao=True,
+            )
+        medidores = [
+            Medidor(
+                leitura_anterior=fatura.leitura_anterior,
+                leitura_atual=fatura.leitura_atual,
+                constante=Decimal(1),
+            )
+        ]
+
+    if any(m.leitura_atual < m.leitura_anterior for m in medidores):
+        return Achado(
+            item="Consumo medido",
+            nivel=Nivel.A,
+            descricao=(
+                "Ao menos um medidor tem leituras em ordem decrescente. "
+                "Pode ser necessário verificar troca ou virada do medidor."
+            ),
+            abstencao=True,
+        )
+
+    calculado = sum(
+        ((m.leitura_atual - m.leitura_anterior) * m.constante for m in medidores),
+        start=Decimal(0),
+    )
+    return Achado(
+        item="Consumo medido",
+        nivel=Nivel.A,
+        descricao=(
+            "As diferenças de leitura, ajustadas pelas constantes dos medidores, "
+            "conferem com o consumo informado."
+            if calculado == fatura.consumo_kwh
+            else "O consumo calculado pelas leituras e constantes difere do valor informado. "
+            "Confira se o documento informa troca de medidor ou outro critério de faturamento."
+        ),
+        valor_esperado=calculado,
+        valor_cobrado=fatura.consumo_kwh,
+    )
+
+
 def analisar_nivel_a(fatura: Fatura) -> list[Achado]:
     """Produz achados reproduzíveis a partir de uma ``Fatura`` estruturada."""
-    achados: list[Achado] = []
-    if fatura.leitura_anterior is not None and fatura.leitura_atual is not None:
-        consumo_calculado = fatura.leitura_atual - fatura.leitura_anterior
-        if consumo_calculado < 0:
-            achados.append(
-                Achado(
-                    item="Consumo medido",
-                    nivel=Nivel.A,
-                    descricao=(
-                        "As leituras estão em ordem decrescente; a conferência de consumo "
-                        "foi interrompida para evitar uma conclusão incorreta."
-                    ),
-                    abstencao=True,
-                )
-            )
-        else:
-            achados.append(
-                Achado(
-                    item="Consumo medido",
-                    nivel=Nivel.A,
-                    descricao=(
-                        "A diferença entre as leituras confere com o consumo informado."
-                        if consumo_calculado == fatura.consumo_kwh
-                        else (
-                            "A diferença entre as leituras difere do consumo informado. Essa "
-                            "diferença pode depender de critérios de medição ou faturamento não "
-                            "identificados no documento."
-                        )
-                    ),
-                    valor_esperado=consumo_calculado,
-                    valor_cobrado=fatura.consumo_kwh,
-                )
-            )
+    achados = [_checar_consumo(fatura)]
     if fatura.itens:
         soma_itens = sum((item.valor for item in fatura.itens), start=Decimal("0"))
         achados.append(
@@ -544,18 +535,7 @@ def analisar_nivel_a(fatura: Fatura) -> list[Achado]:
         achados.extend(checar_linhas(fatura))
     achados.extend(checar_icms(fatura))
     achados.extend(checar_parcela_ate_80_kwh(fatura))
-    if not achados:
-        achados.append(
-            Achado(
-                item="Dados disponíveis",
-                nivel=Nivel.A,
-                descricao=(
-                    "Não há leituras ou itens suficientes para uma conferência determinística."
-                ),
-                abstencao=True,
-            )
-        )
-    return achados
+    return anotar_nivel_a(achados)
 
 
 __all__ = [

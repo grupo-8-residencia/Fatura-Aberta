@@ -33,7 +33,7 @@ cp .env.example .env            # sem segredos: só host e porta da API
 docker compose -f infra/docker-compose.yml up --build -d
 ```
 
-Sem `FA_LLM_PROVEDOR` os agentes rodam sem LLM (modo extrativo): não é preciso Ollama.
+Na execução local padrão os agentes usam o modo extrativo do corpus, sem instalar Ollama.
 
 1. Abra <http://127.0.0.1:3000>.
 2. Em **Enviar o PDF da fatura**, escolha `docs/assets/demo-s5/fatura-sintetica-demo.pdf`.
@@ -105,5 +105,5 @@ docker compose -f infra/docker-compose.yml down
 | Porta 3000 ou 8000 ocupada | Outro processo local | Pare o outro processo ou mude o mapeamento em `infra/docker-compose.yml` |
 | A tela diz que não falou com a API | API ainda subindo ou fora do ar | `docker compose -f infra/docker-compose.yml ps` e aguarde `healthy` |
 | Erro de CORS no navegador | Acesso por outro host que não `localhost:3000` | Use `http://127.0.0.1:3000` ou `localhost:3000`, ou configure `FA_CORS_ORIGINS` |
-| "Não foi possível responder" / `agentes_indisponiveis` | Tempo dos agentes excedido | Tente de novo; os achados do motor continuam na resposta |
+| "Não foi possível responder" / `agentes_tempo_esgotado` ou `agentes_indisponiveis` | Tempo dos agentes excedido, ou falha nos agentes (o log da API mostra o tipo e a pilha, com o `request_id`) | Tente de novo; os achados do motor continuam na resposta |
 | "PDF sem camada de texto" | Arquivo escaneado | Use o PDF sintético da demonstração ou digite os dados |

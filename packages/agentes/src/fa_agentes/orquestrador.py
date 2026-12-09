@@ -25,15 +25,19 @@ from collections.abc import Callable, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import date
+from typing import Literal
 
-from fa_agentes.analista import AnalistaNormativo, consulta_do_achado
-from fa_agentes.auditor import Auditor, Problema, divergente
+from fa_agentes.analista import AnalistaNormativo, RelatorioAnalise, consulta_do_achado
+from fa_agentes.auditor import Auditor, Problema, achado_normativo, divergente
 from fa_agentes.comunicador import Comunicador, Mensagem, Persona, texto_so_referencias
-from fa_agentes.linguagem import verificar_linguagem
+from fa_agentes.linguagem import trechos_normativos, verificar_linguagem
 from fa_agentes.llm import ClienteLLM
+from fa_agentes.observabilidade import registrar_evento
+from fa_agentes.openrouter import RedatorCorpusOpenRouter
 from fa_agentes.pesquisador import Evidencias, Pesquisador
 from fa_contratos import Achado, Citacao, Fatura, Nivel
 from fa_rag import IndiceHibrido
+from fa_rag.prazos import em_execucao_agentes, verificar_prazo_agentes
 from fa_rag.sintese import LIMIAR_PADRAO, Resposta
 
 Motor = Callable[[Fatura], list[Achado]]
@@ -56,20 +60,48 @@ class Passo:
 
 
 @dataclass(slots=True)
+class _PassoEmCurso:
+    origem: Literal["llm", "fallback_t5"]
+    detalhe: list[str] = field(default_factory=list)
+    timeout: bool = False
+
+    def append(self, detalhe: str) -> None:
+        self.detalhe.append(detalhe)
+
+
+@dataclass(slots=True)
 class Rastro:
     passos: list[Passo] = field(default_factory=list)
+    llm_expirou: bool = False
 
     @contextmanager
-    def passo(self, agente: str, acao: str) -> Iterator[list[str]]:
-        """Mede o passo; o chamador preenche o detalhe na lista recebida."""
-        detalhe: list[str] = []
+    def passo(
+        self, agente: str, acao: str, *, origem: Literal["llm", "fallback_t5"] = "fallback_t5"
+    ) -> Iterator[_PassoEmCurso]:
+        """Mede o passo e publica somente metadados técnicos."""
+        atual = _PassoEmCurso(origem)
         inicio = time.perf_counter()
+        falha = ""
         try:
-            yield detalhe
+            verificar_prazo_agentes()
+            yield atual
+        except Exception as erro:
+            falha = type(erro).__name__
+            atual.timeout = isinstance(erro, TimeoutError)
+            raise
         finally:
-            self.passos.append(
-                Passo(agente, acao, "; ".join(detalhe), round(time.perf_counter() - inicio, 4))
+            duracao = time.perf_counter() - inicio
+            registrar_evento(
+                "agente",
+                agente=agente,
+                acao=acao,
+                status="erro" if falha else "ok",
+                erro=falha,
+                duracao_ms=round(duracao * 1000, 2),
+                origem=atual.origem,
+                timeout=atual.timeout,
             )
+            self.passos.append(Passo(agente, acao, "; ".join(atual.detalhe), round(duracao, 4)))
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,6 +115,7 @@ class RespostaPergunta:
     motivo_abstencao: str
     mensagem: Mensagem
     rastro: tuple[Passo, ...]
+    trechos_literais: tuple[str, ...] = ()
 
     @property
     def abstencao(self) -> bool:
@@ -113,6 +146,7 @@ class RespostaFaturaPergunta:
     motivo_abstencao: str
     mensagem: Mensagem
     rastro: tuple[Passo, ...]
+    trechos_literais: tuple[str, ...] = ()
 
     @property
     def abstencao(self) -> bool:
@@ -151,20 +185,45 @@ def _campos_da_fatura(fatura: Fatura) -> dict[str, str]:
         "consumo_kwh": f"{fatura.consumo_kwh:f}",
         "total": f"{fatura.total:f}",
     }
-    if fatura.leitura_anterior is not None:
-        campos["leitura_anterior"] = f"{fatura.leitura_anterior:f}"
-    if fatura.leitura_atual is not None:
-        campos["leitura_atual"] = f"{fatura.leitura_atual:f}"
+    if fatura.medidores:
+        campos["quantidade_medidores"] = str(len(fatura.medidores))
+        if len(fatura.medidores) == 1:
+            medidor = fatura.medidores[0]
+            campos["leitura_anterior"] = f"{medidor.leitura_anterior:f}"
+            campos["leitura_atual"] = f"{medidor.leitura_atual:f}"
+            campos["constante_medidor"] = f"{medidor.constante:f}"
+    else:
+        if fatura.leitura_anterior is not None:
+            campos["leitura_anterior"] = f"{fatura.leitura_anterior:f}"
+        if fatura.leitura_atual is not None:
+            campos["leitura_atual"] = f"{fatura.leitura_atual:f}"
     if fatura.bandeira:
         campos["bandeira"] = fatura.bandeira
     if fatura.aliquota_icms is not None:
         campos["aliquota_icms"] = f"{fatura.aliquota_icms:f}"
+    if fatura.base_icms is not None:
+        campos["base_icms"] = f"{fatura.base_icms:f}"
+    if fatura.valor_icms is not None:
+        campos["valor_icms"] = f"{fatura.valor_icms:f}"
     return campos
 
 
-def _relevantes(pergunta: str, achados: Sequence[Achado]) -> list[Achado]:
-    """Achados que tratam do assunto da pergunta; sem casamento, os que divergem ou se abstêm."""
-    palavras = _palavras(pergunta)
+def _itens_tarifarios(pergunta: str, palavras: set[str]) -> set[str]:
+    itens: set[str] = set()
+    if palavras & {"bandeira", "bandeiras"}:
+        itens.add("Bandeira tarifária")
+    # TE também é um pronome em português. Aceita a sigla ou um termo tarifário explícito.
+    if (
+        "tusd" in palavras
+        or re.search(r"\bTE\b", pergunta)
+        or (palavras & {"tarifa", "tarifas"} and not itens and "social" not in palavras)
+    ):
+        itens.add("Tarifa TUSD+TE")
+    return itens
+
+
+def _relevantes(palavras: set[str], achados: Sequence[Achado]) -> list[Achado]:
+    """Achados internos da fatura que tratam dos termos da pergunta."""
     alvo = {item for item, termos in _TEMAS_ITEM.items() if palavras & set(termos)}
     achou = [a for a in achados if any(a.item.startswith(t) for t in alvo)]
     if achou:
@@ -195,9 +254,12 @@ class Orquestrador:
         motor: Motor | None = None,
         limiar: float = LIMIAR_PADRAO,
         top_k: int = 5,
+        redator_publico: RedatorCorpusOpenRouter | None = None,
     ) -> None:
         self.pesquisador = Pesquisador(indice, limiar=limiar, top_k=top_k)
-        self.analista = AnalistaNormativo(indice, gerador, limiar=limiar, top_k=top_k)
+        self.analista = AnalistaNormativo(
+            indice, gerador, limiar=limiar, top_k=top_k, redator_publico=redator_publico
+        )
         self.auditor = Auditor(juiz)
         self.comunicador = Comunicador()
         self.motor = motor
@@ -210,11 +272,20 @@ class Orquestrador:
         data_referencia: date,
         rastro: Rastro,
         achado: Achado | None = None,
+        *,
+        resumir_norma_publica: bool = False,
+        pergunta_fatura: str | None = None,
     ) -> tuple[
         Resposta, str, tuple[tuple[str, tuple[Citacao, ...]], ...], tuple[Problema, ...], Evidencias
     ]:
         with rastro.passo("Pesquisador", "buscar_com_citacao") as d:
             ev = self.pesquisador.buscar_com_citacao(consulta, data_referencia=data_referencia)
+            registrar_evento(
+                "rag",
+                ids_fontes=[doc.id for doc in ev.dispositivos],
+                abstencao=ev.abstencao,
+                motivo=ev.motivo_abstencao,
+            )
             d.append(f"{len(ev.dispositivos)} dispositivo(s) vigente(s)")
             if ev.dispositivos:
                 d.append(
@@ -226,32 +297,63 @@ class Orquestrador:
                 d.append(f"abstenção: {ev.motivo_abstencao}")
         if ev.abstencao:
             return ev.resposta_extrativa, Origem.ABSTENCAO, (), (), ev
-        with rastro.passo("Analista", "redigir") as d:
-            relatorio = self.analista.redigir(ev, achado=achado)
+        usa_redator_publico = (
+            resumir_norma_publica and self.analista.redator_publico is not None and achado is None
+        )
+        usa_llm = not rastro.llm_expirou and (
+            self.analista.cliente.provedor != "falso" or usa_redator_publico
+        )
+        with rastro.passo("Analista", "redigir", origem="llm" if usa_llm else "fallback_t5") as d:
+            relatorio = None
+            if not rastro.llm_expirou:
+                try:
+                    relatorio = self.analista.redigir(
+                        ev,
+                        achado=achado,
+                        resumir_norma_publica=resumir_norma_publica,
+                        pergunta_fatura=pergunta_fatura,
+                    )
+                except TimeoutError:
+                    if not em_execucao_agentes():
+                        raise
+                    rastro.llm_expirou = True
+                    d.timeout = True
+                    d.origem = "fallback_t5"
+                    d.append("tempo esgotado na redação; segue a síntese extrativa")
+            if relatorio is None:
+                relatorio = RelatorioAnalise(ev.consulta, ev.data_referencia, ev.dispositivos, ())
+            if usa_redator_publico and not relatorio.afirmacoes:
+                d.origem = "fallback_t5"
             d.append(f"{len(relatorio.afirmacoes)} afirmação(ões) proposta(s)")
-        with rastro.passo("Auditor", "auditar") as d:
+        with rastro.passo(
+            "Auditor", "auditar", origem="llm" if self.auditor.juiz is not None else "fallback_t5"
+        ) as d:
             auditoria = self.auditor.auditar(relatorio, achado=achado)
             if auditoria.abstencao:
                 motivos = sorted({p.motivo.value for p in auditoria.problemas}) or ["sem afirmação"]
                 d.append(f"barrou o rascunho: {', '.join(motivos)}")
+                regras = {
+                    f"N{p.rf15.nivel.value}/{p.rf15.regra}" for p in auditoria.problemas if p.rf15
+                }
+                if regras:
+                    d.append(f"RF-15: {', '.join(sorted(regras))}")
             else:
                 d.append(f"aprovou {len(auditoria.afirmacoes_aprovadas)} afirmação(ões)")
         if not auditoria.abstencao:
             afirm = tuple((a.texto, a.citacoes) for a in auditoria.afirmacoes_aprovadas)
             return auditoria.resposta, Origem.ANALISTA_AUDITADO, afirm, auditoria.problemas, ev
         extr = ev.resposta_extrativa
-        # O trecho extrativo é texto literal da norma entre aspas, com a citação: exceção do RF-15.
-        proibidas = sorted(
-            {v.termo for v in verificar_linguagem(extr.texto, permitir_citacao_literal=True)}
-        )
-        if proibidas:
-            # O trecho literal da norma traz termo vedado pelo RF-15 (ex.: "devolução em dobro"):
-            # entrega só a referência aos dispositivos, sem transcrever o trecho.
+        literais = trechos_normativos(extr.texto, ev.dispositivos)
+        bloqueios = verificar_linguagem(extr.texto, trechos_literais=literais)
+        if bloqueios:
+            # Fallback dentro do T5 quando o trecho não pode ser certificado como literal.
             extr = Resposta(
                 texto_so_referencias(extr.citacoes), extr.citacoes, False, extr.ids_fontes
             )
             nota = (
-                f"usa a referência do Pesquisador sem transcrever (RF-15: {', '.join(proibidas)})"
+                "usa a referência do Pesquisador sem transcrever (RF-15: "
+                + ", ".join(sorted({v.regra for v in bloqueios}))
+                + ")"
             )
         else:
             nota = "usa a resposta extrativa do Pesquisador"
@@ -270,7 +372,10 @@ class Orquestrador:
         self, pergunta: str, *, data_referencia: date, persona: Persona | str = Persona.MARCIA
     ) -> RespostaPergunta:
         rastro = Rastro()
-        resposta, origem, afirm, problemas, ev = self._resolver(pergunta, data_referencia, rastro)
+        resposta, origem, afirm, problemas, ev = self._resolver(
+            pergunta, data_referencia, rastro, resumir_norma_publica=True
+        )
+        literais = trechos_normativos(resposta.texto, ev.dispositivos)
         with rastro.passo("Comunicador", f"adaptar para {Persona(persona).value}") as d:
             msg = self.comunicador.comunicar_resposta(
                 persona,
@@ -280,11 +385,12 @@ class Orquestrador:
                 abstencao=resposta.abstencao,
                 motivo_abstencao=ev.motivo_abstencao,
                 data_referencia=data_referencia,
+                trechos_literais=literais,
             )
             d.append("adaptada" if msg.adaptada else f"sem adaptação ({msg.motivo})")
         return RespostaPergunta(
             pergunta, data_referencia, resposta, origem, afirm, problemas,
-            ev.motivo_abstencao, msg, tuple(rastro.passos),
+            ev.motivo_abstencao, msg, tuple(rastro.passos), literais,
         )  # fmt: skip
 
     def analisar_fatura(
@@ -317,32 +423,32 @@ class Orquestrador:
         origens: dict[str, str] = {}
         motivos: dict[str, tuple[str, ...]] = {}
         for a in alvo:
+            data_consulta = date.today()
             resposta, origem, _, problemas, ev = self._resolver(
                 consulta_do_achado(a), fatura.mes_referencia, rastro, achado=a
             )
             origens[a.item] = origem
             motivos[a.item] = tuple(sorted({p.motivo.value for p in problemas}))
-            if resposta.abstencao:
-                explicacoes.append(
-                    Achado(
-                        item=a.item,
-                        nivel=Nivel.C,
-                        descricao=(
-                            "Sem dispositivo vigente no corpus que trate deste item "
-                            f"({ev.motivo_abstencao}); cabe pedido de esclarecimento."
-                        ),
-                        abstencao=True,
-                    )
+            descricao = (
+                "Sem dispositivo vigente no corpus que trate deste item "
+                f"({ev.motivo_abstencao}); cabe pedido de esclarecimento."
+                if resposta.abstencao
+                else None
+            )
+            regra_extrativa = (
+                "C: resposta extrativa do corpus normativo (T5)"
+                if origem == Origem.PESQUISADOR_EXTRATIVO
+                else None
+            )
+            explicacoes.append(
+                achado_normativo(
+                    a.item,
+                    resposta,
+                    data_consulta=data_consulta,
+                    regra_aplicada=regra_extrativa,
+                    descricao=descricao,
                 )
-            else:
-                explicacoes.append(
-                    Achado(
-                        item=a.item,
-                        nivel=Nivel.C,  # análise normativa citada; B é a tabela da ANEEL
-                        descricao=resposta.texto,
-                        citacoes=list(resposta.citacoes),
-                    )
-                )
+            )
         with rastro.passo("Comunicador", f"adaptar para {Persona(persona).value}") as d:
             msg = self.comunicador.comunicar_fatura(
                 persona, achados_motor=achados, explicacoes=explicacoes
@@ -373,21 +479,41 @@ class Orquestrador:
             with rastro.passo("Motor", "analisar_nivel_a") as d:
                 achados_motor = self.motor(fatura)
                 d.append(f"{len(achados_motor)} achado(s)")
-        else:
-            rastro.passos.append(
-                Passo("Motor", "analisar_nivel_a", f"{len(achados_motor)} achado(s)", 0.0)
-            )
         achados = tuple(achados_motor)
-        veredito = "diverge_A" if any(divergente(a) for a in achados) else "confere"
+        nivel_a = [a for a in achados if a.nivel == Nivel.A]
+        nivel_b = [a for a in achados if a.nivel == Nivel.B]
+        if not rastro.passos:
+            rastro.passos.append(
+                Passo("Motor", "analisar_nivel_a", f"{len(nivel_a)} achado(s)", 0.0)
+            )
+        if nivel_b:
+            rastro.passos.append(
+                Passo("Motor", "analisar_nivel_b", f"{len(nivel_b)} achado(s)", 0.0)
+            )
+        veredito = "diverge_A" if any(divergente(a) for a in nivel_a) else "confere"
         rastro.passos.append(Passo("Motor", "veredito", veredito, 0.0))
         campos = _campos_da_fatura(fatura)
-        relevantes = _relevantes(pergunta, achados)
+        palavras = _palavras(pergunta)
+        itens_tarifarios = _itens_tarifarios(pergunta, palavras)
+        if itens_tarifarios:
+            relevantes = [a for a in nivel_b if a.item in itens_tarifarios]
+        else:
+            relevantes = _relevantes(palavras, nivel_a)
         rastro.passos.append(
             Passo("Orquestrador", "selecionar", ", ".join(a.item for a in relevantes), 0.0)
         )
 
         faltam: list[str] = []
-        if _palavras(pergunta) & _TEMAS_CONSUMO:
+        fontes_tabela = tuple(
+            dict.fromkeys(
+                c
+                for a in relevantes
+                if a.nivel == Nivel.B
+                for c in a.citacoes
+                if c.vigente_em(fatura.mes_referencia)
+            )
+        )
+        if not itens_tarifarios and palavras & _TEMAS_CONSUMO and not fatura.medidores:
             faltam = [
                 nome
                 for nome in ("leitura_anterior", "leitura_atual")
@@ -398,19 +524,25 @@ class Orquestrador:
             detalhes = [f"{a.item}: {a.descricao}" for a in relevantes if a.abstencao]
             if faltam:
                 detalhes.insert(0, f"campos ausentes na fatura confirmada: {', '.join(faltam)}")
-            texto = (
-                "Dados insuficientes para responder com segurança. "
-                + " ".join(detalhes)
-                + " Confirme ou complete esses campos e envie a pergunta de novo."
-            )
-            rastro.passos.append(
-                Passo("Orquestrador", "abstencao", MOTIVO_DADOS_INSUFICIENTES, 0.0)
-            )
-            resp = Resposta(texto, (), True)
-            msg = Mensagem(persona, texto, (), adaptada=False, motivo=MOTIVO_DADOS_INSUFICIENTES)
+            if itens_tarifarios:
+                motivo = "conferencia_tarifaria_inconclusiva"
+                texto = (
+                    " ".join(detalhes)
+                    or "Não há conferência tarifária disponível para esta fatura."
+                )
+            else:
+                motivo = MOTIVO_DADOS_INSUFICIENTES
+                texto = (
+                    "Dados insuficientes para responder com segurança. "
+                    + " ".join(detalhes)
+                    + " Confirme ou complete esses campos e envie a pergunta de novo."
+                )
+            rastro.passos.append(Passo("Orquestrador", "abstencao", motivo, 0.0))
+            resp = Resposta(texto, fontes_tabela, True)
+            msg = Mensagem(persona, texto, fontes_tabela, adaptada=False, motivo=motivo)
             return RespostaFaturaPergunta(
                 pergunta, resp, Origem.ABSTENCAO, achados, tuple(relevantes), campos,
-                MOTIVO_DADOS_INSUFICIENTES, msg, tuple(rastro.passos),
+                motivo, msg, tuple(rastro.passos),
             )  # fmt: skip
 
         principal = next((a for a in relevantes if divergente(a)), relevantes[0])
@@ -419,6 +551,7 @@ class Orquestrador:
             fatura.mes_referencia,
             rastro,
             achado=principal,
+            pergunta_fatura=pergunta,
         )
         eco = (
             pergunta
@@ -446,11 +579,13 @@ class Orquestrador:
         else:
             linhas.append(f"Fundamentação normativa:\n{norma.texto}")
         texto = "\n".join(linhas)
-        resp = Resposta(texto, norma.citacoes, False, norma.ids_fontes)
+        citacoes = tuple(dict.fromkeys((*fontes_tabela, *norma.citacoes)))
+        resp = Resposta(texto, citacoes, False, norma.ids_fontes)
         with rastro.passo("Comunicador", f"compor para {persona.value}") as d:
-            msg = Mensagem(persona, texto, tuple(norma.citacoes), adaptada=False, motivo="")
+            msg = Mensagem(persona, texto, citacoes, adaptada=False, motivo="")
             d.append("resposta combinada: fatura confirmada + motor + norma")
         return RespostaFaturaPergunta(
             pergunta, resp, origem, achados, tuple(relevantes), campos,
             ev.motivo_abstencao if abstem_norma else "", msg, tuple(rastro.passos),
+            trechos_normativos(norma.texto, ev.dispositivos),
         )  # fmt: skip
