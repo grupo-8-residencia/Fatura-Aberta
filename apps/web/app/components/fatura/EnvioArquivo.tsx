@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ACEITAR_FOTO } from "../../lib/api";
 import type { Conferencia } from "../../estado/useConferencia";
 import { Botao } from "../comum/ui";
@@ -52,6 +53,19 @@ export function EnvioArquivo({
   aoSelecionar: () => void;
 }) {
   const enviando = c.leitura.estado === "lendo";
+  // O botão fica sempre clicável: um botão desabilitado não explica o que falta. Sem a
+  // concordância, o clique avisa e leva o foco até a caixa de concordância.
+  const [faltaConcordar, setFaltaConcordar] = useState(false);
+  const enviar = () => {
+    if (!c.consentimento) {
+      setFaltaConcordar(true);
+      const caixa = document.getElementById("consentimento");
+      caixa?.scrollIntoView({ block: "center" });
+      caixa?.focus();
+      return;
+    }
+    void c.enviarArquivo();
+  };
   const selecionar = (arquivo: File | undefined) => {
     if (!arquivo) return;
     aoSelecionar();
@@ -100,14 +114,20 @@ export function EnvioArquivo({
       {(c.arquivo || enviando) && (
         <div className="fluxo-acoes">
           {c.arquivo && <strong>{c.arquivo.arquivo.name}</strong>}
-          <Botao disabled={!c.consentimento || !online || ocupado || !c.arquivo} onClick={() => void c.enviarArquivo()}>
+          <Botao disabled={!online || ocupado || !c.arquivo} aria-describedby="envio-concordancia" onClick={enviar}>
             Enviar arquivo para leitura
           </Botao>
           <Botao variante="secondary" onClick={c.cancelarEnvio}>
             {enviando ? "Cancelar leitura" : "Remover arquivo selecionado"}
           </Botao>
           {!c.consentimento && (
-            <p className="field-hint">Marque a concordância acima para enviar o arquivo.</p>
+            <p
+              id="envio-concordancia"
+              className={faltaConcordar ? "field-error" : "field-hint"}
+              role={faltaConcordar ? "alert" : undefined}
+            >
+              Para enviar, marque antes a caixa “Concordo com o processamento dos dados”, acima.
+            </p>
           )}
         </div>
       )}

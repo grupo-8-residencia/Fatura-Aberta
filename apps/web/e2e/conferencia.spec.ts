@@ -12,8 +12,13 @@ test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
   await expect(page.getByText("Nenhuma fatura enviada ainda. Comece com PDF, foto ou digitação.")).toBeVisible();
   await page.locator("#arquivo-fatura").setInputFiles(pdf);
   const enviar = page.getByRole("button", { name: "Enviar arquivo para leitura" });
-  await expect(enviar).toBeDisabled();
-  await page.getByRole("checkbox", { name: /concordo com o processamento/i }).check();
+  await expect(enviar).toBeEnabled();
+  await enviar.click();
+  await expect(page.getByRole("alert").filter({ hasText: "marque antes a caixa" })).toBeVisible();
+  const concordancia = page.getByRole("checkbox", { name: /concordo com o processamento/i });
+  await expect(concordancia).toBeFocused();
+  await concordancia.check();
+  await expect(page.getByText("marque antes a caixa")).toHaveCount(0);
 
   const extraido = page.waitForResponse((response) =>
     response.url().endsWith("/extrair") && response.request().method() === "POST"
