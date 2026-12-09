@@ -1,0 +1,72 @@
+{
+  "gerado_em_utc": "2026-12-09T19:24:09+00:00",
+  "issue": "#190",
+  "protocolo": "docs/avaliacao/rubrica-fundamentacao-t5.md",
+  "juiz_llm": "desligado",
+  "rodada_origem": {
+    "arquivo": "avaliacao/resultados/s7-rodada-final-perguntas.json",
+    "sha256": "0485c31cd7b393ab351ebe997c0a377a2cb14da1226af6e4280f74c968461e0a",
+    "commit": "f4f150e",
+    "sha256_corpus": "a1007db1395797654060b88a4584f09baebe2cf7528c4edd8eda65ce30e4141b",
+    "sha256_checksums_golden_set": "87aae5275aad9c9f3a73ea4e33abe5dbea3cd6800431cf1ca094db32bd40f453"
+  },
+  "semente_sorteio": 19020261209,
+  "total_amostra": 40,
+  "estratos": {
+    "aceita": {
+      "N_h": 67,
+      "n_h": 20,
+      "w_h": 3.35
+    },
+    "rejeitada": {
+      "N_h": 53,
+      "n_h": 20,
+      "w_h": 2.65
+    }
+  },
+  "ids_perguntas_sorteados_ordenados": [
+    "GS-Q002",
+    "GS-Q005",
+    "GS-Q007",
+    "GS-Q008",
+    "GS-Q013",
+    "GS-Q017",
+    "GS-Q018",
+    "GS-Q020",
+    "GS-Q022",
+    "GS-Q023",
+    "GS-Q025",
+    "GS-Q030",
+    "GS-Q036",
+    "GS-Q042",
+    "GS-Q045",
+    "GS-Q049",
+    "GS-Q056",
+    "GS-Q057",
+    "GS-Q059",
+    "GS-Q062",
+    "GS-Q063",
+    "GS-Q064",
+    "GS-Q070",
+    "GS-Q073",
+    "GS-Q077",
+    "GS-Q080",
+    "GS-Q082",
+    "GS-Q087",
+    "GS-Q089",
+    "GS-Q094",
+    "GS-Q096",
+    "GS-Q098",
+    "GS-Q099",
+    "GS-Q103",
+    "GS-Q104",
+    "GS-Q105",
+    "GS-Q108",
+    "GS-Q109",
+    "GS-Q119",
+    "GS-Q120"
+  ],
+  "sha256_pacote_cego": "174ef1266e71331a7690c75d5a2f36fb30ea6411953ae46d40f9df57e9c9ee4a",
+  "sha256_chave_selada": "0dc4c8f2ee530baec065d7f5ecce61b2e15e438c3bbb3bebe2ceae1981631208",
+  "status_anotacoes_humanas": "pendente — planilhas em branco geradas; nenhuma IA gera ou substitui anotações humanas"
+}

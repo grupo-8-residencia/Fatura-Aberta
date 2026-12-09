@@ -18,6 +18,7 @@ describe("headers de segurança do web (#181)", () => {
     expect(headers.get("Referrer-Policy")).toBe("no-referrer");
     expect(headers.get("Permissions-Policy")).toContain("microphone=()");
     expect(headers.get("Content-Security-Policy")).toBeTruthy();
+    expect(headers.get("Strict-Transport-Security")).toBe("max-age=31536000");
   });
 
   it("restringe a CSP à própria origem, sem frames, plugins nem base alternativa", async () => {

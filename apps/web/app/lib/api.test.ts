@@ -1,12 +1,14 @@
 /** Testes da camada de contrato da tela (#43, #169). Dados 100% sintéticos. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { textoRelatorio } from "./relatorio";
 import {
   DADOS_VAZIOS,
   ITEM_VAZIO,
   candidataParaDados,
   extrairFoto,
   extrairPdf,
+  formatarCalculoRegistro,
   formatarValorCartao,
   faturaParaDados,
   montarDecisoes,
@@ -348,5 +350,49 @@ describe("extrairPdf", () => {
     const pdf = new File(["%PDF-1.7"], "fatura.pdf", { type: "application/pdf" });
     const r = await extrairPdf(pdf);
     expect(r.motivo).toBe("tempo_esgotado");
+  });
+});
+
+describe("formatação de registro e relatório sem casas decimais artificiais", () => {
+  it("normaliza calculado = 130.0000000; informado = 120.00 para formato brasileiro", () => {
+    expect(formatarCalculoRegistro("calculado = 130.0000000; informado = 120.00", "Consumo medido"))
+      .toBe("Valor calculado: 130,00 · Valor na fatura: 120,00");
+    expect(formatarCalculoRegistro("calculado = 0.82672; informado = 0.82000000", "Tarifa TUSD+TE"))
+      .toBe("Valor calculado: 0,82672 · Valor na fatura: 0,82000");
+    expect(formatarCalculoRegistro("texto livre")).toBe("texto livre");
+  });
+
+  it("formata cálculo do registro e resposta à pergunta na exportação do relatório", () => {
+    const decisao = paraDecisao({
+      item: "Consumo medido",
+      nivel: "A",
+      descricao: "O consumo difere.",
+      valor_esperado: "130.0000000",
+      valor_cobrado: "120.00",
+      registro: {
+        regra_aplicada: "A2: soma das leituras",
+        calculo: "calculado = 130.0000000; informado = 120.00",
+      },
+    }, 0);
+    const texto = textoRelatorio(
+      { ...DADOS_VAZIOS, distribuidora: "Neoenergia Brasília", grupoTarifario: "B1", mesReferencia: "06/2026", consumo: "120,00", total: "130,40" },
+      [decisao],
+      null,
+      "O consumo confere?",
+      {
+        resposta: "- Consumo medido: Difere. (calculado: 130.0000000; informado: 120.00)",
+        citacoes: [],
+        abstencao: false,
+        origem: "pesquisador_extrativo",
+        motivo_abstencao: "",
+        modo: "fatura",
+      },
+      null,
+      "Aviso de limite.",
+    );
+    expect(texto).not.toContain("130.0000000");
+    expect(texto).not.toContain("130,0000000");
+    expect(texto).toContain("Cálculo: Valor calculado: 130,00 · Valor na fatura: 120,00");
+    expect(texto).toContain("(calculado: 130,00; na fatura: 120,00)");
   });
 });

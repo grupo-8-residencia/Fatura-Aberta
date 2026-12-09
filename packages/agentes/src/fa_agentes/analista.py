@@ -85,8 +85,9 @@ class RelatorioAnalise:
 
 
 def consulta_do_achado(achado: Achado) -> str:
-    """Texto de busca para um achado do motor: o item e a sua descrição."""
-    return f"{achado.item}. {achado.descricao}"
+    """Texto de busca para um achado do motor: o item e a frase factual do diagnóstico."""
+    primeira_frase = achado.descricao.split(". ", 1)[0].rstrip(".")
+    return f"{achado.item}. {primeira_frase}."
 
 
 def _prompt(

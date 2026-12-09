@@ -57,3 +57,6 @@ candidatos/
 # Relatórios de execução do navegador
 apps/web/test-results/
 apps/web/playwright-report/
+
+# Saídas geradas localmente (PDFs de relatório e entrega)
+output/

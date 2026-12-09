@@ -1,9 +1,9 @@
 {
   "cabecalho": {
-    "gerado_em_utc": "2026-11-25T19:54:08+00:00",
-    "python": "3.14.6",
-    "sha256_corpus": "a1007db1395797654060b88a4584f09baebe2cf7528c4edd8eda65ce30e4141b",
-    "sha256_corpus_arquivo": "b0bcd6c5e848a224a8ec5f9e81f25067628af7aae09bfae7b13f5cd831d0eb22",
+    "gerado_em_utc": "2026-12-09T20:40:35+00:00",
+    "python": "3.12.14",
+    "sha256_corpus": "10d6ace664185336698e56020176dfc45d21c21bfdaf846601711060a9cb1efe",
+    "sha256_corpus_arquivo": "d913e707a66a12786730307c14fadc88ded5369dce7e06e8c87033936bbc40dd",
     "sha256_perguntas_golden_set": "28c7729a3cc08ce9b68c6531530ea351e22452be3deafe0b6aab2004a4488cc0",
     "atos_distintos": 5,
     "dispositivos": 39,
@@ -1516,6 +1516,115 @@
             "vp": 2,
             "fp": 0,
             "fn": 0
+          }
+        }
+      }
+    },
+    "casos_escopo_negativo_309": {
+      "n": 5,
+      "limiar_congelado": 0.3,
+      "global_limiar_030": {
+        "precisao": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "acuracia": 1.0,
+        "vp": 5,
+        "fp": 0,
+        "fn": 0,
+        "vn": 0,
+        "ic95": {
+          "precisao": {
+            "estimativa": 1.0,
+            "ic95_inf": 1.0,
+            "ic95_sup": 1.0
+          },
+          "recall": {
+            "estimativa": 1.0,
+            "ic95_inf": 1.0,
+            "ic95_sup": 1.0
+          },
+          "f1": {
+            "estimativa": 1.0,
+            "ic95_inf": 1.0,
+            "ic95_sup": 1.0
+          },
+          "acuracia": {
+            "estimativa": 1.0,
+            "ic95_inf": 1.0,
+            "ic95_sup": 1.0
+          }
+        }
+      },
+      "itens": [
+        {
+          "id": "FORA-309-01",
+          "pergunta": "Posso trocar de distribuidora de energia?",
+          "abstencao_esperada": true,
+          "abstencao_prevista": true
+        },
+        {
+          "id": "FORA-309-02",
+          "pergunta": "Posso escolher outra empresa para fornecer minha energia?",
+          "abstencao_esperada": true,
+          "abstencao_prevista": true
+        },
+        {
+          "id": "FORA-309-03",
+          "pergunta": "Posso escolher meu fornecedor de energia?",
+          "abstencao_esperada": true,
+          "abstencao_prevista": true
+        },
+        {
+          "id": "FORA-309-04",
+          "pergunta": "Posso migrar para o mercado livre de energia?",
+          "abstencao_esperada": true,
+          "abstencao_prevista": true
+        },
+        {
+          "id": "FORA-309-05",
+          "pergunta": "Como fazer portabilidade da conta de luz?",
+          "abstencao_esperada": true,
+          "abstencao_prevista": true
+        }
+      ]
+    },
+    "combinado_161_limiar_030_congelado": {
+      "n": 161,
+      "limiar_congelado": 0.3,
+      "composicao": {
+        "golden_set": 120,
+        "independente": 36,
+        "escopo_negativo_309": 5
+      },
+      "global_limiar_030": {
+        "precisao": 0.9696969696969697,
+        "recall": 0.8888888888888888,
+        "f1": 0.927536231884058,
+        "acuracia": 0.968944099378882,
+        "vp": 32,
+        "fp": 1,
+        "fn": 4,
+        "vn": 124,
+        "ic95": {
+          "precisao": {
+            "estimativa": 0.9696969696969697,
+            "ic95_inf": 0.896551724137931,
+            "ic95_sup": 1.0
+          },
+          "recall": {
+            "estimativa": 0.8888888888888888,
+            "ic95_inf": 0.7777777777777778,
+            "ic95_sup": 0.975
+          },
+          "f1": {
+            "estimativa": 0.927536231884058,
+            "ic95_inf": 0.8529411764705882,
+            "ic95_sup": 0.9850746268656716
+          },
+          "acuracia": {
+            "estimativa": 0.968944099378882,
+            "ic95_inf": 0.937888198757764,
+            "ic95_sup": 0.9937888198757764
           }
         }
       }

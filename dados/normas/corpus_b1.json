@@ -21,7 +21,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": "Caput e incisos I–III. Os parágrafos do art. 177 foram alterados pela REN ANEEL 1.147/2025 e não foram transcritos."
+    "observacoes": "Caput e incisos I–III. Os parágrafos do art. 177 foram alterados pela REN ANEEL 1.147/2025 e não foram transcritos.",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-260",
@@ -45,7 +61,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": null
+    "observacoes": null,
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-281",
@@ -68,7 +100,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": null
+    "observacoes": null,
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-285",
@@ -92,7 +140,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": null
+    "observacoes": null,
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-289",
@@ -117,7 +181,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": null
+    "observacoes": null,
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-290",
@@ -141,7 +221,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": "§ 5º (SCEE, incluído pela REN ANEEL 1.059/2023) não transcrito."
+    "observacoes": "§ 5º (SCEE, incluído pela REN ANEEL 1.059/2023) não transcrito.",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-307",
@@ -164,7 +260,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": "§ 2º (redação da REN ANEEL 1.059/2023, SCEE) não transcrito. O texto não trata da incidência de bandeira sobre a tarifa social: ver a regra específica antes de concluir."
+    "observacoes": "§ 2º (redação da REN ANEEL 1.059/2023, SCEE) não transcrito. O texto não trata da incidência de bandeira sobre a tarifa social: ver a regra específica antes de concluir.",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-322",
@@ -188,7 +300,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": null
+    "observacoes": null,
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-323",
@@ -213,7 +341,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": "Os efeitos do prazo de 60 ciclos do inciso II estão suspensos pelo DSP ANEEL 2.006/2024. Verificar a situação atual antes de usar o prazo."
+    "observacoes": "Os efeitos do prazo de 60 ciclos do inciso II estão suspensos pelo DSP ANEEL 2.006/2024. Verificar a situação atual antes de usar o prazo.",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-324",
@@ -237,7 +381,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": null
+    "observacoes": null,
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-327",
@@ -265,7 +425,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": "§§ 1º e 3º (códigos de pagamento) não transcritos."
+    "observacoes": "§§ 1º e 3º (códigos de pagamento) não transcritos.",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-337",
@@ -292,7 +468,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": null
+    "observacoes": null,
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-338",
@@ -318,7 +510,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": null
+    "observacoes": null,
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-342",
@@ -345,7 +553,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": null
+    "observacoes": null,
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-343",
@@ -372,7 +596,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": "§ 2º (parcelas excluídas, inclui a contribuição de iluminação pública) teve várias redações e não foi transcrito; tags alinhadas aos parágrafos transcritos."
+    "observacoes": "§ 2º (parcelas excluídas, inclui a contribuição de iluminação pública) teve várias redações e não foi transcrito; tags alinhadas aos parágrafos transcritos.",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-347",
@@ -399,7 +639,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": null
+    "observacoes": null,
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-356",
@@ -427,7 +683,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": "§ 1º (redação da REN ANEEL 1.057/2023) não transcrito."
+    "observacoes": "§ 1º (redação da REN ANEEL 1.057/2023) não transcrito.",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-357",
@@ -454,7 +726,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": null
+    "observacoes": null,
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-358",
@@ -479,7 +767,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": null
+    "observacoes": null,
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-360",
@@ -508,7 +812,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": null
+    "observacoes": null,
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren1000-art-361",
@@ -535,7 +855,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto consolidado em www2.aneel.gov.br/cedoc/ren20211000.html",
-    "observacoes": null
+    "observacoes": null,
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "cdc-art-6",
@@ -562,7 +898,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto compilado em www2.camara.leg.br/legin/fed/lei/1990/lei-8078-11-setembro-1990-365086-normaatualizada-pl.html (o portal do Planalto bloqueia acesso automatizado)",
-    "observacoes": "Vigência: 180 dias após a publicação de 12/09/1990 (art. 118 do CDC), ou seja, 11/03/1991. Incisos transcritos: VI, VIII e X."
+    "observacoes": "Vigência: 180 dias após a publicação de 12/09/1990 (art. 118 do CDC), ou seja, 11/03/1991. Incisos transcritos: VI, VIII e X.",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "cdc-art-39",
@@ -588,7 +940,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto compilado em www2.camara.leg.br/legin/fed/lei/1990/lei-8078-11-setembro-1990-365086-normaatualizada-pl.html (o portal do Planalto bloqueia acesso automatizado)",
-    "observacoes": "Vigência: 180 dias após a publicação de 12/09/1990 (art. 118 do CDC), ou seja, 11/03/1991. O caput foi alterado pela Lei 8.884/1994; apenas incisos V e VI transcritos."
+    "observacoes": "Vigência: 180 dias após a publicação de 12/09/1990 (art. 118 do CDC), ou seja, 11/03/1991. O caput foi alterado pela Lei 8.884/1994; apenas incisos V e VI transcritos.",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "cdc-art-42",
@@ -614,7 +982,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto compilado em www2.camara.leg.br/legin/fed/lei/1990/lei-8078-11-setembro-1990-365086-normaatualizada-pl.html (o portal do Planalto bloqueia acesso automatizado)",
-    "observacoes": "Vigência: 180 dias após a publicação de 12/09/1990 (art. 118 do CDC), ou seja, 11/03/1991."
+    "observacoes": "Vigência: 180 dias após a publicação de 12/09/1990 (art. 118 do CDC), ou seja, 11/03/1991.",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "cdc-art-42-pu",
@@ -641,7 +1025,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-09",
     "fonte_conferencia": "Texto compilado em www2.camara.leg.br/legin/fed/lei/1990/lei-8078-11-setembro-1990-365086-normaatualizada-pl.html (o portal do Planalto bloqueia acesso automatizado)",
-    "observacoes": "Vigência: 180 dias após a publicação de 12/09/1990 (art. 118 do CDC), ou seja, 11/03/1991."
+    "observacoes": "Vigência: 180 dias após a publicação de 12/09/1990 (art. 118 do CDC), ou seja, 11/03/1991.",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "df7888-art-1",
@@ -689,7 +1089,21 @@
       "competencia",
       "calculada por kwh",
       "por kwh",
-      "proporcional ao consumo"
+      "proporcional ao consumo",
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
     ],
     "conferido": "sim",
     "conferido_em": "2026-11-09",
@@ -742,7 +1156,21 @@
       "competencia",
       "calculada por kwh",
       "por kwh",
-      "proporcional ao consumo"
+      "proporcional ao consumo",
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
     ],
     "conferido": "sim",
     "conferido_em": "2026-11-09",
@@ -797,7 +1225,21 @@
       "competencia",
       "calculada por kwh",
       "por kwh",
-      "proporcional ao consumo"
+      "proporcional ao consumo",
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
     ],
     "conferido": "sim",
     "conferido_em": "2026-11-09",
@@ -835,7 +1277,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-16",
     "fonte_conferencia": "PDF oficial da ANEEL aren2021956_prodist_modulo_8_v13.pdf vinculado em gov.br/aneel (vigência base da REN 956/2021: 01/01/2022)",
-    "observacoes": "Equações 29 a 33 omitidas por serem notação matemática. Redação consolidada do Módulo 8 conforme o PDF oficial (versão 13), que já traz o indicador DISE."
+    "observacoes": "Equações 29 a 33 omitidas por serem notação matemática. Redação consolidada do Módulo 8 conforme o PDF oficial (versão 13), que já traz o indicador DISE.",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren956-mod8-s82-178-179",
@@ -866,7 +1324,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-11",
     "fonte_conferencia": "PDF oficial da ANEEL aren2021956_prodist_modulo_8_v13.pdf vinculado em gov.br/aneel",
-    "observacoes": null
+    "observacoes": null,
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren956-mod8-s82-214-216",
@@ -898,7 +1372,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-11",
     "fonte_conferencia": "PDF oficial da ANEEL aren2021956_prodist_modulo_8_v13.pdf vinculado em gov.br/aneel",
-    "observacoes": "Resumo das Tabelas 4 e 5 do Anexo 8.B omitindo os limites de DISE e as faixas intermediárias linha a linha."
+    "observacoes": "Resumo das Tabelas 4 e 5 do Anexo 8.B omitindo os limites de DISE e as faixas intermediárias linha a linha.",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "ren956-mod8-s82-219-227",
@@ -930,7 +1420,26 @@
     "conferido": "sim",
     "conferido_em": "2026-11-11",
     "fonte_conferencia": "PDF oficial da ANEEL aren2021956_prodist_modulo_8_v13.pdf vinculado em gov.br/aneel",
-    "observacoes": "Itens 221 (dupla redação com alteração escalonada da REN 1.147/2025), 225 e 225.1 (equações e baixa renda) omitidos até confirmação pontual da data de efeito de cada dispositivo da REN 1.147/2025."
+    "observacoes": "Itens 221 (dupla redação com alteração escalonada da REN 1.147/2025), 225 e 225.1 (equações e baixa renda) omitidos até confirmação pontual da data de efeito de cada dispositivo da REN 1.147/2025.",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade",
+      "troca de medidor",
+      "leituras do medidor",
+      "consumo calculado pelas leituras"
+    ]
   },
   {
     "id": "ren956-mod8-s82-234-235",
@@ -960,7 +1469,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-11",
     "fonte_conferencia": "PDF oficial da ANEEL aren2021956_prodist_modulo_8_v13.pdf vinculado em gov.br/aneel",
-    "observacoes": null
+    "observacoes": null,
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "reh3614-art-2",
@@ -988,7 +1513,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-11",
     "fonte_conferencia": "Texto conferido em cópia integral da REH 3.614/2026 (Leis.org) e cruzado contra dados/tarifas/aneel_neoenergia_brasilia_b1_2026.xlsx (www2.aneel.gov.br retorna HTTP 403 automático)",
-    "observacoes": "DOU de 22/10/2026, seção 1, p. 61 (Processo nº 48500.030189/2025-17); reajuste médio provisório de 1,92% conforme decisão da diretoria da ANEEL."
+    "observacoes": "DOU de 22/10/2026, seção 1, p. 61 (Processo nº 48500.030189/2025-17); reajuste médio provisório de 1,92% conforme decisão da diretoria da ANEEL.",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "reh3614-art-3",
@@ -1017,7 +1558,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-11",
     "fonte_conferencia": "Texto conferido em cópia integral da REH 3.614/2026 (Leis.org) e vigência validada na planilha oficial dados/tarifas/aneel_neoenergia_brasilia_b1_2026.xlsx",
-    "observacoes": "Inciso I (UHE Paranoá 2027–2028) e §§ 1º e 2º omitidos. A REH determina somar à TE o adicional de bandeira amarela ou vermelha, mas o valor monetário do adicional vem de ato específico separado da ANEEL."
+    "observacoes": "Inciso I (UHE Paranoá 2027–2028) e §§ 1º e 2º omitidos. A REH determina somar à TE o adicional de bandeira amarela ou vermelha, mas o valor monetário do adicional vem de ato específico separado da ANEEL.",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "reh3614-art-5",
@@ -1046,7 +1603,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-11",
     "fonte_conferencia": "Texto conferido em cópia integral da REH 3.614/2026 (Leis.org); www2.aneel.gov.br retorna HTTP 403 automático",
-    "observacoes": "Esclarece que apenas o desconto do inciso II do art. 1º do Decreto nº 7.891/2013 (baixa renda) incide sobre o adicional de Bandeira Tarifária Amarela ou Vermelha."
+    "observacoes": "Esclarece que apenas o desconto do inciso II do art. 1º do Decreto nº 7.891/2013 (baixa renda) incide sobre o adicional de Bandeira Tarifária Amarela ou Vermelha.",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "reh3614-art-11",
@@ -1073,7 +1646,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-11",
     "fonte_conferencia": "Texto conferido em cópia integral da REH 3.614/2026 (Leis.org); www2.aneel.gov.br retorna HTTP 403 automático",
-    "observacoes": null
+    "observacoes": null,
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "reh3614-tab2-b1",
@@ -1102,7 +1691,23 @@
     "conferido": "sim",
     "conferido_em": "2026-11-11",
     "fonte_conferencia": "Tabela 2/3 da REH 3.614/2026 conferidas ao centavo contra a planilha oficial da ANEEL dados/tarifas/aneel_neoenergia_brasilia_b1_2026.xlsx",
-    "observacoes": "Valores em R$/MWh sem tributos (ICMS, PIS/Pasep e Cofins). Dividir por 1.000 para obter R$/kWh (ex.: B1 Convencional = R$ 0,45347/kWh TUSD + R$ 0,38082/kWh TE = R$ 0,83429/kWh)."
+    "observacoes": "Valores em R$/MWh sem tributos (ICMS, PIS/Pasep e Cofins). Dividir por 1.000 para obter R$/kWh (ex.: B1 Convencional = R$ 0,45347/kWh TUSD + R$ 0,38082/kWh TE = R$ 0,83429/kWh).",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   },
   {
     "id": "reh3614-tab5-servicos",
@@ -1131,6 +1736,22 @@
     "conferido": "sim",
     "conferido_em": "2026-11-11",
     "fonte_conferencia": "Texto conferido em cópia integral da REH 3.614/2026 (Leis.org); www2.aneel.gov.br retorna HTTP 403 automático",
-    "observacoes": "Selecionados os principais itens do Grupo B da Tabela 5 (demais serviços específicos e Grupo A omitidos)."
+    "observacoes": "Selecionados os principais itens do Grupo B da Tabela 5 (demais serviços específicos e Grupo A omitidos).",
+    "nao_cobre": [
+      "trocar de distribuidora",
+      "troca de distribuidora",
+      "mudar de distribuidora",
+      "escolher distribuidora",
+      "escolher outra distribuidora",
+      "escolher outra empresa",
+      "outra empresa para fornecer",
+      "escolher fornecedor",
+      "escolher meu fornecedor",
+      "trocar de fornecedor",
+      "trocar de concessionaria",
+      "mudar de concessionaria",
+      "mercado livre",
+      "portabilidade"
+    ]
   }
 ]

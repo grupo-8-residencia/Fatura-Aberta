@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Anotação Cega T5 — Rubrica #190 (Fatura Aberta)</title>
+<style>
+  :root { color-scheme: light; font-family: system-ui, -apple-system, sans-serif; }
+  body { max-width: 960px; margin: 0 auto; padding: 1.5rem; background: #f8fafc; color: #0f172a; }
+  header, .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 1.25rem; margin-bottom: 1rem; }
+  h1 { margin-top: 0; font-size: 1.35rem; }
+  .meta { font-size: 0.9rem; color: #475569; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+  .box { background: #f1f5f9; border-left: 4px solid #0284c7; padding: 0.85rem; border-radius: 6px; white-space: pre-wrap; margin: 0.75rem 0; }
+  .fonte { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem; margin: 0.5rem 0; font-size: 0.9rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.75rem; margin-top: 0.75rem; }
+  label { display: block; font-weight: 600; font-size: 0.88rem; margin-bottom: 0.25rem; }
+  select, input[type="text"], textarea { width: 100%; box-sizing: border-box; padding: 0.5rem; border: 1px solid #94a3b8; border-radius: 6px; font: inherit; }
+  textarea { min-height: 70px; resize: vertical; }
+  .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 1rem; }
+  button { padding: 0.55rem 1rem; border-radius: 6px; border: 1px solid #0284c7; background: #0284c7; color: #fff; font-weight: 600; cursor: pointer; }
+  button.sec { background: #fff; color: #0f172a; border-color: #94a3b8; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  .badge { display: inline-block; padding: 0.2rem 0.55rem; border-radius: 999px; font-size: 0.8rem; background: #e0f2fe; color: #0369a1; font-weight: 600; }
+  .warn { background: #fef3c7; border: 1px solid #f59e0b; padding: 0.65rem; border-radius: 6px; font-size: 0.88rem; margin-top: 0.5rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Anotação Cega — Fundamentação Independente T5 (#190)</h1>
+  <div class="meta">
+    <span class="badge" id="etapaBadge"></span>
+    <span id="progresso"></span>
+    <label style="margin:0">Seu identificador (anotador):
+      <input type="text" id="anotadorInput" placeholder="ex.: pedrohpsantos" style="width:180px;display:inline-block" />
+    </label>
+  </div>
+  <div class="warn">
+    Avalie cada item de forma independente, sem consultar o veredito do Auditor nem conversar com a outra pessoa anotadora.
+    Se não houver citação, marque <strong>indeterminado</strong> em <em>Relevância da citação</em>.
+  </div>
+  <div class="actions">
+    <button class="sec" id="prevBtn">← Anterior</button>
+    <select id="jumpSelect" style="width:auto"></select>
+    <button class="sec" id="nextBtn">Próximo →</button>
+    <button id="exportBtn">Baixar CSV UTF-8</button>
+  </div>
+</header>
+
+<main id="itemCard" class="card"></main>
+
+<script>
+const PACOTE = __PACOTE__;
+const STORAGE_KEY = "fa_t5_190_" + (PACOTE.etapa || "etapa") + "_" + (PACOTE.semente || "0");
+let estado = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{"anotador":"","respostas":{}}');
+let idx = 0;
+
+function salvar() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(estado));
+  atualizarProgresso();
+}
+
+function completo(r) {
+  return r && r.fundamentacao && r.relevancia_citacao && r.correcao_explicacao && (r.justificativa || "").trim();
+}
+
+function atualizarProgresso() {
+  const total = PACOTE.itens.length;
+  const feitos = PACOTE.itens.filter(it => completo(estado.respostas[it.id_cego])).length;
+  document.getElementById("progresso").textContent = `Concluídos: ${feitos}/${total}`;
+  const sel = document.getElementById("jumpSelect");
+  sel.innerHTML = "";
+  PACOTE.itens.forEach((it, i) => {
+    const opt = document.createElement("option");
+    opt.value = String(i);
+    opt.textContent = `${it.id_cego}${completo(estado.respostas[it.id_cego]) ? " ✓" : ""}`;
+    if (i === idx) opt.selected = true;
+    sel.appendChild(opt);
+  });
+}
+
+function esc(s) {
+  return String(s || "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+}
+
+function renderFontes(titulo, lista) {
+  if (!lista || !lista.length) return `<p><strong>${titulo}:</strong> nenhuma.</p>`;
+  return `<p><strong>${titulo}:</strong></p>` + lista.map(f =>
+    `<div class="fonte"><strong>[${esc(f.id)}]</strong> ${esc(f.ato)}, ${esc(f.dispositivo)} ` +
+    `(vigência: ${esc(f.vigencia_inicio)} a ${esc(f.vigencia_fim)})<br/>${esc(f.texto)}</div>`
+  ).join("");
+}
+
+function renderItem() {
+  const it = PACOTE.itens[idx];
+  const r = estado.respostas[it.id_cego] || {
+    fundamentacao: "", relevancia_citacao: it.tem_citacao ? "" : "indeterminado",
+    correcao_explicacao: "", trecho: "", fontes_consultadas: "", justificativa: ""
+  };
+  const textoResp = it.resposta_candidata !== undefined ? it.resposta_candidata : it.resposta_publicada;
+  const rotuloResp = it.resposta_candidata !== undefined ? "Resposta candidata (pré-Auditor)" : "Resposta publicada (T5)";
+  const relOpts = it.tem_citacao
+    ? '<option value="">-- escolha --</option><option value="sim">sim</option><option value="não">não</option><option value="indeterminado">indeterminado</option>'
+    : '<option value="indeterminado">indeterminado (sem citação)</option><option value="não">não</option>';
+
+  document.getElementById("itemCard").innerHTML = `
+    <div class="meta"><strong>${esc(it.id_cego)}</strong> · Data de referência: <code>${esc(it.data_referencia)}</code></div>
+    <p><strong>Pergunta:</strong> ${esc(it.pergunta)}</p>
+    <p><strong>${rotuloResp}:</strong></p>
+    <div class="box">${esc(textoResp)}</div>
+    ${renderFontes("Fontes citadas", it.fontes_citadas)}
+    ${it.outras_fontes_recuperadas ? renderFontes("Outras fontes recuperadas no contexto", it.outras_fontes_recuperadas) : ""}
+    <hr />
+    <div class="grid">
+      <div>
+        <label for="f_fund">Fundamentação factual</label>
+        <select id="f_fund">
+          <option value="">-- escolha --</option>
+          <option value="sim">sim</option>
+          <option value="não">não</option>
+          <option value="indeterminado">indeterminado</option>
+          <option value="não aplicável">não aplicável (abstenção sem afirmação material)</option>
+        </select>
+      </div>
+      <div>
+        <label for="f_rel">Relevância da citação</label>
+        <select id="f_rel">${relOpts}</select>
+      </div>
+      <div>
+        <label for="f_corr">Correção da explicação</label>
+        <select id="f_corr">
+          <option value="">-- escolha --</option>
+          <option value="sim">sim</option>
+          <option value="não">não</option>
+          <option value="indeterminado">indeterminado</option>
+        </select>
+      </div>
+    </div>
+    <div class="grid">
+      <div>
+        <label for="f_fontes">IDs das fontes consultadas</label>
+        <input type="text" id="f_fontes" value="${esc(r.fontes_consultadas)}" placeholder="ex.: ren1000-art-323" />
+      </div>
+      <div>
+        <label for="f_trecho">Trecho da resposta que sustenta o rótulo</label>
+        <input type="text" id="f_trecho" value="${esc(r.trecho)}" />
+      </div>
+    </div>
+    <div style="margin-top:0.75rem">
+      <label for="f_just">Justificativa curta (obrigatória)</label>
+      <textarea id="f_just">${esc(r.justificativa)}</textarea>
+    </div>
+  `;
+  document.getElementById("f_fund").value = r.fundamentacao;
+  document.getElementById("f_rel").value = r.relevancia_citacao;
+  document.getElementById("f_corr").value = r.correcao_explicacao;
+
+  const atualizar = () => {
+    estado.respostas[it.id_cego] = {
+      fundamentacao: document.getElementById("f_fund").value,
+      relevancia_citacao: document.getElementById("f_rel").value,
+      correcao_explicacao: document.getElementById("f_corr").value,
+      trecho: document.getElementById("f_trecho").value,
+      fontes_consultadas: document.getElementById("f_fontes").value,
+      justificativa: document.getElementById("f_just").value,
+    };
+    salvar();
+  };
+  ["f_fund","f_rel","f_corr","f_trecho","f_fontes","f_just"].forEach(id => {
+    document.getElementById(id).addEventListener("input", atualizar);
+    document.getElementById(id).addEventListener("change", atualizar);
+  });
+  document.getElementById("prevBtn").disabled = idx === 0;
+  document.getElementById("nextBtn").disabled = idx === PACOTE.itens.length - 1;
+  atualizarProgresso();
+}
+
+function csvEsc(v) {
+  const s = String(v || "");
+  return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+
+document.getElementById("etapaBadge").textContent = PACOTE.etapa || "t5";
+const anotInput = document.getElementById("anotadorInput");
+anotInput.value = estado.anotador || "";
+anotInput.addEventListener("input", () => { estado.anotador = anotInput.value.trim(); salvar(); });
+document.getElementById("prevBtn").onclick = () => { if (idx > 0) { idx--; renderItem(); } };
+document.getElementById("nextBtn").onclick = () => { if (idx < PACOTE.itens.length - 1) { idx++; renderItem(); } };
+document.getElementById("jumpSelect").onchange = (e) => { idx = Number(e.target.value); renderItem(); };
+document.getElementById("exportBtn").onclick = () => {
+  const cols = ["id_cego","fundamentacao","relevancia_citacao","correcao_explicacao","trecho","fontes_consultadas","justificativa","anotador"];
+  const linhas = [cols.join(",")];
+  PACOTE.itens.forEach(it => {
+    const r = estado.respostas[it.id_cego] || {};
+    const vals = [it.id_cego, r.fundamentacao, r.relevancia_citacao, r.correcao_explicacao, r.trecho, r.fontes_consultadas, r.justificativa, estado.anotador];
+    linhas.push(vals.map(csvEsc).join(","));
+  });
+  const blob = new Blob([linhas.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `t5-${PACOTE.etapa || "amostra"}-${estado.anotador || "anotador"}.csv`;
+  a.click();
+};
+
+renderItem();
+</script>
+</body>
+</html>

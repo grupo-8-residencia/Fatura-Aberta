@@ -40,6 +40,53 @@ ENTRADA_INDEPENDENTE = ANOTACOES / "abstencao-independente-36.csv"
 SAIDA = RESULTADOS / "s2s3-abstencao-teste.json"
 LIMIARES = (0.20, 0.25, LIMIAR_PADRAO)
 ROTULOS_ABSTENCAO = ("abster", "responder")
+CASOS_ESCOPO_NEGATIVO_309: tuple[dict[str, Any], ...] = (
+    {
+        "id": "FORA-309-01",
+        "tipo": "fora_do_corpus",
+        "categoria": "escopo_fornecedor",
+        "data_referencia": "2026-12-09",
+        "subgrupo": "B1",
+        "pergunta": "Posso trocar de distribuidora de energia?",
+        "abstencao_esperada": True,
+    },
+    {
+        "id": "FORA-309-02",
+        "tipo": "fora_do_corpus",
+        "categoria": "escopo_fornecedor",
+        "data_referencia": "2026-12-09",
+        "subgrupo": "B1",
+        "pergunta": "Posso escolher outra empresa para fornecer minha energia?",
+        "abstencao_esperada": True,
+    },
+    {
+        "id": "FORA-309-03",
+        "tipo": "fora_do_corpus",
+        "categoria": "escopo_fornecedor",
+        "data_referencia": "2026-12-09",
+        "subgrupo": "B1",
+        "pergunta": "Posso escolher meu fornecedor de energia?",
+        "abstencao_esperada": True,
+    },
+    {
+        "id": "FORA-309-04",
+        "tipo": "fora_do_corpus",
+        "categoria": "escopo_fornecedor",
+        "data_referencia": "2026-12-09",
+        "subgrupo": "B1",
+        "pergunta": "Posso migrar para o mercado livre de energia?",
+        "abstencao_esperada": True,
+    },
+    {
+        "id": "FORA-309-05",
+        "tipo": "fora_do_corpus",
+        "categoria": "escopo_fornecedor",
+        "data_referencia": "2026-12-09",
+        "subgrupo": "B1",
+        "pergunta": "Como fazer portabilidade da conta de luz?",
+        "abstencao_esperada": True,
+    },
+)
 
 
 def _ic_abstencao(
@@ -285,6 +332,53 @@ def rodar() -> dict[str, Any]:
         caminho_csv=ENTRADA_INDEPENDENTE,
         perguntas_proibidas=perguntas_anteriores,
     )
+
+    casos_309 = list(CASOS_ESCOPO_NEGATIVO_309)
+    prev_309 = _previsoes(indice, casos_309, (LIMIAR_PADRAO,))
+    resultados["casos_escopo_negativo_309"] = {
+        "n": len(casos_309),
+        "limiar_congelado": LIMIAR_PADRAO,
+        "global_limiar_030": _metricas(casos_309, prev_309)[f"limiar={LIMIAR_PADRAO}"],
+        "itens": [
+            {
+                "id": item["id"],
+                "pergunta": item["pergunta"],
+                "abstencao_esperada": True,
+                "abstencao_prevista": prev_309[LIMIAR_PADRAO][idx],
+            }
+            for idx, item in enumerate(casos_309)
+        ],
+    }
+
+    ind_linhas = ler_conjunto_independente(ENTRADA_INDEPENDENTE)
+    itens_ind = [
+        {
+            "id": r["item_id"],
+            "pergunta": r["pergunta"],
+            "data_referencia": r["data_referencia"],
+            "abstencao_esperada": (
+                r["veredito_humano_1"].strip() == "abster"
+                if not r.get("veredito_humano_2", "").strip()
+                else (
+                    r["veredito_humano_1"].strip() == "abster"
+                    and r["veredito_humano_2"].strip() == "abster"
+                )
+            ),
+        }
+        for r in ind_linhas
+    ]
+    combinado_161 = [*cal, *teste, *itens_ind, *casos_309]
+    prev_161 = _previsoes(indice, combinado_161, (LIMIAR_PADRAO,))
+    resultados["combinado_161_limiar_030_congelado"] = {
+        "n": len(combinado_161),
+        "limiar_congelado": LIMIAR_PADRAO,
+        "composicao": {
+            "golden_set": len(cal) + len(teste),
+            "independente": len(itens_ind),
+            "escopo_negativo_309": len(casos_309),
+        },
+        "global_limiar_030": _metricas(combinado_161, prev_161)[f"limiar={LIMIAR_PADRAO}"],
+    }
 
     return {
         "cabecalho": cabecalho(indice, limiar=LIMIAR_PADRAO, top_k=5),

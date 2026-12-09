@@ -337,3 +337,8 @@ def test_conjunto_independente_abstencao_e_disjunto_e_mede_limiar_030_congelado(
     assert glob["ic95"]["f1"]["ic95_inf"] <= glob["f1"] <= glob["ic95"]["f1"]["ic95_sup"]
     versionado = json.loads(aat.SAIDA.read_text(encoding="utf-8"))
     assert versionado["resultados"] == saida["resultados"]
+    casos_309 = saida["resultados"]["casos_escopo_negativo_309"]
+    assert casos_309["n"] == 5
+    assert casos_309["global_limiar_030"]["recall"] == 1.0
+    comb = saida["resultados"]["combinado_161_limiar_030_congelado"]["global_limiar_030"]
+    assert comb["f1"] >= 0.90

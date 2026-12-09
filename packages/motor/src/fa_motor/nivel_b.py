@@ -439,7 +439,14 @@ def checar_tusd_te(
             )
         ]
     esperado_achado = tarifa_cobrada if confere else tarifa_esperada
-    impressa = f"A tarifa {rotulo} sem tributos impressa na fatura (R$ {tarifa_cobrada}/kWh)"
+    tarifa_cobrada_txt = f"{tarifa_cobrada.normalize():f}"
+    if "." in tarifa_cobrada_txt:
+        int_c, frac_c = tarifa_cobrada_txt.split(".", 1)
+        if len(frac_c) < 5:
+            tarifa_cobrada_txt = f"{int_c}.{frac_c.ljust(5, '0')}"
+    else:
+        tarifa_cobrada_txt = f"{tarifa_cobrada_txt}.00000"
+    impressa = f"A tarifa {rotulo} sem tributos impressa na fatura (R$ {tarifa_cobrada_txt}/kWh)"
     descricao = (
         f"{impressa} confere com a Tarifa de Aplicação sem tributos da tabela oficial "
         f"(R$ {tarifa_esperada}/kWh — {meta_linha})."
