@@ -147,6 +147,7 @@ nav:
       - Demonstração da S5: operacao/demo-s5.md
       - Demonstração da S6: operacao/demo-s6.md
       - Plano de contingência offline (S7): operacao/plano-offline-s7.md
+      - Validação técnica da demonstração (S7): operacao/validacao-offline-s7.md
       - Roteiro de apresentação (S7): operacao/roteiro-apresentacao-s7.md
       - Execução com Ollama local: operacao/ollama-local.md
       - Sistemas suportados: operacao/sistemas-suportados.md
