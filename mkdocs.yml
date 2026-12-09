@@ -132,6 +132,7 @@ nav:
       - Métricas: avaliacao/metricas.md
       - Golden set: avaliacao/golden-set.md
       - Como anotar: avaliacao/anotacao.md
+      - Rubrica independente T5 (S7): avaliacao/rubrica-fundamentacao-t5.md
       - Divergências do golden set: avaliacao/divergencias-golden-set.md
       - Resultados: avaliacao/resultados.md
       - Relatório S3 (LLM × RAG): avaliacao/relatorio-s3-final.md

@@ -1,4 +1,5 @@
 import asyncio
+import json
 from datetime import date
 from decimal import Decimal
 
@@ -6,9 +7,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 import fa_api.main as api_main
-from fa_agentes import Persona
+from fa_agentes import Orquestrador, Persona
+from fa_agentes.llm import ClienteFalso
 from fa_api.main import _executar_agentes, app
 from fa_contratos import Achado, Fatura, ItemFatura
+from fa_rag import EmbedderHash, IndiceHibrido
 
 
 def test_saude_responde_ok() -> None:
@@ -224,6 +227,42 @@ def test_perguntar_com_fatura_devolve_achados_e_campos_sem_quebrar_o_schema_anti
     assert resposta.status_code == 200 and corpo["modo"] == "fatura"
     assert corpo["achados_motor"] and corpo["campos_fatura"]["consumo_kwh"] == "50"
     assert {"resposta", "mensagem", "persona", "citacoes", "abstencao", "rastro"} <= set(corpo)
+
+
+@pytest.mark.parametrize("modo", ["texto", "fatura"])
+def test_perguntar_barra_garantia_juridica_integral_da_fatura(
+    modo: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    texto = "A sua fatura está de acordo com a lei"
+    gerador = ClienteFalso(
+        json.dumps({"afirmacoes": [{"texto": texto, "fontes": ["ren1000-art-285"]}]})
+    )
+    orquestrador = Orquestrador(IndiceHibrido.do_corpus(embedder=EmbedderHash()), gerador)
+    monkeypatch.setattr(api_main, "obter_orquestrador", lambda: orquestrador)
+    pedido: dict[str, object] = {
+        "pergunta": (
+            "Como a distribuidora deve faturar o consumo quando a leitura "
+            "fica fora do intervalo de 27 a 33 dias?"
+        ),
+        "persona": "celina",
+    }
+    if modo == "fatura":
+        pedido["fatura"] = _fatura_json()
+    else:
+        pedido["data_referencia"] = "2026-03-01"
+
+    resposta = TestClient(api_main.app).post("/perguntar", json=pedido)
+
+    assert resposta.status_code == 200
+    corpo = resposta.json()
+    assert corpo["modo"] == modo
+    assert corpo["origem"] == "pesquisador_extrativo"
+    assert any(c["dispositivo"] == "art. 285" for c in corpo["citacoes"])
+    assert any(
+        passo["agente"] == "Auditor" and "linguagem_proibida" in passo["detalhe"]
+        for passo in corpo["rastro"]
+    )
+    assert texto not in corpo["resposta"] and texto not in corpo["mensagem"]
 
 
 def test_saida_com_termo_vedado_e_substituida_pela_guarda_rf15() -> None:
