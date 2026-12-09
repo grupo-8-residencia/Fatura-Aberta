@@ -89,13 +89,17 @@
 
 .guide-terms {
   display: grid;
-  gap: 16px;
+  gap: 24px;
+}
+
+.guide-terms > div:last-child {
+  display: grid;
+  gap: 20px;
 }
 
 .guide-terms section {
-  padding: 16px;
-  border: 1px solid var(--color-divider);
-  border-radius: var(--raio-grande);
+  padding-block: 4px 20px;
+  border-bottom: 1px solid var(--color-divider);
 }
 
 .guide-terms h3 {
@@ -106,6 +110,47 @@
 .guide-terms p {
   margin: 8px 0 0;
   color: var(--color-text-secondary);
+}
+
+.guide-intro {
+  padding: 16px;
+  border: 1px solid var(--color-hero-border);
+  border-radius: var(--raio-grande);
+  background: var(--color-hero-surface);
+}
+
+.guide-intro .faisca {
+  max-width: 300px;
+  margin-inline: auto;
+}
+
+.guide-intro .faisca-illustration {
+  width: 88px;
+  height: 99px;
+}
+
+.guide-glossary {
+  margin: 0;
+}
+
+.guide-glossary > div {
+  padding-block: 14px;
+  border-top: 1px solid var(--color-divider);
+}
+
+.guide-glossary dt {
+  color: var(--color-primary);
+  font-weight: 800;
+}
+
+.guide-glossary dd {
+  margin: 4px 0 0;
+  color: var(--color-text-secondary);
+}
+
+.guide-glossary abbr {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
 }
 
 .aviso-conformidade {

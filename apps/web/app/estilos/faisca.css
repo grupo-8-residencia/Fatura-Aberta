@@ -1,5 +1,4 @@
-/* Faísca, o mascote: ilustração completa do Sistema Visual (Figma Make), com cores próprias
-   (o desenho é decorativo e tem aria-hidden; o texto do balão carrega o significado). */
+/* Faísca: formas e expressões inspiradas em um vagalume, sempre acompanhado por texto. */
 
 .faisca {
   display: flex;
@@ -11,14 +10,17 @@
 
 .faisca-illustration {
   width: 112px;
-  height: 112px;
+  height: 126px;
   overflow: hidden;
-  border-radius: var(--raio-grande);
 }
 
-/* Halo em cor sólida: a mistura do âmbar com o fundo de cada tema (o projeto não usa transparência). */
+.faisca-character {
+  filter: url("#faisca-shadow-3d");
+}
+
 .faisca-halo {
   fill: var(--faisca-halo);
+  opacity: 0.72;
 }
 
 .faisca--alert .faisca-halo {
@@ -33,17 +35,17 @@
 }
 
 .faisca-wings path {
-  fill: #7fe0c0;
-  stroke: #0a2227;
+  fill: url("#faisca-wing-3d");
+  stroke: #2f9f7d;
   stroke-linejoin: round;
-  stroke-width: 2.5;
+  stroke-width: 2;
 }
 
-.faisca-elytra path {
-  fill: #0e3b43;
-  stroke: #0a2227;
-  stroke-linejoin: round;
-  stroke-width: 3;
+.faisca-wings .faisca-wing-detail {
+  fill: none;
+  stroke: #ffffff;
+  stroke-linecap: round;
+  stroke-width: 1.5;
 }
 
 .faisca-limbs path,
@@ -52,12 +54,18 @@
   stroke: var(--faisca-membros);
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 2.5;
+  stroke-width: 6;
 }
 
 .faisca-limbs > circle,
 .faisca-legs circle {
   fill: var(--faisca-membros);
+}
+
+.faisca-legs ellipse {
+  fill: #2a1a12;
+  stroke: #120b07;
+  stroke-width: 1.5;
 }
 
 .faisca-hand-rays path {
@@ -73,90 +81,114 @@
 }
 
 .faisca-abdomen {
-  fill: #f5b83d;
-  stroke: #0a2227;
-  stroke-width: 3;
+  fill: url("#faisca-abdomen-3d");
+  stroke: #3b2818;
+  stroke-width: 4;
 }
 
 .faisca-abdomen-highlight {
-  fill: #ffe2a3;
+  fill: #ffffff;
+  opacity: 0.72;
 }
 
-.faisca-abdomen-segment {
-  fill: none;
-  stroke: #e9a73a;
-  stroke-linecap: round;
-  stroke-width: 2;
+.faisca-abdomen-glow {
+  fill: url("#faisca-glow-3d");
+  filter: url("#faisca-glow-filter");
 }
 
-.faisca-thorax {
-  fill: #e9a73a;
-  stroke: #0a2227;
-  stroke-width: 3;
+.faisca-abdomen-reflection {
+  fill: #ffffff;
+  opacity: 0.28;
+}
+
+.faisca-abdomen-spark {
+  fill: #fff4c5;
 }
 
 .faisca-head {
-  fill: #ffd77a;
-  stroke: #0a2227;
-  stroke-width: 3;
+  fill: url("#faisca-head-3d");
+  stroke: #1f1711;
+  stroke-width: 4;
+}
+
+.faisca-head-highlight {
+  fill: #ffffff;
+  opacity: 0.1;
+  transform: rotate(-12deg);
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .faisca-antennae path {
   fill: none;
   stroke: var(--faisca-membros);
   stroke-linecap: round;
-  stroke-width: 2.5;
+  stroke-width: 5;
 }
 
 .faisca-antennae circle {
-  fill: #f5b83d;
-  stroke: #0a2227;
+  fill: url("#faisca-bulb-3d");
+  filter: url("#faisca-glow-filter");
+  stroke: #d88b00;
   stroke-width: 2;
 }
 
-.faisca-eye-white {
+.faisca-antennae .faisca-antenna-shine {
   fill: #ffffff;
-  stroke: #0a2227;
-  stroke-width: 2.5;
+  stroke: none;
+}
+
+.faisca-eye-white {
+  fill: url("#faisca-eye-3d");
+  stroke: #1f1711;
+  stroke-width: 3;
 }
 
 .faisca-pupil {
-  fill: #0a2227;
+  fill: url("#faisca-pupil-3d");
 }
 
-.faisca-eye-shine {
+.faisca-eye-shine,
+.faisca-eye-glint {
   fill: #ffffff;
 }
 
 .faisca-cheek {
-  fill: #f3a26b;
+  fill: #8d4e3a;
+  opacity: 0.82;
+}
+
+.faisca-ground-shadow {
+  fill: #130c08;
+  opacity: 0.28;
+  filter: blur(2px);
 }
 
 .faisca-mouth,
 .faisca-brow {
   fill: none;
-  stroke: #0a2227;
+  stroke: #ffffff;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 2;
 }
 
 .faisca-alert-mouth {
-  fill: #faf8f3;
-  stroke: #0a2227;
+  fill: #ef6b68;
+  stroke: #1f1711;
   stroke-width: 2;
 }
 
 .faisca-happy-face > path:first-child {
   fill: none;
-  stroke: #0a2227;
+  stroke: #ffffff;
   stroke-linecap: round;
   stroke-width: 2.5;
 }
 
 .faisca-happy-mouth {
-  fill: #0a2227;
-  stroke: #0a2227;
+  fill: #ef6b68;
+  stroke: #1f1711;
   stroke-linejoin: round;
   stroke-width: 2;
 }
@@ -196,7 +228,7 @@
   min-height: 48px;
   margin-top: 8px;
   padding: 8px 10px;
-  border: 1px solid #0a2227;
+  border: 1px solid #d8c9a6;
   border-radius: var(--raio-grande);
   background: #faf8f3;
   color: #0a2227;
@@ -211,8 +243,8 @@
   left: calc(50% - 6px);
   width: 11px;
   height: 11px;
-  border-top: 1px solid #0a2227;
-  border-left: 1px solid #0a2227;
+  border-top: 1px solid #d8c9a6;
+  border-left: 1px solid #d8c9a6;
   background: #faf8f3;
   content: "";
   transform: rotate(45deg);

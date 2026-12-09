@@ -1,0 +1,10 @@
+{
+  "installOn": [
+    "pyproject.toml",
+    "uv.lock",
+    "apps/*/pyproject.toml",
+    "packages/*/pyproject.toml",
+    "apps/web/package.json",
+    "apps/web/package-lock.json"
+  ]
+}

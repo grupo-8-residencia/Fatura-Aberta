@@ -12,8 +12,13 @@ test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
   await expect(page.getByText("Nenhuma fatura enviada ainda. Comece com PDF, foto ou digitação.")).toBeVisible();
   await page.locator("#arquivo-fatura").setInputFiles(pdf);
   const enviar = page.getByRole("button", { name: "Enviar arquivo para leitura" });
-  await expect(enviar).toBeDisabled();
-  await page.getByRole("checkbox", { name: /concordo com o processamento/i }).check();
+  await expect(enviar).toBeEnabled();
+  await enviar.click();
+  await expect(page.getByRole("alert").filter({ hasText: "marque antes a caixa" })).toBeVisible();
+  const concordancia = page.getByRole("checkbox", { name: /concordo com o processamento/i });
+  await expect(concordancia).toBeFocused();
+  await concordancia.check();
+  await expect(page.getByText("marque antes a caixa")).toHaveCount(0);
 
   const extraido = page.waitForResponse((response) =>
     response.url().endsWith("/extrair") && response.request().method() === "POST"
@@ -46,6 +51,42 @@ test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
   await expect(page.locator(".summary-card-total")).toContainText("130,40");
   await expect(page.getByRole("heading", { name: "Resposta à sua pergunta" })).toBeVisible();
   expect(await page.locator(".decision-card").count()).toBeGreaterThan(2);
+
+  await page.evaluate(axeCore.source);
+  const inspecionarAcessibilidade = () => page.evaluate(async () => {
+    const { axe } = window as Window & { axe?: typeof axeCore };
+    if (!axe) throw new Error("Axe não foi carregado.");
+    const resultado = await axe.run(document, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+    });
+    return resultado.violations.map(({ id, nodes }) => ({ id, elementos: nodes.map(({ target }) => target) }));
+  });
+  const blocosDeTexto = ".agent-explanation, .decision-guidance, .pergunta-resumo, .pergunta-norma > summary, .item-row";
+  for (const tema of ["light", "dark"] as const) {
+    const temaAtual = await page.locator("html").getAttribute("data-theme");
+    if (temaAtual !== tema) {
+      await page.getByRole("button", { name: "Modo escuro" }).click();
+    }
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      const problemas = await page.locator(blocosDeTexto).evaluateAll((elementos) =>
+        elementos.flatMap((elemento) => {
+          const caixa = elemento.getBoundingClientRect();
+          const estilo = getComputedStyle(elemento);
+          const semRespiro = Number.parseFloat(estilo.paddingInlineStart) < 8
+            && Number.parseFloat(estilo.marginInlineStart) < 8;
+          const foraDaTela = caixa.left < -0.5 || caixa.right > window.innerWidth + 0.5;
+          return semRespiro || foraDaTela || elemento.scrollWidth > elemento.clientWidth + 1
+            ? [elemento.className]
+            : [];
+        })
+      );
+      expect(problemas, `blocos de texto em ${width}px no tema ${tema}`).toEqual([]);
+    }
+    expect(await inspecionarAcessibilidade(), `axe no tema ${tema}`).toEqual([]);
+  }
+  await page.getByRole("button", { name: "Modo escuro" }).click();
 
   await page.getByRole("button", { name: /^Nível B \(/ }).click();
   const cartaoNivelB = page.locator(".decision-card", { hasText: "Tarifa TUSD+TE" });
@@ -279,4 +320,21 @@ test("corrige as leituras do primeiro medidor e confere itens na unidade digitad
   ]);
   await expect(page.getByRole("heading", { name: "Cartões de decisão" })).toBeVisible();
   await expect(page.locator(".bill-item", { hasText: "Serviço" })).toContainText("3 dias × R$ 10,00");
+});
+
+test("imprime só o relatório estruturado, sem botões nem navegação", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Começar", exact: true }).click();
+  await page.getByRole("button", { name: "Usar exemplo fictício" }).click();
+  await page.getByRole("checkbox", { name: /concordo com o processamento/i }).check();
+  await page.getByRole("button", { name: "Confirmar e conferir" }).click();
+  const relatorio = page.locator(".relatorio-impressao");
+  await expect(relatorio).toHaveCount(1);
+  await expect(relatorio).toBeHidden();
+  await page.emulateMedia({ media: "print" });
+  await expect(relatorio).toBeVisible();
+  await expect(relatorio.getByRole("heading", { name: "Relatório de Conferência — Fatura de Energia" })).toBeVisible();
+  await expect(relatorio.locator(".rel-achado").first()).toBeVisible();
+  await expect(page.locator("button:visible")).toHaveCount(0);
+  await expect(page.locator("nav:visible")).toHaveCount(0);
 });

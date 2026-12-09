@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+export PATH="$HOME/.local/bin:$PATH"
+api_pid=""
+web_pid=""
+
+cleanup() {
+  [[ -z "$api_pid" ]] || kill "$api_pid" 2>/dev/null || true
+  [[ -z "$web_pid" ]] || kill "$web_pid" 2>/dev/null || true
+  wait 2>/dev/null || true
+}
+trap cleanup EXIT INT TERM
+
+uv run uvicorn fa_api.main:app --host 127.0.0.1 --port 8000 --reload &
+api_pid=$!
+
+cd apps/web
+FA_PROXY_API_URL="http://127.0.0.1:8000" npm run dev -- --hostname 0.0.0.0 --port "$PORT" &
+web_pid=$!
+
+wait -n "$api_pid" "$web_pid"

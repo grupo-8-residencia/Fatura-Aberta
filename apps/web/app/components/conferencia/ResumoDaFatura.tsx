@@ -1,4 +1,5 @@
 import { somarItens, type DadosConfirmados } from "../../lib/api";
+import { TextoComSiglas } from "../comum/Siglas";
 
 /** Faixa com total, mês e consumo, no topo da conferência. */
 export function FaixaResumo({ dados }: { dados: DadosConfirmados }) {
@@ -14,7 +15,7 @@ export function FaixaResumo({ dados }: { dados: DadosConfirmados }) {
       </div>
       <div>
         <span className="summary-strip-label">Consumo</span>
-        <strong>{dados.consumo} kWh</strong>
+        <strong>{dados.consumo} <abbr title="quilowatt-hora">kWh</abbr></strong>
       </div>
     </section>
   );
@@ -29,10 +30,10 @@ export function ItensConferidos({ dados }: { dados: DadosConfirmados }) {
         {dados.itens.map((item) => (
           <li className="bill-item" key={item.id}>
             <div>
-              <h3>{item.descricao}</h3>
+              <h3><TextoComSiglas>{item.descricao}</TextoComSiglas></h3>
               {item.quantidade && item.tarifa && (
                 <p>
-                  {[item.quantidade, item.unidade].filter(Boolean).join(" ")} × R$ {item.tarifa}
+                  <TextoComSiglas>{[item.quantidade, item.unidade].filter(Boolean).join(" ")}</TextoComSiglas> × R$ {item.tarifa}
                 </p>
               )}
             </div>
@@ -62,9 +63,9 @@ export function DadosDaFatura({ dados }: { dados: DadosConfirmados }) {
       <h2 id="dados-fatura-titulo">Dados da fatura</h2>
       <dl>
         <div><dt>Distribuidora</dt><dd>{dados.distribuidora || "Não informada"}</dd></div>
-        <div><dt>Grupo tarifário</dt><dd>{dados.grupoTarifario || "Não informado"}</dd></div>
+        <div><dt>Grupo tarifário</dt><dd><TextoComSiglas>{dados.grupoTarifario || "Não informado"}</TextoComSiglas></dd></div>
         <div><dt>Mês de referência</dt><dd>{dados.mesReferencia || "Não informado"}</dd></div>
-        <div><dt>Consumo</dt><dd>{dados.consumo ? `${dados.consumo} kWh` : "Não informado"}</dd></div>
+        <div><dt>Consumo</dt><dd>{dados.consumo ? <>{dados.consumo} <abbr title="quilowatt-hora">kWh</abbr></> : "Não informado"}</dd></div>
         <div>
           <dt>Bandeira informada</dt>
           <dd><span className={`tariff-flag tariff-flag--${corBandeira}`}>{bandeira || "Não informada"}</span></dd>

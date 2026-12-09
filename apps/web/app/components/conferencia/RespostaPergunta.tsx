@@ -3,17 +3,19 @@
 import { useMemo } from "react";
 import { formatarVigencia, type RespostaPergunta as Resposta } from "../../lib/api";
 import { organizarResposta, type BlocoResposta, type ItemResposta } from "../../lib/resposta";
+import { Faisca } from "../comum/Faisca";
+import { TextoComSiglas } from "../comum/Siglas";
 import { Botao } from "../comum/ui";
 
 function ItemDaResposta({ item }: { item: ItemResposta }) {
   return (
     <>
       <p>
-        {item.rotulo && <strong>{item.rotulo}: </strong>}
-        {item.texto}
+        {item.rotulo && <strong><TextoComSiglas>{item.rotulo}</TextoComSiglas>: </strong>}
+        <TextoComSiglas>{item.texto}</TextoComSiglas>
       </p>
-      {item.valores && <p className="pergunta-detalhe">{item.valores}</p>}
-      {item.fonte && <p className="pergunta-detalhe">Fonte: {item.fonte}</p>}
+      {item.valores && <p className="pergunta-detalhe"><TextoComSiglas>{item.valores}</TextoComSiglas></p>}
+      {item.fonte && <p className="pergunta-detalhe">Fonte: <TextoComSiglas>{item.fonte}</TextoComSiglas></p>}
     </>
   );
 }
@@ -32,8 +34,8 @@ function secoes(blocos: BlocoResposta[]): Secao[] {
 }
 
 function Bloco({ bloco }: { bloco: BlocoDeConteudo }) {
-  if (bloco.tipo === "nota") return <p className="pergunta-detalhe">{bloco.texto}</p>;
-  if (bloco.tipo === "paragrafo") return <p>{bloco.texto}</p>;
+  if (bloco.tipo === "nota") return <p className="pergunta-detalhe"><TextoComSiglas>{bloco.texto}</TextoComSiglas></p>;
+  if (bloco.tipo === "paragrafo") return <p><TextoComSiglas>{bloco.texto}</TextoComSiglas></p>;
   return (
     <ul className="pergunta-lista">
       {bloco.itens.map((item, j) => (
@@ -52,7 +54,7 @@ function RespostaFormatada({ texto }: { texto: string }) {
     <div className="pergunta-texto">
       {resposta.pergunta && (
         <p className="pergunta-detalhe">
-          Sua pergunta: <q>{resposta.pergunta}</q>
+          Sua pergunta: <q><TextoComSiglas>{resposta.pergunta}</TextoComSiglas></q>
         </p>
       )}
       {resposta.resumo && (
@@ -66,7 +68,7 @@ function RespostaFormatada({ texto }: { texto: string }) {
           // O texto literal da norma é longo: fica recolhido, e os links das fontes seguem visíveis.
           <div key={i}>
             <details className="pergunta-norma">
-              <summary>{secao.titulo}: ver o texto da norma</summary>
+              <summary><TextoComSiglas>{secao.titulo}</TextoComSiglas>: ver o texto da norma</summary>
               {secao.blocos.filter((b) => b.tipo !== "nota").map((bloco, j) => <Bloco key={j} bloco={bloco} />)}
             </details>
             {/* A ressalva sobre a aplicação da norma fica sempre visível. */}
@@ -74,7 +76,7 @@ function RespostaFormatada({ texto }: { texto: string }) {
           </div>
         ) : (
           <div key={i}>
-            {secao.titulo && <h3>{secao.titulo}</h3>}
+            {secao.titulo && <h3><TextoComSiglas>{secao.titulo}</TextoComSiglas></h3>}
             {secao.blocos.map((bloco, j) => <Bloco key={j} bloco={bloco} />)}
           </div>
         ))}
@@ -87,12 +89,14 @@ export function RespostaPergunta({
   perguntando,
   resposta,
   erro,
+  temDivergencia,
   online,
   aoTentarNovamente,
 }: {
   perguntando: boolean;
   resposta: Resposta | null;
   erro: string | null;
+  temDivergencia: boolean;
   online: boolean;
   aoTentarNovamente: () => void;
 }) {
@@ -100,35 +104,54 @@ export function RespostaPergunta({
   return (
     <section className="content-card pergunta-resposta" aria-labelledby="pergunta-titulo">
       <h2 id="pergunta-titulo">Resposta à sua pergunta</h2>
-      {perguntando && <p role="status">Buscando a resposta. Os cartões já estão disponíveis.</p>}
+      {perguntando && (
+        <div className="pergunta-faisca">
+          <Faisca
+            estado="thinking"
+            mensagem={<p role="status">Estou procurando a resposta. Os cartões já estão disponíveis.</p>}
+          />
+        </div>
+      )}
       {erro ? (
         <>
-          <p role="alert">{erro}</p>
+          <div className="pergunta-faisca">
+            <Faisca estado="alert" mensagem={<p role="alert">{erro}</p>} />
+          </div>
           <Botao variante="secondary" disabled={!online} onClick={aoTentarNovamente}>
             Tentar responder novamente
           </Botao>
         </>
       ) : (
         resposta && (
-          <>
-            {resposta.abstencao && (
-              <p className="api-notice" role="status">
-                Não foi possível responder com segurança
-                {resposta.motivo_abstencao === "dados_insuficientes" ? ": faltam dados na fatura confirmada." : "."}
-              </p>
-            )}
-            <RespostaFormatada texto={resposta.resposta} />
-            {resposta.citacoes.length > 0 && (
-              <ul className="pergunta-fontes">
-                {resposta.citacoes.map((c, i) => (
-                  <li key={`${c.ato}-${c.dispositivo}-${i}`}>
-                    <a href={c.url} rel="noreferrer" target="_blank">{c.ato}, {c.dispositivo}</a>
-                    {" · "}{formatarVigencia(c.vigencia_inicio, c.vigencia_fim)}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
+          <div className="pergunta-faisca">
+            <Faisca
+              estado={temDivergencia ? "alert" : "guiding"}
+              mensagem={
+                <div>
+                  <p className="pergunta-abertura">Olhei sua pergunta. Veja o que encontrei:</p>
+                  {resposta.abstencao && (
+                    <p className="api-notice" role="status">
+                      Não foi possível responder com segurança
+                      {resposta.motivo_abstencao === "dados_insuficientes" ? ": faltam dados na fatura confirmada." : "."}
+                    </p>
+                  )}
+                  <RespostaFormatada texto={resposta.resposta} />
+                  {resposta.citacoes.length > 0 && (
+                    <ul className="pergunta-fontes">
+                      {resposta.citacoes.map((c, i) => (
+                        <li key={`${c.ato}-${c.dispositivo}-${i}`}>
+                          <a href={c.url} rel="noreferrer" target="_blank">
+                            <TextoComSiglas>{c.ato}</TextoComSiglas>, <TextoComSiglas>{c.dispositivo}</TextoComSiglas>
+                          </a>
+                          {" · "}{formatarVigencia(c.vigencia_inicio, c.vigencia_fim)}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              }
+            />
+          </div>
         )
       )}
     </section>

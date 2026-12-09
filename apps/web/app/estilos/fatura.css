@@ -5,6 +5,10 @@
   max-width: 760px;
 }
 
+.confirmation-card:first-of-type {
+  border-color: #c8ddcf;
+}
+
 .confirmation-intro {
   display: flex;
   align-items: flex-start;
@@ -267,21 +271,6 @@
   display: none;
 }
 
-@media print {
-  body:has(> .relatorio-impressao) > :not(.relatorio-impressao) {
-    display: none !important;
-  }
-
-  .relatorio-impressao {
-    display: block;
-    overflow-wrap: anywhere;
-    white-space: pre-wrap;
-    color: black;
-    background: white;
-    font: 11pt/1.5 system-ui;
-  }
-}
-
 /* Etapas 1 e 2: número no título; o leitor de tela ouve "Etapa 1". */
 .confirmation-intro h2 {
   display: flex;
@@ -296,8 +285,8 @@
   flex: none;
   place-items: center;
   border-radius: 50%;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-size: 1rem;
 }
 

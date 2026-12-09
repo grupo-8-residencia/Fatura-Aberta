@@ -59,12 +59,7 @@ export function baixarRelatorio(texto: string, mes: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-export function imprimirRelatorio(texto: string) {
-  const relatorio = document.createElement("article");
-  relatorio.className = "relatorio-impressao";
-  relatorio.textContent = texto;
-  document.body.append(relatorio);
-  const remover = () => relatorio.remove();
-  window.addEventListener("afterprint", remover, { once: true });
+/** Imprime ou salva em PDF o relatório estruturado (RelatorioImpressao), que só aparece na impressão. */
+export function imprimirRelatorio() {
   window.print();
 }

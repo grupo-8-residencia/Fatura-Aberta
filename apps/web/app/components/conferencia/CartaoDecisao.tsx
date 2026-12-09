@@ -13,6 +13,7 @@ import {
   ORIGEM_DIVERGENCIA,
   REFERENCIA_NAO_CONCLUI,
 } from "../../lib/textos";
+import { TextoComSiglas } from "../comum/Siglas";
 import { Botao, SeloNivel } from "../comum/ui";
 
 /** Um desenho por resultado, para a categoria não depender só do texto nem da cor. */
@@ -73,7 +74,7 @@ function ListaFontes({ decisao }: { decisao: Decisao }) {
           {decisao.fontes.map((c) => (
             <li key={`${c.ato}-${c.dispositivo}`}>
               <a href={c.url} target="_blank" rel="noreferrer">
-                {c.ato}, {c.dispositivo}
+                <TextoComSiglas>{c.ato}</TextoComSiglas>, <TextoComSiglas>{c.dispositivo}</TextoComSiglas>
               </a>
               , vigente desde {formatarData(c.vigencia_inicio)}
               {c.vigencia_fim ? ` até ${formatarData(c.vigencia_fim)}` : ""}
@@ -90,11 +91,11 @@ function RegistroDoAchado({ registro, titulo }: { registro: RegistroAuditavel; t
     <details className="decision-registro">
       <summary>Registro da conferência</summary>
       <p>
-        <strong>Regra aplicada:</strong> {registro.regra_aplicada}
+        <strong>Regra aplicada:</strong> <TextoComSiglas>{registro.regra_aplicada}</TextoComSiglas>
       </p>
       {registro.calculo && (
         <p>
-          <strong>Cálculo:</strong> {formatarCalculoRegistro(registro.calculo, titulo)}
+          <strong>Cálculo:</strong> <TextoComSiglas>{formatarCalculoRegistro(registro.calculo, titulo)}</TextoComSiglas>
         </p>
       )}
       {registro.data_consulta && (
@@ -109,7 +110,7 @@ function RegistroDoAchado({ registro, titulo }: { registro: RegistroAuditavel; t
           </p>
           <ul>
             {registro.limitacoes.map((limitacao) => (
-              <li key={limitacao}>{limitacao}</li>
+              <li key={limitacao}><TextoComSiglas>{limitacao}</TextoComSiglas></li>
             ))}
           </ul>
         </>
@@ -137,12 +138,12 @@ export function CartaoDecisao({
   return (
     <article className={`decision-card ${revisado ? "decision-card--reviewed" : ""}`}>
       <div className="decision-card-heading">
-        <h3>{decisao.titulo}</h3>
+        <h3><TextoComSiglas>{decisao.titulo}</TextoComSiglas></h3>
         <SeloNivel nivel={decisao.nivel} />
       </div>
       <ResultadoDoAchado resultado={decisao.resultado} />
-      <p className="decision-explanation">{decisao.explicacao}</p>
-      {decisao.valores && <p className="decision-values">{decisao.valores}</p>}
+      <p className="decision-explanation"><TextoComSiglas>{decisao.explicacao}</TextoComSiglas></p>
+      {decisao.valores && <p className="decision-values"><TextoComSiglas>{decisao.valores}</TextoComSiglas></p>}
       {decisao.registro && <RegistroDoAchado registro={decisao.registro} titulo={decisao.titulo} />}
       {(diverge || semConclusao) && (
         <div className="decision-guidance">
@@ -163,7 +164,7 @@ export function CartaoDecisao({
                 <SeloNivel nivel={e.nivel} />
                 <ResultadoDoAchado resultado={e.resultado} />
               </div>
-              <p className="decision-explanation">{e.explicacao}</p>
+              <p className="decision-explanation"><TextoComSiglas>{e.explicacao}</TextoComSiglas></p>
               <ListaFontes decisao={e} />
               {e.resultado === "Referência normativa" && (
                 <p className="decision-values">{REFERENCIA_NAO_CONCLUI}</p>
