@@ -177,6 +177,8 @@ serviço público mantém OCR com confirmação e o VLM segue como opção local
 **Conferência de 09/12/2026.** Duas fotos sintéticas (`foto-01` e `foto-02`) foram enviadas ao
 `POST /extrair-foto` da `dev` (5cd789a), com `qwen2.5vl:3b` local. Nas duas, cinco dos seis
 campos-chave bateram com o gabarito e `aliquota_icms` veio vazio, então a pessoa precisa
-completar esse campo na confirmação. A tabela acima vale para o prompt de 27/11. Depois dela,
-o #238 passou a pedir a alíquota na "tabela TRIBUTO" do layout real, que as fotos sintéticas
-não têm. Essa é a causa provável, ainda não medida nas 40 fotos.
+completar esse campo na confirmação. A tabela acima vale para o prompt de 27/11. Com a mesma
+foto, o modelo e o esquema de resposta atual, o prompt de 27/11 leu "20,00" e o prompt
+reescrito no #238 devolveu vazio. A referência à tabela TRIBUTO já existia em 27/11, então a
+causa está nas outras mudanças de texto do #238, não no esquema. A correção do prompt e a nova
+rodada nas 40 fotos ficam em um PR separado.
