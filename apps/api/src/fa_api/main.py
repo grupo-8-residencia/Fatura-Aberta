@@ -6,6 +6,7 @@ import binascii
 import contextlib
 import contextvars
 import functools
+import hmac
 import json
 import logging
 import os
@@ -14,7 +15,7 @@ import shutil
 import traceback
 import uuid
 from collections import deque
-from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Iterator, Mapping
 from datetime import date
 from math import ceil, isfinite
 from threading import Lock
@@ -429,12 +430,28 @@ def origens_permitidas() -> list[str]:
     return [*locais, *publicas]
 
 
+@contextlib.asynccontextmanager
+async def _ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
+    """Pré-aquece tabela tarifária e índice vetorial em produção para reduzir cold start."""
+    if AMBIENTE_PRODUCAO:
+        for nome, tarefa in (
+            ("tarifas", carregar_tabela_tarifas_versionada),
+            ("orquestrador", obter_orquestrador),
+        ):
+            try:
+                await asyncio.to_thread(tarefa)
+            except Exception as erro:
+                _registrar_falha(f"aquecimento de {nome} indisponível", erro, logging.WARNING)
+    yield
+
+
 app = FastAPI(
     title="Fatura Aberta - API",
     version=__version__,
     docs_url=None if AMBIENTE_PRODUCAO else "/docs",
     redoc_url=None if AMBIENTE_PRODUCAO else "/redoc",
     openapi_url=None if AMBIENTE_PRODUCAO else "/openapi.json",
+    lifespan=_ciclo_de_vida,
 )
 metricas = MetricasAnalise()
 
@@ -493,6 +510,10 @@ async def _com_request_id(
         ouvinte.reset(observacao)
         _REQUEST_ID.reset(token)
     resposta.headers["X-Request-ID"] = rid
+    if AMBIENTE_PRODUCAO:
+        resposta.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+        resposta.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resposta.headers.setdefault("Referrer-Policy", "no-referrer")
     return resposta
 
 
@@ -578,14 +599,42 @@ def prontidao(response: Response) -> dict[str, str | dict[str, bool]]:
     return {"status": "ok" if pronta else "indisponivel", "capacidades": capacidades}
 
 
+def _autorizar_metricas(request: Request) -> None:
+    """Restringe métricas em produção (fail-closed) ou quando FA_METRICAS_TOKEN está ativo."""
+    token_esperado = os.getenv("FA_METRICAS_TOKEN", "").strip()
+    if token_esperado:
+        cabecalho = request.headers.get("authorization", "")
+        prefixo = "bearer "
+        recebido = (
+            cabecalho[len(prefixo) :].strip() if cabecalho.lower().startswith(prefixo) else ""
+        )
+        if not recebido or not hmac.compare_digest(recebido, token_esperado):
+            raise HTTPException(
+                status_code=401,
+                detail="Autenticação necessária para consultar métricas.",
+                headers={"WWW-Authenticate": "Bearer", "Cache-Control": "no-store"},
+            )
+        return
+    if AMBIENTE_PRODUCAO and os.getenv("FA_METRICAS_PUBLICAS", "0").strip() != "1":
+        raise HTTPException(
+            status_code=403,
+            detail="Métricas operacionais restritas em produção.",
+            headers={"Cache-Control": "no-store"},
+        )
+
+
 @app.get("/metricas")
-def obter_metricas() -> dict[str, float | int]:
+def obter_metricas(request: Request, response: Response) -> dict[str, float | int]:
     """Expõe métricas operacionais sem registrar conteúdo de faturas."""
+    _autorizar_metricas(request)
+    response.headers["Cache-Control"] = "no-store"
     return metricas.resumo()
 
 
 @app.get("/metricas/processamento")
-def obter_metricas_de_processamento() -> dict[str, float | int]:
+def obter_metricas_de_processamento(request: Request, response: Response) -> dict[str, float | int]:
+    _autorizar_metricas(request)
+    response.headers["Cache-Control"] = "no-store"
     return metricas.processamento()
 
 
