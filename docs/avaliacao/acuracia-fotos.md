@@ -169,16 +169,17 @@ atingido nas fotos sintéticas. Recomendação técnica: `qwen2.5vl:3b` tem os m
 campos-chave, leitura de itens melhor e é cerca de 3,4 vezes mais rápido nesta GPU. Hoje o código
 usa `qwen2.5vl:3b` como padrão (`packages/extracao/src/fa_extracao/vlm.py`), escolhido pela medição.
 
-**Decisão de 09/12/2026: No-Go para a homologação.** O ensaio com fotos reais de 02/12/2026 teve
-no máximo 9 fotos candidatas, abaixo das 40 exigidas. A medição real fica como exploratória, o
-serviço público mantém OCR com confirmação e o VLM segue como opção local.
+**No-Go para a homologação por amostra insuficiente, registrado em 09/12/2026.** O ensaio com
+fotos reais de 02/12/2026 teve no máximo 9 fotos candidatas, abaixo das 40 exigidas. A medição
+real é exploratória. O serviço público opera com OCR e confirmação, com VLM disponível no perfil
+local. A consulta à equipe sobre o encaminhamento segue aberta até a noite de 10/12/2026.
 [ADR-004](../arquitetura/decisoes/adr-004-leitura-de-foto.md)
 
 **Conferência de 09/12/2026.** Duas fotos sintéticas (`foto-01` e `foto-02`) foram enviadas ao
 `POST /extrair-foto` da `dev` (5cd789a), com `qwen2.5vl:3b` local. Nas duas, cinco dos seis
 campos-chave bateram com o gabarito e `aliquota_icms` veio vazio, então a pessoa precisa
-completar esse campo na confirmação. A tabela acima vale para o prompt de 27/11. Com a mesma
-foto, o modelo e o esquema de resposta atual, o prompt de 27/11 leu "20,00" e o prompt
-reescrito no #238 devolveu vazio. A referência à tabela TRIBUTO já existia em 27/11, então a
-causa está nas outras mudanças de texto do #238, não no esquema. A correção do prompt e a nova
-rodada nas 40 fotos ficam em um PR separado.
+completar esse campo na confirmação. A tabela acima vale para o prompt de 27/11. Na
+`foto-01`, com o mesmo modelo e esquema de resposta, o prompt de 27/11 leu "20,00" e o prompt
+reescrito no #238 devolveu vazio. As duas versões já faziam referência à tabela TRIBUTO. A
+comparação testou as mudanças do prompt em conjunto e o efeito de cada mudança ainda precisa
+ser medido. A investigação do prompt e a nova rodada nas 40 fotos ficam em um PR separado.
