@@ -14,8 +14,13 @@
   overflow: hidden;
 }
 
+.faisca-character {
+  filter: url("#faisca-shadow-3d");
+}
+
 .faisca-halo {
   fill: var(--faisca-halo);
+  opacity: 0.72;
 }
 
 .faisca--alert .faisca-halo {
@@ -30,7 +35,7 @@
 }
 
 .faisca-wings path {
-  fill: #9ce8cc;
+  fill: url("#faisca-wing-3d");
   stroke: #2f9f7d;
   stroke-linejoin: round;
   stroke-width: 2;
@@ -58,7 +63,9 @@
 }
 
 .faisca-legs ellipse {
-  fill: var(--faisca-membros);
+  fill: #2a1a12;
+  stroke: #120b07;
+  stroke-width: 1.5;
 }
 
 .faisca-hand-rays path {
@@ -74,17 +81,24 @@
 }
 
 .faisca-abdomen {
-  fill: #f6a915;
+  fill: url("#faisca-abdomen-3d");
   stroke: #3b2818;
   stroke-width: 4;
 }
 
 .faisca-abdomen-highlight {
   fill: #ffffff;
+  opacity: 0.72;
 }
 
 .faisca-abdomen-glow {
-  fill: #ffd75e;
+  fill: url("#faisca-glow-3d");
+  filter: url("#faisca-glow-filter");
+}
+
+.faisca-abdomen-reflection {
+  fill: #ffffff;
+  opacity: 0.28;
 }
 
 .faisca-abdomen-spark {
@@ -92,9 +106,17 @@
 }
 
 .faisca-head {
-  fill: #3a281c;
+  fill: url("#faisca-head-3d");
   stroke: #1f1711;
   stroke-width: 4;
+}
+
+.faisca-head-highlight {
+  fill: #ffffff;
+  opacity: 0.1;
+  transform: rotate(-12deg);
+  transform-box: fill-box;
+  transform-origin: center;
 }
 
 .faisca-antennae path {
@@ -105,7 +127,8 @@
 }
 
 .faisca-antennae circle {
-  fill: #f5b83d;
+  fill: url("#faisca-bulb-3d");
+  filter: url("#faisca-glow-filter");
   stroke: #d88b00;
   stroke-width: 2;
 }
@@ -116,13 +139,13 @@
 }
 
 .faisca-eye-white {
-  fill: #ffffff;
+  fill: url("#faisca-eye-3d");
   stroke: #1f1711;
   stroke-width: 3;
 }
 
 .faisca-pupil {
-  fill: #17110e;
+  fill: url("#faisca-pupil-3d");
 }
 
 .faisca-eye-shine,
@@ -132,6 +155,13 @@
 
 .faisca-cheek {
   fill: #8d4e3a;
+  opacity: 0.82;
+}
+
+.faisca-ground-shadow {
+  fill: #130c08;
+  opacity: 0.28;
+  filter: blur(2px);
 }
 
 .faisca-mouth,
