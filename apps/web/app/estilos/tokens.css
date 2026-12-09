@@ -1,27 +1,29 @@
 /* Tokens de cor e tema (claro, escuro e o do sistema). Mude cores só aqui e meça o contraste
-   nos dois temas. Regras do Sistema Visual: só cores sólidas, bordas de 1px, sem degradê,
-   sombra, blur ou transparência. */
+   nos dois temas. A linguagem visual combina verde-floresta, âmbar e superfícies claras. */
 :root {
-  --color-background: #f8f7f2;
+  --color-background: #fdf6e2;
   --color-surface: #ffffff;
-  --color-text: #14211e;
-  --color-text-secondary: #44524d;
-  --color-control-border: #6b7a74;
-  --color-divider: #d9e2dd;
-  --color-primary: #0b5d4b;
+  --color-text: #123c2c;
+  --color-text-secondary: #496558;
+  --color-control-border: #789487;
+  --color-divider: #d9e6dc;
+  --color-primary: #114b32;
   --color-on-primary: #ffffff;
-  --color-focus: #1d4ed8;
+  --color-accent: #f5a623;
+  --color-on-accent: #114b32;
+  --color-mint: #a3e4c1;
+  --color-focus: #005fcc;
   --color-danger: #a32921;
   --color-on-danger: #ffffff;
-  --color-ok: #14532d;
+  --color-ok: #216e46;
   --color-alert: #7f1d1d;
   --color-inconclusive: #7a4a00;
   --color-online: #14532d;
   --color-offline: #7f1d1d;
-  --color-amber: #f59e0b;
-  --color-amber-light: #fef3c7;
+  --color-amber: #f5a623;
+  --color-amber-light: #fff0bf;
   --color-amber-dark: #7a4a00;
-  --faisca-halo: #fdf1d8;
+  --faisca-halo: #fff0bf;
   --faisca-halo-alerta: #fce7bd;
   /* Antenas, braços e pernas ficam fora do corpo: precisam aparecer sobre o fundo. */
   --faisca-membros: #0a2227;
@@ -33,14 +35,17 @@
 }
 
 :root[data-theme="dark"] {
-  --color-background: #0f1715;
-  --color-surface: #17231f;
+  --color-background: #0c2118;
+  --color-surface: #153126;
   --color-text: #eaf1ee;
   --color-text-secondary: #b7c6c0;
   --color-control-border: #8da19a;
   --color-divider: #30413b;
-  --color-primary: #4ade9a;
-  --color-on-primary: #04251a;
+  --color-primary: #74d7a4;
+  --color-on-primary: #09291c;
+  --color-accent: #f5b83d;
+  --color-on-accent: #102d21;
+  --color-mint: #2e8b57;
   --color-focus: #93c5fd;
   --color-danger: #f87171;
   --color-on-danger: #2c0907;
@@ -59,14 +64,17 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --color-background: #0f1715;
-    --color-surface: #17231f;
+    --color-background: #0c2118;
+    --color-surface: #153126;
     --color-text: #eaf1ee;
     --color-text-secondary: #b7c6c0;
     --color-control-border: #8da19a;
     --color-divider: #30413b;
-    --color-primary: #4ade9a;
-    --color-on-primary: #04251a;
+    --color-primary: #74d7a4;
+    --color-on-primary: #09291c;
+    --color-accent: #f5b83d;
+    --color-on-accent: #102d21;
+    --color-mint: #2e8b57;
     --color-focus: #93c5fd;
     --color-danger: #f87171;
     --color-on-danger: #2c0907;
@@ -85,10 +93,9 @@
 }
 
 :root {
-  /* Cantos discretos e iguais em toda a interface. */
-  --raio-pequeno: 4px;
-  --raio: 6px;
-  --raio-grande: 8px;
+  --raio-pequeno: 10px;
+  --raio: 999px;
+  --raio-grande: 16px;
   --area-superior: env(safe-area-inset-top, 0px);
   --area-inferior: env(safe-area-inset-bottom, 0px);
   --area-esquerda: env(safe-area-inset-left, 0px);

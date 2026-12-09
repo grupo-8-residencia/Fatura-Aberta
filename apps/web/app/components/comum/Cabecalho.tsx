@@ -65,9 +65,10 @@ export function Cabecalho({
             </span>
             <span className="brand-copy">
               <strong>Fatura Aberta</strong>
-              <span>Entenda sua conta de energia</span>
+              <span>Transparência para sua energia</span>
             </span>
           </button>
+          <span className="header-tag">Confira sua conta de luz</span>
           <div className="header-actions">
             {/* A região de status existe sempre, para anunciar a perda de conexão quando ela ocorrer. */}
             <p className="connection-status connection-status--offline" role="status">

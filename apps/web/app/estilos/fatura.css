@@ -5,6 +5,10 @@
   max-width: 760px;
 }
 
+.confirmation-card:first-of-type {
+  border-color: #c8ddcf;
+}
+
 .confirmation-intro {
   display: flex;
   align-items: flex-start;
@@ -41,7 +45,7 @@
 .form-section {
   min-width: 0;
   border: 1px solid var(--color-control-border);
-  border-radius: var(--raio-grande);
+  border-radius: 14px;
 }
 
 .form-section > summary {
@@ -283,8 +287,8 @@
   flex: none;
   place-items: center;
   border-radius: 50%;
-  background: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-size: 1rem;
 }
 

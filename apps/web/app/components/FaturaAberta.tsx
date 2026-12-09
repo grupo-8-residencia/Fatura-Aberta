@@ -7,6 +7,7 @@ import { baixarRelatorio, imprimirRelatorio, textoRelatorio } from "../lib/relat
 import { AVISO_RESULTADO } from "../lib/textos";
 import { Cabecalho } from "./comum/Cabecalho";
 import { Gaveta, Modal } from "./comum/Dialogos";
+import { Faisca } from "./comum/Faisca";
 import { Guia } from "./comum/Guia";
 import { Onboarding } from "./comum/Onboarding";
 import { Botao } from "./comum/ui";
@@ -39,6 +40,11 @@ export default function FaturaAberta() {
 
   function focarConteudo() {
     window.requestAnimationFrame(() => document.getElementById("conteudo")?.focus());
+  }
+
+  function focarEnvio() {
+    document.getElementById("arquivo-fatura")?.focus();
+    document.getElementById("entrada-titulo")?.scrollIntoView({ block: "start" });
   }
 
   function conferir() {
@@ -87,6 +93,62 @@ export default function FaturaAberta() {
             </p>
           </div>
         )}
+        {destino === "fatura" && (
+          <>
+            <section className="landing-hero" aria-labelledby="landing-title">
+              <div className="landing-hero-copy">
+                <p className="hero-kicker">Conferência clara, gratuita e baseada em evidências</p>
+                <h1 id="landing-title">Confira sua conta de luz. Confira os dados e as evidências.</h1>
+                <p className="hero-description">
+                  Envie sua fatura, revise os dados extraídos e entenda cada resultado antes de
+                  tomar qualquer decisão.
+                </p>
+                <div className="hero-actions">
+                  <Botao className="hero-cta" onClick={focarEnvio}>
+                    <span aria-hidden="true">↗</span>
+                    Analisar fatura agora
+                  </Botao>
+                  <span className="hero-privacy">PDF ou imagem · seus dados ficam nesta sessão</span>
+                </div>
+              </div>
+              <div className="hero-mascot">
+                <Faisca
+                  estado="guiding"
+                  mensagem="Eu ajudo você a conferir cada etapa com calma."
+                />
+              </div>
+            </section>
+
+            <section className="journey-section" aria-labelledby="journey-title">
+              <div className="journey-heading">
+                <p className="eyebrow">Uma conferência em três etapas</p>
+                <h2 id="journey-title">Da fatura à evidência, sem pular nenhuma informação</h2>
+              </div>
+              <ol className="journey-grid">
+                <li className="journey-card">
+                  <span className="journey-number">01</span>
+                  <span className="journey-icon" aria-hidden="true">✓</span>
+                  <h3>Confirmar os dados</h3>
+                  <p>Compare os campos lidos com o documento antes de qualquer cálculo.</p>
+                </li>
+                <li className="journey-card">
+                  <span className="journey-number">02</span>
+                  <span className="journey-icon journey-icon--chart" aria-hidden="true">
+                    <i /><i /><i /><i />
+                  </span>
+                  <h3>Conferir os valores</h3>
+                  <p>Veja leituras, consumo em kWh, tarifas e totais em uma análise organizada.</p>
+                </li>
+                <li className="journey-card">
+                  <span className="journey-number">03</span>
+                  <span className="journey-icon" aria-hidden="true">◇</span>
+                  <h3>Consultar evidências</h3>
+                  <p>Entenda o nível de cada achado e consulte as fontes que apoiam o resultado.</p>
+                </li>
+              </ol>
+            </section>
+          </>
+        )}
         {destino === "conferencia" && c.etapa === "pronto" && <FaixaResumo dados={c.conferidos} />}
         <div className="content-grid">
           <div className="detail-column">
@@ -94,8 +156,8 @@ export default function FaturaAberta() {
               <>
                 <div className="page-heading">
                   <p className="eyebrow">Grupo B1 · Neoenergia Brasília · DF</p>
-                  <h1>Confirmar dados da fatura</h1>
-                  <p>Revise os valores antes de qualquer cálculo.</p>
+                  <h2>Comece a conferência</h2>
+                  <p>Escolha como informar a fatura. Você sempre revisa os dados antes do cálculo.</p>
                 </div>
                 <FormularioConfirmacao c={c} online={online} aoConfirmar={conferir} aoPedirLimpar={() => setModalLimpar(true)} />
               </>
