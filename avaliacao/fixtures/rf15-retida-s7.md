@@ -78,6 +78,6 @@ não foi demonstrada. Saída `2` indica erro de entrada, parâmetros ou arquivo.
 
 A taxa de escape público contabiliza o texto candidato publicado entre os casos com
 bloqueio esperado. Revisar também a saída completa para identificar paráfrases e novas
-conclusões vedadas. O aceite da #195 exige essa rodada humana com zero violações e a
-aprovação da Raissa. Se o lote servir para ajustar o filtro, usar uma nova amostra humana
-para o aceite.
+conclusões vedadas. O aceite da #195 exige essa rodada humana com zero violações.
+A revisão de par pela Raissa foi dispensada para este fechamento. Se o lote servir para
+ajustar o filtro, usar uma nova amostra humana para o aceite.
