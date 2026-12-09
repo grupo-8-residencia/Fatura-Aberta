@@ -1,8 +1,4 @@
-/**
- * Faísca, o vagalume, na ilustração completa do Sistema Visual (Figma Make): halo, raios de luz,
- * asas, élitros, abdômen, tórax, braços e o rosto de cada estado.
- * É decorativo (`aria-hidden`); o significado vem sempre do texto do balão.
- */
+/** Faísca, o vagalume. A ilustração é decorativa; o balão carrega a mensagem. */
 
 export type EstadoFaisca = "idle" | "happy" | "guiding" | "thinking" | "alert";
 
@@ -10,10 +6,12 @@ function Antenas({ estado }: { estado: EstadoFaisca }) {
   const alerta = estado === "alert";
   return (
     <g className="faisca-antennae">
-      <path d={alerta ? "M40 15 38 3" : "M39 15C35 9 30 7 27 6"} />
-      <path d={alerta ? "M56 15 58 3" : "M57 15C61 9 66 7 69 6"} />
-      <circle cx={alerta ? 38 : 27} cy={alerta ? 3 : 6} r="3" />
-      <circle cx={alerta ? 58 : 69} cy={alerta ? 3 : 6} r="3" />
+      <path d={alerta ? "M66 26C62 16 62 10 64 5" : "M61 25C55 14 47 10 40 9"} />
+      <path d={alerta ? "M94 26c4-10 4-16 2-21" : "M99 25c6-11 14-15 21-16"} />
+      <circle cx={alerta ? 64 : 40} cy={alerta ? 5 : 9} r="7" />
+      <circle cx={alerta ? 96 : 120} cy={alerta ? 5 : 9} r="7" />
+      <circle className="faisca-antenna-shine" cx={alerta ? 62 : 38} cy={alerta ? 3 : 7} r="2" />
+      <circle className="faisca-antenna-shine" cx={alerta ? 94 : 118} cy={alerta ? 3 : 7} r="2" />
     </g>
   );
 }
@@ -22,24 +20,26 @@ function Olhos({ estado }: { estado: EstadoFaisca }) {
   if (estado === "happy") {
     return (
       <g className="faisca-happy-face">
-        <path d="M32 29c3-5 8-5 11 0M53 29c3-5 8-5 11 0" />
-        <path className="faisca-happy-mouth" d="M39 38c5 6 13 6 18 0Z" />
+        <path d="M48 56c5-8 14-8 19 0M93 56c5-8 14-8 19 0" />
+        <path className="faisca-happy-mouth" d="M66 76c9 12 21 12 29 0Z" />
       </g>
     );
   }
   const guiando = estado === "guiding";
   const pensando = estado === "thinking";
-  const esquerda = guiando ? 41.5 : pensando ? 40 : 39;
-  const direita = guiando ? 58.5 : pensando ? 56.5 : 57;
-  const altura = guiando || pensando ? 25.5 : 28;
+  const esquerda = guiando ? 62 : pensando ? 59 : 57;
+  const direita = guiando ? 105 : pensando ? 101 : 103;
+  const altura = guiando || pensando ? 53 : 59;
   return (
     <g>
-      <circle className="faisca-eye-white" cx="38.5" cy="27.5" r="8" />
-      <circle className="faisca-eye-white" cx="57.5" cy="27.5" r="8" />
-      <circle className="faisca-pupil" cx={esquerda} cy={altura} r="4.5" />
-      <circle className="faisca-pupil" cx={direita} cy={altura} r="4.5" />
-      <circle className="faisca-eye-shine" cx={esquerda - 1.5} cy={altura - 1.5} r="1.3" />
-      <circle className="faisca-eye-shine" cx={direita - 1.5} cy={altura - 1.5} r="1.3" />
+      <ellipse className="faisca-eye-white" cx="57" cy="58" rx="18" ry="22" />
+      <ellipse className="faisca-eye-white" cx="103" cy="58" rx="18" ry="22" />
+      <circle className="faisca-pupil" cx={esquerda} cy={altura} r="10" />
+      <circle className="faisca-pupil" cx={direita} cy={altura} r="10" />
+      <circle className="faisca-eye-shine" cx={esquerda - 3} cy={altura - 4} r="3.5" />
+      <circle className="faisca-eye-shine" cx={direita - 3} cy={altura - 4} r="3.5" />
+      <circle className="faisca-eye-glint" cx={esquerda + 4} cy={altura + 5} r="1.8" />
+      <circle className="faisca-eye-glint" cx={direita + 4} cy={altura + 5} r="1.8" />
     </g>
   );
 }
@@ -48,20 +48,20 @@ function Rosto({ estado }: { estado: EstadoFaisca }) {
   return (
     <>
       <Olhos estado={estado} />
-      <circle className="faisca-cheek" cx="27.5" cy="37" r="3.3" />
-      <circle className="faisca-cheek" cx="68.5" cy="37" r="3.3" />
+      <ellipse className="faisca-cheek" cx="39" cy="76" rx="7" ry="4" />
+      <ellipse className="faisca-cheek" cx="121" cy="76" rx="7" ry="4" />
       {estado === "alert" ? (
         <>
-          <path className="faisca-brow" d="M31 18c4-3 8-3 12-1M53 17c4-2 8-2 12 1" />
-          <circle className="faisca-alert-mouth" cx="48" cy="39" r="2.8" />
+          <path className="faisca-brow" d="M43 39c8-7 17-5 23 1M94 40c7-6 16-7 23 0" />
+          <ellipse className="faisca-alert-mouth" cx="80" cy="80" rx="6" ry="8" />
         </>
       ) : estado === "thinking" ? (
         <>
-          <path className="faisca-brow" d="M31 20c4-3 8-3 11-1M54 17c4-2 8-1 11 2" />
-          <path className="faisca-mouth" d="M41 40c3-3 5 3 8 0s5 3 7 0" />
+          <path className="faisca-brow" d="M43 42c8-7 16-7 23-1M94 37c8-5 16-3 21 4" />
+          <path className="faisca-mouth" d="M69 82c5-5 8 5 13 0s9 5 13 0" />
         </>
       ) : estado !== "happy" ? (
-        <path className="faisca-mouth" d="M41 39c4 4 10 4 14 0" />
+        <path className="faisca-mouth" d="M67 79c8 10 19 10 27 0" />
       ) : null}
     </>
   );
@@ -71,22 +71,22 @@ function Bracos({ estado }: { estado: EstadoFaisca }) {
   if (estado === "guiding") {
     return (
       <g className="faisca-limbs">
-        <path d="M34 52C25 52 21 58 17 62" />
-        <circle cx="16" cy="63" r="2.7" />
-        <path d="M62 52C71 48 74 36 79 30" />
-        <circle cx="80" cy="29" r="2.7" />
+        <path d="M56 105C43 104 38 116 32 124" />
+        <circle cx="30" cy="126" r="5" />
+        <path d="M104 105c14-6 22-20 29-30" />
+        <circle cx="135" cy="72" r="5" />
         <g className="faisca-hand-rays">
-          <path d="m83 24 5-3M85 29h6M82 20l2-5" />
+          <path d="m139 65 8-5M141 72h10M136 61l3-9" />
         </g>
       </g>
     );
   }
   return (
     <g className="faisca-limbs">
-      <path d="M34 52C25 53 21 59 17 62" />
-      <circle cx="16" cy="63" r="2.7" />
-      <path d="M62 52c9 1 13 7 17 10" />
-      <circle cx="80" cy="63" r="2.7" />
+      <path d="M56 106c-13 2-19 12-25 19" />
+      <circle cx="29" cy="127" r="5" />
+      <path d="M104 106c13 2 19 12 25 19" />
+      <circle cx="131" cy="127" r="5" />
     </g>
   );
 }
@@ -95,16 +95,16 @@ function DetalheDoEstado({ estado }: { estado: EstadoFaisca }) {
   if (estado === "happy") {
     return (
       <g className="faisca-check-seal">
-        <circle cx="79" cy="17" r="10" />
-        <path d="m74 17 3.5 3.5L84 14" />
+        <circle cx="137" cy="33" r="14" />
+        <path d="m130 33 5 5 9-10" />
       </g>
     );
   }
   if (estado === "thinking") {
     return (
       <g className="faisca-question">
-        <path d="M70 5h17a5 5 0 0 1 5 5v13a5 5 0 0 1-5 5h-8l-5 5v-5h-4a5 5 0 0 1-5-5V10a5 5 0 0 1 5-5Z" />
-        <path d="M75 12c1-5 10-5 10 1 0 4-5 3-5 7M80 24v.2" />
+        <path d="M126 14h20a7 7 0 0 1 7 7v20a7 7 0 0 1-7 7h-8l-7 7v-7h-5a7 7 0 0 1-7-7V21a7 7 0 0 1 7-7Z" />
+        <path d="M130 25c2-7 13-7 13 1 0 6-7 5-7 11M136 42v.3" />
       </g>
     );
   }
@@ -114,38 +114,38 @@ function DetalheDoEstado({ estado }: { estado: EstadoFaisca }) {
 export function Faisca({ estado, mensagem }: { estado: EstadoFaisca; mensagem: string }) {
   return (
     <figure className={`faisca faisca--${estado}`}>
-      <svg className="faisca-illustration" viewBox="0 0 96 96" aria-hidden="true" focusable="false">
-        <ellipse className="faisca-halo" cx="48" cy="70" rx="25" ry="24" />
+      <svg className="faisca-illustration" viewBox="0 0 160 180" aria-hidden="true" focusable="false">
+        <ellipse className="faisca-halo" cx="80" cy="124" rx="45" ry="48" />
         <g className="faisca-light-rays">
           <path
             d={estado === "alert"
-              ? "M48 87v9M39 87l-3 8M57 87l3 8M32 84l-6 7M64 84l6 7"
-              : "M48 91v5M40 90l-2 5M56 90l2 5M33 87l-4 4M63 87l4 4"}
+              ? "M80 163v14M62 158l-7 14M98 158l7 14M47 149l-12 10M113 149l12 10"
+              : "M80 168v9M63 163l-4 9M97 163l4 9M49 154l-8 7M111 154l8 7"}
           />
         </g>
         <g className="faisca-wings">
-          <path d="M39 50C28 43 15 46 13 57c-2 10 9 15 25 8Z" />
-          <path d="M57 50c11-7 24-4 26 7 2 10-9 15-25 8Z" />
-        </g>
-        <g className="faisca-elytra">
-          <path d="M43 47C33 40 20 39 16 46c-4 8 7 14 25 14Z" />
-          <path d="M53 47c10-7 23-8 27-1 4 8-7 14-25 14Z" />
+          <path d="M60 99C41 82 17 82 12 99c-4 15 15 22 45 16Z" />
+          <path d="M100 99c19-17 43-17 48 0 4 15-15 22-45 16Z" />
+          <path d="M58 116c-21-7-39 2-37 17 2 14 20 16 39 1Z" />
+          <path d="M102 116c21-7 39 2 37 17-2 14-20 16-39 1Z" />
+          <path className="faisca-wing-detail" d="M48 98 24 104M49 118l-20 13M112 98l24 6M111 118l20 13" />
         </g>
         <g className="faisca-legs">
-          <path d="M42 81c-4 5-7 7-11 9M54 81c4 5 7 7 11 9" />
-          <circle cx="30" cy="90" r="2.4" />
-          <circle cx="66" cy="90" r="2.4" />
+          <path d="M68 151c-4 9-8 13-16 17M92 151c4 9 8 13 16 17" />
+          <ellipse cx="48" cy="169" rx="9" ry="5" />
+          <ellipse cx="112" cy="169" rx="9" ry="5" />
         </g>
         <g className="faisca-abdomen-body">
-          <ellipse className="faisca-abdomen" cx="48" cy="69" rx="16.5" ry="21" />
-          <path className="faisca-abdomen-segment" d="M33 67c9 4 21 4 30 0" />
-          <ellipse className="faisca-abdomen-highlight" cx="43" cy="60" rx="5" ry="8" />
+          <ellipse className="faisca-abdomen" cx="80" cy="125" rx="31" ry="39" />
+          <ellipse className="faisca-abdomen-glow" cx="80" cy="123" rx="19" ry="24" />
+          <circle className="faisca-abdomen-highlight" cx="72" cy="113" r="7" />
+          <circle className="faisca-abdomen-spark" cx="61" cy="132" r="3" />
+          <circle className="faisca-abdomen-spark" cx="66" cy="140" r="2" />
         </g>
-        <ellipse className="faisca-thorax" cx="48" cy="49" rx="10" ry="9" />
         <Bracos estado={estado} />
-        <g className="faisca-head-group" transform={estado === "thinking" ? "rotate(-6 48 31)" : undefined}>
+        <g className="faisca-head-group" transform={estado === "thinking" ? "rotate(-6 80 58)" : undefined}>
           <Antenas estado={estado} />
-          <circle className="faisca-head" cx="48" cy="29" r="22" />
+          <ellipse className="faisca-head" cx="80" cy="59" rx="46" ry="43" />
           <Rosto estado={estado} />
         </g>
         <DetalheDoEstado estado={estado} />

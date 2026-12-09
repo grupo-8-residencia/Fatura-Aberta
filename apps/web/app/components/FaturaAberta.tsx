@@ -97,53 +97,53 @@ export default function FaturaAberta() {
           <>
             <section className="landing-hero" aria-labelledby="landing-title">
               <div className="landing-hero-copy">
-                <p className="hero-kicker">Conferência clara, gratuita e baseada em evidências</p>
-                <h1 id="landing-title">Confira sua conta de luz. Confira os dados e as evidências.</h1>
+                <p className="hero-kicker">Fatura Aberta</p>
+                <h1 id="landing-title">Sua fatura, explicada item por item.</h1>
                 <p className="hero-description">
-                  Envie sua fatura, revise os dados extraídos e entenda cada resultado antes de
-                  tomar qualquer decisão.
+                  Envie o arquivo e confira, com calma, o que foi cobrado. Você revisa os dados
+                  antes de qualquer análise.
                 </p>
                 <div className="hero-actions">
                   <Botao className="hero-cta" onClick={focarEnvio}>
-                    <span aria-hidden="true">↗</span>
-                    Analisar fatura agora
+                    Enviar minha fatura
                   </Botao>
-                  <span className="hero-privacy">PDF ou imagem · seus dados ficam nesta sessão</span>
+                  <span className="hero-privacy">Aceita PDF ou imagem. O arquivo fica só nesta sessão.</span>
                 </div>
               </div>
               <div className="hero-mascot">
                 <Faisca
                   estado="guiding"
-                  mensagem="Eu ajudo você a conferir cada etapa com calma."
+                  mensagem="Oi, eu sou o Faísca. Vamos olhar essa fatura juntos?"
                 />
               </div>
             </section>
 
             <section className="journey-section" aria-labelledby="journey-title">
               <div className="journey-heading">
-                <p className="eyebrow">Uma conferência em três etapas</p>
-                <h2 id="journey-title">Da fatura à evidência, sem pular nenhuma informação</h2>
+                <p className="eyebrow">Como funciona</p>
+                <h2 id="journey-title">Você acompanha tudo, do começo ao fim</h2>
               </div>
               <ol className="journey-grid">
                 <li className="journey-card">
                   <span className="journey-number">01</span>
-                  <span className="journey-icon" aria-hidden="true">✓</span>
-                  <h3>Confirmar os dados</h3>
-                  <p>Compare os campos lidos com o documento antes de qualquer cálculo.</p>
+                  <div>
+                    <h3>Revise a leitura</h3>
+                    <p>Confira se os dados batem com a fatura.</p>
+                  </div>
                 </li>
                 <li className="journey-card">
                   <span className="journey-number">02</span>
-                  <span className="journey-icon journey-icon--chart" aria-hidden="true">
-                    <i /><i /><i /><i />
-                  </span>
-                  <h3>Conferir os valores</h3>
-                  <p>Veja leituras, consumo em kWh, tarifas e totais em uma análise organizada.</p>
+                  <div>
+                    <h3>Entenda os valores</h3>
+                    <p>Veja consumo, tarifa e total em uma ordem simples.</p>
+                  </div>
                 </li>
                 <li className="journey-card">
                   <span className="journey-number">03</span>
-                  <span className="journey-icon" aria-hidden="true">◇</span>
-                  <h3>Consultar evidências</h3>
-                  <p>Entenda o nível de cada achado e consulte as fontes que apoiam o resultado.</p>
+                  <div>
+                    <h3>Consulte as fontes</h3>
+                    <p>Abra as evidências usadas em cada achado.</p>
+                  </div>
                 </li>
               </ol>
             </section>

@@ -1,5 +1,4 @@
-/* Faísca, o mascote: ilustração completa do Sistema Visual (Figma Make), com cores próprias
-   (o desenho é decorativo e tem aria-hidden; o texto do balão carrega o significado). */
+/* Faísca: formas e expressões inspiradas em um vagalume, sempre acompanhado por texto. */
 
 .faisca {
   display: flex;
@@ -11,12 +10,10 @@
 
 .faisca-illustration {
   width: 112px;
-  height: 112px;
+  height: 126px;
   overflow: hidden;
-  border-radius: var(--raio-grande);
 }
 
-/* Halo em cor sólida: a mistura do âmbar com o fundo de cada tema (o projeto não usa transparência). */
 .faisca-halo {
   fill: var(--faisca-halo);
 }
@@ -33,17 +30,17 @@
 }
 
 .faisca-wings path {
-  fill: #7fe0c0;
-  stroke: #0a2227;
+  fill: #9ce8cc;
+  stroke: #2f9f7d;
   stroke-linejoin: round;
-  stroke-width: 2.5;
+  stroke-width: 2;
 }
 
-.faisca-elytra path {
-  fill: #0e3b43;
-  stroke: #0a2227;
-  stroke-linejoin: round;
-  stroke-width: 3;
+.faisca-wings .faisca-wing-detail {
+  fill: none;
+  stroke: #ffffff;
+  stroke-linecap: round;
+  stroke-width: 1.5;
 }
 
 .faisca-limbs path,
@@ -52,11 +49,15 @@
   stroke: var(--faisca-membros);
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 2.5;
+  stroke-width: 6;
 }
 
 .faisca-limbs > circle,
 .faisca-legs circle {
+  fill: var(--faisca-membros);
+}
+
+.faisca-legs ellipse {
   fill: var(--faisca-membros);
 }
 
@@ -73,90 +74,91 @@
 }
 
 .faisca-abdomen {
-  fill: #f5b83d;
-  stroke: #0a2227;
-  stroke-width: 3;
+  fill: #f6a915;
+  stroke: #3b2818;
+  stroke-width: 4;
 }
 
 .faisca-abdomen-highlight {
-  fill: #ffe2a3;
+  fill: #ffffff;
 }
 
-.faisca-abdomen-segment {
-  fill: none;
-  stroke: #e9a73a;
-  stroke-linecap: round;
-  stroke-width: 2;
+.faisca-abdomen-glow {
+  fill: #ffd75e;
 }
 
-.faisca-thorax {
-  fill: #e9a73a;
-  stroke: #0a2227;
-  stroke-width: 3;
+.faisca-abdomen-spark {
+  fill: #fff4c5;
 }
 
 .faisca-head {
-  fill: #ffd77a;
-  stroke: #0a2227;
-  stroke-width: 3;
+  fill: #3a281c;
+  stroke: #1f1711;
+  stroke-width: 4;
 }
 
 .faisca-antennae path {
   fill: none;
   stroke: var(--faisca-membros);
   stroke-linecap: round;
-  stroke-width: 2.5;
+  stroke-width: 5;
 }
 
 .faisca-antennae circle {
   fill: #f5b83d;
-  stroke: #0a2227;
+  stroke: #d88b00;
   stroke-width: 2;
+}
+
+.faisca-antennae .faisca-antenna-shine {
+  fill: #ffffff;
+  stroke: none;
 }
 
 .faisca-eye-white {
   fill: #ffffff;
-  stroke: #0a2227;
-  stroke-width: 2.5;
+  stroke: #1f1711;
+  stroke-width: 3;
 }
 
 .faisca-pupil {
-  fill: #0a2227;
+  fill: #17110e;
 }
 
-.faisca-eye-shine {
+.faisca-eye-shine,
+.faisca-eye-glint {
   fill: #ffffff;
 }
 
 .faisca-cheek {
-  fill: #f3a26b;
+  fill: #8d4e3a;
 }
 
 .faisca-mouth,
 .faisca-brow {
   fill: none;
-  stroke: #0a2227;
+  stroke: #ffffff;
   stroke-linecap: round;
   stroke-linejoin: round;
   stroke-width: 2;
 }
 
 .faisca-alert-mouth {
-  fill: #faf8f3;
-  stroke: #0a2227;
+  fill: #ef6b68;
+  stroke: #1f1711;
   stroke-width: 2;
 }
 
 .faisca-happy-face > path:first-child {
   fill: none;
-  stroke: #0a2227;
+  stroke: #ffffff;
   stroke-linecap: round;
   stroke-width: 2.5;
 }
 
 .faisca-happy-mouth {
-  fill: #0a2227;
-  stroke: #0a2227;
+  fill: #ef6b68;
+  stroke: #1f1711;
   stroke-linejoin: round;
   stroke-width: 2;
 }
@@ -196,8 +198,8 @@
   min-height: 48px;
   margin-top: 8px;
   padding: 8px 10px;
-  border: 1px solid #0a2227;
-  border-radius: var(--raio-grande);
+  border: 1px solid #d8c9a6;
+  border-radius: 14px;
   background: #faf8f3;
   color: #0a2227;
   font-size: 0.89rem;
@@ -211,8 +213,8 @@
   left: calc(50% - 6px);
   width: 11px;
   height: 11px;
-  border-top: 1px solid #0a2227;
-  border-left: 1px solid #0a2227;
+  border-top: 1px solid #d8c9a6;
+  border-left: 1px solid #d8c9a6;
   background: #faf8f3;
   content: "";
   transform: rotate(45deg);

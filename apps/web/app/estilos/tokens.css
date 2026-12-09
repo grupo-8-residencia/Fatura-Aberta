@@ -23,6 +23,12 @@
   --color-amber: #f5a623;
   --color-amber-light: #fff0bf;
   --color-amber-dark: #7a4a00;
+  --color-hero-surface: #fffaf0;
+  --color-hero-aside: #f4ead1;
+  --color-hero-border: #d8c9a6;
+  --color-hero-title: #114b32;
+  --color-hero-copy: #496558;
+  --color-step-number: #7a4a00;
   --faisca-halo: #fff0bf;
   --faisca-halo-alerta: #fce7bd;
   /* Antenas, braços e pernas ficam fora do corpo: precisam aparecer sobre o fundo. */
@@ -57,6 +63,12 @@
   --color-amber: #f59e0b;
   --color-amber-light: #fef3c7;
   --color-amber-dark: #7a4a00;
+  --color-hero-surface: #153126;
+  --color-hero-aside: #243d31;
+  --color-hero-border: #557063;
+  --color-hero-title: #eaf1ee;
+  --color-hero-copy: #b7c6c0;
+  --color-step-number: #f5b83d;
   --faisca-halo: #434125;
   --faisca-halo-alerta: #62562a;
   --faisca-membros: #cfe0d9;
@@ -86,6 +98,12 @@
     --color-amber: #f59e0b;
     --color-amber-light: #fef3c7;
     --color-amber-dark: #7a4a00;
+    --color-hero-surface: #153126;
+    --color-hero-aside: #243d31;
+    --color-hero-border: #557063;
+    --color-hero-title: #eaf1ee;
+    --color-hero-copy: #b7c6c0;
+    --color-step-number: #f5b83d;
     --faisca-halo: #434125;
     --faisca-halo-alerta: #62562a;
     --faisca-membros: #cfe0d9;
