@@ -11,6 +11,7 @@ from fa_contratos import (
     Achado,
     Categoria,
     Citacao,
+    ConsumoMensal,
     Fatura,
     ItemFatura,
     Nivel,
@@ -57,6 +58,66 @@ def test_nivel_tem_exatamente_a_b_c() -> None:
 def test_fatura_ida_e_volta_em_json() -> None:
     original = fatura_sintetica()
     assert Fatura.model_validate_json(original.model_dump_json()) == original
+
+
+def test_historico_opcional_retrocompativel_e_serializavel() -> None:
+    antiga = fatura_sintetica().model_dump(mode="json")
+    antiga.pop("historico_consumo")
+    antiga.pop("historico_consumo_parcial")
+    assert Fatura.model_validate(antiga).historico_consumo == []
+    atual = fatura_sintetica().model_copy(
+        update={
+            "historico_consumo": [
+                ConsumoMensal(mes_referencia=date(2026, 1, 1), consumo_kwh=Decimal("125.125")),
+                ConsumoMensal(mes_referencia=date(2026, 2, 1), consumo_kwh=Decimal("130")),
+            ],
+            "historico_consumo_parcial": True,
+        }
+    )
+    assert Fatura.model_validate_json(atual.model_dump_json()) == atual
+    assert set(ConsumoMensal.model_fields) == {"mes_referencia", "consumo_kwh"}
+
+
+@pytest.mark.parametrize(
+    "meses",
+    [
+        ["2026-02-01", "2026-01-01"],
+        ["2026-01-01", "2026-01-01"],
+        ["2026-03-01"],
+        ["2026-04-01"],
+    ],
+)
+def test_historico_rejeita_ordem_duplicatas_e_mes_atual_ou_futuro(meses: list[str]) -> None:
+    dados = fatura_sintetica().model_dump(mode="json")
+    dados["historico_consumo"] = [{"mes_referencia": mes, "consumo_kwh": "10"} for mes in meses]
+    with pytest.raises(ValidationError):
+        Fatura.model_validate(dados)
+
+
+@pytest.mark.parametrize("valor", ["-1", "1000000.001", "10.1234"])
+def test_historico_rejeita_consumo_fora_dos_limites(valor: str) -> None:
+    dados = fatura_sintetica().model_dump(mode="json")
+    dados["historico_consumo"] = [{"mes_referencia": "2026-02-01", "consumo_kwh": valor}]
+    with pytest.raises(ValidationError):
+        Fatura.model_validate(dados)
+
+
+def test_historico_limita_tamanho_e_rejeita_identificadores() -> None:
+    dados = fatura_sintetica().model_dump(mode="json")
+    dados["mes_referencia"] = "2026-12-01"
+    dados["historico_consumo"] = [
+        {"mes_referencia": f"{ano}-{mes:02d}-01", "consumo_kwh": "10"}
+        for ano, mes in [(2025, m) for m in range(11, 13)] + [(2026, m) for m in range(1, 12)]
+    ]
+    assert len(Fatura.model_validate(dados).historico_consumo) == 13
+    dados["historico_consumo"].append({"mes_referencia": "2025-10-01", "consumo_kwh": "10"})
+    with pytest.raises(ValidationError):
+        Fatura.model_validate(dados)
+    dados["historico_consumo"] = [
+        {"mes_referencia": "2026-11-01", "consumo_kwh": "10", "nome": "FICTÍCIO"}
+    ]
+    with pytest.raises(ValidationError):
+        Fatura.model_validate(dados)
 
 
 def test_fatura_nao_tem_campos_de_dados_pessoais() -> None:

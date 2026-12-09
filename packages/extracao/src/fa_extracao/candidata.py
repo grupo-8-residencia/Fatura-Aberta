@@ -15,6 +15,8 @@ import logging
 import re
 import unicodedata
 from collections.abc import Mapping
+from datetime import date
+from decimal import Decimal
 from typing import Any, Protocol
 
 from pydantic import Field
@@ -42,6 +44,7 @@ CAMPOS = (
 )
 CAMPOS_ITEM = ("descricao", "quantidade", "unidade", "tarifa", "tarifa_sem_tributos", "valor")
 CAMPOS_MEDIDOR = ("leitura_anterior", "leitura_atual", "constante")
+CAMPOS_HISTORICO = ("mes_referencia", "consumo_kwh")
 _NEOENERGIA_SEM_REGIAO = re.compile(r"neoenergia(?: distribuicao)?(?: s\.?/?a\.?)?")
 
 _NUMERO = re.compile(r"-?(?:[1-9]\d{0,2}(?:\.\d{3})+|\d+)(?:,\d+)?")
@@ -223,6 +226,13 @@ class MedidorCandidato(ModeloBase):
     constante: str | None = None
 
 
+class ConsumoMensalCandidato(ModeloBase):
+    """Par do histórico impresso, ainda sujeito à confirmação."""
+
+    mes_referencia: str | None = None
+    consumo_kwh: str | None = None
+
+
 class FaturaCandidata(ModeloBase):
     """Campos lidos da foto, em texto e ainda sem validação do contrato `Fatura`."""
 
@@ -239,6 +249,8 @@ class FaturaCandidata(ModeloBase):
     total: str | None = None
     itens: list[ItemCandidato] = Field(default_factory=list)
     medidores: list[MedidorCandidato] = Field(default_factory=list)
+    historico_consumo: list[ConsumoMensalCandidato] = Field(default_factory=list)
+    historico_consumo_parcial: bool = False
 
 
 class ExtratorDeFoto(Protocol):
@@ -391,7 +403,60 @@ def extrair_candidata(imagem: bytes, extrator: ExtratorDeFoto) -> FaturaCandidat
         for medidor in (medidores_brutos if isinstance(medidores_brutos, list) else [])
         if isinstance(medidor, Mapping)
     ]
-    candidata = FaturaCandidata(**campos, itens=itens, medidores=medidores)
+    historico_bruto = bruto.get("historico_consumo")
+    historico: list[ConsumoMensalCandidato] = []
+    historico_parcial = bruto.get("historico_consumo_parcial") is True
+    referencia = campos.get("mes_referencia")
+    mes_atual = None
+    if referencia:
+        try:
+            mes_numero, ano_numero = map(int, referencia.split("/"))
+            mes_atual = date(ano_numero, mes_numero, 1)
+        except ValueError:
+            pass
+    if isinstance(historico_bruto, list):
+        for entrada in historico_bruto[:13]:
+            if not isinstance(entrada, Mapping):
+                historico_parcial = True
+                continue
+            mes = _mes_referencia(entrada.get("mes_referencia"))
+            consumo = _numero(entrada.get("consumo_kwh"))
+            try:
+                mes_data = date(int(mes[3:]), int(mes[:2]), 1) if mes else None
+                valor = Decimal(consumo.replace(".", "").replace(",", ".")) if consumo else None
+            except ValueError:
+                mes_data, valor = None, None
+            casas = valor.as_tuple().exponent if valor is not None else 0
+            if (
+                mes_data is None
+                or valor is None
+                or valor < 0
+                or valor > 1_000_000
+                or not isinstance(casas, int)
+                or casas < -3
+                or (mes_atual and mes_data >= mes_atual)
+            ):
+                historico_parcial = True
+                continue
+            historico.append(ConsumoMensalCandidato(mes_referencia=mes, consumo_kwh=consumo))
+        if len(historico_bruto) > 13:
+            historico_parcial = True
+    elif historico_bruto is not None:
+        historico_parcial = True
+    meses = [item.mes_referencia for item in historico]
+    if len(meses) != len(set(meses)):
+        historico_parcial = True
+        historico = [item for item in historico if meses.count(item.mes_referencia) == 1]
+    historico.sort(
+        key=lambda item: (item.mes_referencia or "")[3:] + (item.mes_referencia or "")[:2]
+    )
+    candidata = FaturaCandidata(
+        **campos,
+        itens=itens,
+        medidores=medidores,
+        historico_consumo=historico,
+        historico_consumo_parcial=historico_parcial,
+    )
     log.info(
         "Candidata extraída: campos_lidos=%d itens=%d",
         sum(valor is not None for valor in campos.values()),

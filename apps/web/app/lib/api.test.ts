@@ -96,6 +96,24 @@ describe("mesParaApi e validação", () => {
 });
 
 describe("montarFatura", () => {
+  it("serializa meses impressos em ordem e mantém fatura antiga compatível", () => {
+    expect(montarFatura(dadosBase)).not.toHaveProperty("historico_consumo");
+    const dados = { ...dadosBase, historicoConsumo: [
+      { id: 2, mesReferencia: "09/2026", consumo: "120,5" },
+      { id: 1, mesReferencia: "08/2026", consumo: "110" },
+    ], historicoConsumoParcial: true };
+    const enviada = montarFatura(dados);
+    expect(enviada.historico_consumo).toEqual([
+      { mes_referencia: "2026-08-01", consumo_kwh: "110" },
+      { mes_referencia: "2026-09-01", consumo_kwh: "120.5" },
+    ]);
+    expect(enviada.historico_consumo_parcial).toBe(true);
+    expect(faturaParaDados(enviada).historicoConsumo).toMatchObject([
+      { mesReferencia: "08/2026", consumo: "110" },
+      { mesReferencia: "09/2026", consumo: "120,5" },
+    ]);
+  });
+
   it("envia a bandeira e a alíquota como fração", () => {
     const fatura = montarFatura(dadosBase);
     expect(fatura.mes_referencia).toBe("2026-10-01");
@@ -122,6 +140,18 @@ describe("montarFatura", () => {
 });
 
 describe("faturaParaDados", () => {
+  it("marca histórico parcial e exige correção de mês ou consumo inválido", () => {
+    const dados = candidataParaDados({ historico_consumo: [
+      { mes_referencia: "09/2026", consumo_kwh: "10,1234" },
+      { mes_referencia: "10/2026", consumo_kwh: "20" },
+    ], historico_consumo_parcial: true });
+    const erros = validar({ ...dadosBase, historicoConsumo: dados.historicoConsumo,
+      historicoConsumoParcial: dados.historicoConsumoParcial });
+    expect(erros).toHaveProperty("historico-1-consumo");
+    expect(erros).toHaveProperty("historico-2-mes");
+    expect(dados.historicoConsumoParcial).toBe(true);
+  });
+
   it("converte a fatura lida de volta para os campos da tela", () => {
     const dados = faturaParaDados(faturaApiBase);
     expect(dados.mesReferencia).toBe("10/2026");

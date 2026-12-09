@@ -167,6 +167,19 @@
 
 .pdf-upload { margin-block-end: 1rem; }
 
+.grafico-historico { display: grid; gap: 0.7rem; margin-block: 1.25rem; }
+.grafico-historico-linha { display: grid; grid-template-columns: 5rem minmax(0, 1fr) 6rem; align-items: center; gap: 0.6rem; }
+.grafico-historico-trilha { display: block; height: 1.25rem; border: 1px solid var(--color-control-border); border-radius: var(--raio-pequeno); overflow: hidden; }
+.grafico-historico-barra { display: block; height: 100%; background: var(--color-primary); }
+.grafico-historico-linha strong { text-align: end; font-size: 0.85rem; }
+.tabela-historico { width: 100%; border-collapse: collapse; margin-block: 1rem; }
+.tabela-historico caption { text-align: left; font-weight: 700; margin-bottom: 0.5rem; }
+.tabela-historico th, .tabela-historico td { padding: 0.5rem; border-bottom: 1px solid var(--color-divider); text-align: left; }
+@media (max-width: 480px) {
+  .grafico-historico-linha { grid-template-columns: 4.4rem minmax(0, 1fr) 5.2rem; gap: 0.35rem; }
+  .grafico-historico-linha strong { font-size: 0.75rem; }
+}
+
 /* Envio de arquivo, consentimento e medidores. */
 .fluxo-medidores {
   display: grid;

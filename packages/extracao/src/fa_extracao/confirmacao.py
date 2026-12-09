@@ -14,9 +14,10 @@ from decimal import Decimal
 
 from pydantic import ValidationError
 
-from fa_contratos import Fatura, ItemFatura, Medidor, distribuidora_brasilia
+from fa_contratos import ConsumoMensal, Fatura, ItemFatura, Medidor, distribuidora_brasilia
 from fa_extracao.candidata import (
     CAMPOS,
+    ConsumoMensalCandidato,
     ExtratorDeFoto,
     FaturaCandidata,
     ItemCandidato,
@@ -46,6 +47,8 @@ class Confirmacao:
     correcoes: Mapping[str, str] = field(default_factory=dict)
     itens: tuple[ItemCandidato, ...] | None = None
     medidores: tuple[MedidorCandidato, ...] | None = None
+    historico_consumo: tuple[ConsumoMensalCandidato, ...] | None = None
+    historico_consumo_parcial: bool | None = None
 
 
 def validar_escopo_candidata(candidata: FaturaCandidata) -> None:
@@ -114,6 +117,10 @@ def confirmar(candidata: FaturaCandidata, confirmacao: Confirmacao) -> Fatura:
         atualizacao["itens"] = list(confirmacao.itens)
     if confirmacao.medidores is not None:
         atualizacao["medidores"] = list(confirmacao.medidores)
+    if confirmacao.historico_consumo is not None:
+        atualizacao["historico_consumo"] = list(confirmacao.historico_consumo)
+    if confirmacao.historico_consumo_parcial is not None:
+        atualizacao["historico_consumo_parcial"] = confirmacao.historico_consumo_parcial
     final = candidata.model_copy(update=atualizacao)
 
     validar_escopo_candidata(final)
@@ -151,6 +158,14 @@ def confirmar(candidata: FaturaCandidata, confirmacao: Confirmacao) -> Fatura:
             leitura_atual=leitura_atual,
             medidores=medidores,
             consumo_kwh=_numero("consumo_kwh", final.consumo_kwh or ""),
+            historico_consumo=[
+                ConsumoMensal(
+                    mes_referencia=_mes_referencia(item.mes_referencia or ""),
+                    consumo_kwh=_numero("historico_consumo", item.consumo_kwh or ""),
+                )
+                for item in final.historico_consumo
+            ],
+            historico_consumo_parcial=final.historico_consumo_parcial,
             bandeira=final.bandeira,
             aliquota_icms=None if aliquota is None else aliquota / 100,
             base_icms=_opcional("base_icms", final.base_icms),

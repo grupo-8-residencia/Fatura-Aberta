@@ -25,6 +25,7 @@ from fa_extracao import (
     confirmar,
     extrair_candidata,
 )
+from fa_extracao.candidata import ConsumoMensalCandidato
 
 # Dados pessoais FICTÍCIOS que o "modelo de visão" devolve junto com os campos pedidos.
 NOME = "MARIA FICTICIA DA SILVA"
@@ -139,6 +140,46 @@ def test_a_analise_recebe_o_valor_corrigido_pelo_usuario() -> None:
 
     assert fatura.total == Decimal("82.00")
     assert fatura.consumo_kwh == Decimal("78")
+
+
+def test_foto_sintetica_historico_so_entra_apos_confirmacao() -> None:
+    leitura = {
+        **LEITURA,
+        "historico_consumo": [
+            {"mes_referencia": "08/2026", "consumo_kwh": "70,5", "nome": NOME},
+            {"mes_referencia": "09/2026", "consumo_kwh": "ilegível"},
+        ],
+    }
+    candidata = extrair_candidata(b"imagem", ExtratorFalso(leitura))
+    assert [(h.mes_referencia, h.consumo_kwh) for h in candidata.historico_consumo] == [
+        ("08/2026", "70,5"),
+    ]
+    assert candidata.historico_consumo_parcial is True
+    assert NOME not in candidata.model_dump_json()
+    corrigidos = (
+        ConsumoMensalCandidato(mes_referencia="08/2026", consumo_kwh="70,5"),
+        ConsumoMensalCandidato(mes_referencia="09/2026", consumo_kwh="75"),
+    )
+    fatura = confirmar(
+        candidata, Confirmacao(True, historico_consumo=corrigidos, historico_consumo_parcial=False)
+    )
+    assert [h.consumo_kwh for h in fatura.historico_consumo] == [Decimal("70.5"), Decimal("75")]
+    assert fatura.historico_consumo_parcial is False
+
+
+def test_foto_descarta_historico_invalido_sem_bloquear_fatura() -> None:
+    leitura = {
+        **LEITURA,
+        "historico_consumo": [
+            {"mes_referencia": "10/2026", "consumo_kwh": "20"},
+            {"mes_referencia": "09/2026", "consumo_kwh": "-3"},
+            {"mes_referencia": "08/2026", "consumo_kwh": "30"},
+        ],
+    }
+    candidata = extrair_candidata(b"imagem", ExtratorFalso(leitura))
+    assert [h.mes_referencia for h in candidata.historico_consumo] == ["08/2026"]
+    assert candidata.historico_consumo_parcial is True
+    assert confirmar(candidata, Confirmacao(True)).consumo_kwh == Decimal("77")
 
 
 def test_campo_obrigatorio_ausente_pede_preenchimento_ao_usuario() -> None:

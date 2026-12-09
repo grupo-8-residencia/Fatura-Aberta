@@ -6,6 +6,7 @@ import {
   type Decisao,
   type RespostaPergunta,
 } from "./api";
+import { ordenarHistorico } from "./historico";
 import { formatarTextoResposta } from "./resposta";
 
 function fonte(c: Citacao) {
@@ -29,6 +30,9 @@ export function textoRelatorio(d: DadosConfirmados, decisoes: Decisao[], aviso: 
   return [
     "Fatura Aberta · Relatório da conferência", `${d.distribuidora} · ${d.grupoTarifario} · ${d.mesReferencia}`,
     "", "Dados confirmados", `Consumo: ${d.consumo} kWh`,
+    ...(d.historicoConsumo?.length ? ["Histórico de consumo impresso nesta fatura:",
+      ...ordenarHistorico(d.historicoConsumo).map((item) => `${item.mesReferencia}: ${item.consumo} kWh`)] : []),
+    ...(d.historicoConsumoParcial ? ["Histórico parcial: meses ilegíveis ou ausentes não foram estimados."] : []),
     ...(d.medidores.length ? [] : [dado("Leitura anterior", d.leituraAnterior), dado("Leitura atual", d.leituraAtual)]),
     ...d.medidores.map((m, i) =>
       `Medidor ${i + 1}: ${i === 0 ? d.leituraAnterior : m.leituraAnterior} a ${i === 0 ? d.leituraAtual : m.leituraAtual} · constante ${m.constante}`),
