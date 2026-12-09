@@ -134,3 +134,60 @@ export const SecaoItens = forwardRef<HTMLDetailsElement, PropsSecao>(
     );
   },
 );
+
+/** Pares mês/kWh impressos na fatura atual, corrigíveis antes de qualquer gráfico. */
+export const SecaoHistorico = forwardRef<HTMLDetailsElement, PropsSecao>(
+  function SecaoHistorico({ dados, erros, mudar, aoSair }, ref) {
+    const historico = dados.historicoConsumo ?? [];
+    const alterar = (id: number, campo: "mesReferencia" | "consumo", valor: string) =>
+      mudar((atual) => ({
+        ...atual,
+        historicoConsumo: (atual.historicoConsumo ?? []).map((item) =>
+          item.id === id ? { ...item, [campo]: valor } : item),
+      }));
+    return (
+      <details className="form-section" ref={ref} open>
+        <summary>Histórico de consumo impresso ({historico.length})</summary>
+        <fieldset className="items-fieldset">
+          <legend>Meses e consumos impressos nesta fatura</legend>
+          <p className="field-hint">Confira cada par mês/kWh. Deixe vazio se sua fatura não trouxer histórico. Não preencha meses por estimativa.</p>
+          {dados.historicoConsumoParcial && <p role="status">A leitura do histórico ficou parcial. Corrija os pares legíveis; meses ausentes não serão estimados.</p>}
+          <label className="fluxo-consentimento">
+            <input type="checkbox" checked={dados.historicoConsumoParcial ?? false}
+              onChange={(evento) => mudar((atual) => ({ ...atual, historicoConsumoParcial: evento.target.checked }))} />
+            Ainda há pares mês/consumo ilegíveis ou incompletos na tabela impressa
+          </label>
+          {erros.historicoConsumo && <p className="field-error" role="alert">{erros.historicoConsumo}</p>}
+          {historico.map((item, indice) => (
+            <div className="item-row" key={item.id}>
+              <div className="item-row-heading">
+                <strong>Mês {indice + 1}</strong>
+                <Botao variante="secondary" onClick={() => mudar((atual) => ({
+                  ...atual,
+                  historicoConsumo: (atual.historicoConsumo ?? []).filter((x) => x.id !== item.id),
+                }))}>Remover mês {indice + 1}</Botao>
+              </div>
+              <div className="item-row-fields">
+                <Campo id={`historico-${item.id}-mes`} rotulo="Mês de referência" ajuda="MM/AAAA, como impresso na fatura."
+                  modo="text" valor={item.mesReferencia} erro={erros[`historico-${item.id}-mes`]} obrigatorio
+                  aoMudar={(valor) => alterar(item.id, "mesReferencia", valor)} aoSair={aoSair} />
+                <Campo id={`historico-${item.id}-consumo`} rotulo="Consumo em kWh" ajuda="Valor impresso, sem estimar."
+                  modo="decimal" valor={item.consumo} erro={erros[`historico-${item.id}-consumo`]} obrigatorio
+                  aoMudar={(valor) => alterar(item.id, "consumo", valor)} aoSair={aoSair} />
+              </div>
+            </div>
+          ))}
+          <div className="fluxo-acoes">
+            <Botao variante="secondary" disabled={historico.length >= 13} onClick={() => mudar((atual) => ({
+              ...atual,
+              historicoConsumo: [...(atual.historicoConsumo ?? []), {
+                id: Math.max(0, ...(atual.historicoConsumo ?? []).map((x) => x.id)) + 1,
+                mesReferencia: "", consumo: "",
+              }],
+            }))}>Adicionar mês impresso</Botao>
+          </div>
+        </fieldset>
+      </details>
+    );
+  },
+);

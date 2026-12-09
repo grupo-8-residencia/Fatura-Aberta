@@ -24,6 +24,23 @@ export function validar(d: DadosConfirmados): Erros {
     if (d[nome] && !MOEDA.test(d[nome])) erros[nome] = "Use números e vírgula para os decimais.";
   }
   if (!DECIMAL.test(d.consumo)) erros.consumo = "Informe o consumo em kWh, como 262 ou 262,5.";
+  const historico = d.historicoConsumo ?? [];
+  if (historico.length > 13) erros.historicoConsumo = "O histórico pode ter até 13 meses impressos.";
+  const meses = new Set<string>();
+  historico.forEach((item) => {
+    const idMes = `historico-${item.id}-mes`;
+    const idConsumo = `historico-${item.id}-consumo`;
+    if (!/^(0[1-9]|1[0-2])\/\d{4}$/.test(item.mesReferencia) || item.mesReferencia.endsWith("/0000"))
+      erros[idMes] = "Informe o mês impresso como MM/AAAA.";
+    else if (meses.has(item.mesReferencia) ||
+      (/^(0[1-9]|1[0-2])\/\d{4}$/.test(d.mesReferencia) &&
+        item.mesReferencia.slice(3) + item.mesReferencia.slice(0, 2) >= d.mesReferencia.slice(3) + d.mesReferencia.slice(0, 2)))
+      erros[idMes] = "Use um mês anterior ao da fatura, sem repetições.";
+    meses.add(item.mesReferencia);
+    if (!/^(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,3})?$/.test(item.consumo) ||
+      Number(numeroParaApi(item.consumo)) > 1_000_000)
+      erros[idConsumo] = "Informe o consumo impresso em kWh, de 0 a 1.000.000.";
+  });
   if (d.aliquotaIcms && (!DECIMAL.test(d.aliquotaIcms) || Number(numeroParaApi(d.aliquotaIcms)) > 100))
     erros.aliquotaIcms = "Informe a alíquota entre 0% e 100% ou deixe em branco.";
   if (!MOEDA.test(d.total)) erros.total = "Informe o total, como 228,00.";

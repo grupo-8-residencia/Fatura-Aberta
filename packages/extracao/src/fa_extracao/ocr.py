@@ -3,6 +3,7 @@
 import re
 import unicodedata
 from collections.abc import Mapping
+from datetime import date
 from decimal import Decimal
 from typing import Any
 
@@ -10,6 +11,7 @@ from fa_contratos import ItemFatura, distribuidora_brasilia
 from fa_extracao.anonimizacao import MARCA, anonimizar
 from fa_extracao.erros import ErroExtracao
 from fa_extracao.higienizacao import contem_instrucao_controle
+from fa_extracao.historico import extrair_historico_texto
 from fa_extracao.layouts import LAYOUT_NEOENERGIA_B1
 from fa_extracao.parser import _bandeira, _decimal, _itens, parse_texto
 
@@ -223,6 +225,24 @@ def campos_lidos_por_ocr(texto: str) -> Mapping[str, Any]:
             parcial["itens"] = itens
         _completar_layout(texto, parcial)
         _completar_campos_da_foto(sem_acentos, parcial)
+        mes_texto = parcial.get("mes_referencia")
+        if isinstance(mes_texto, str):
+            achado_mes = re.fullmatch(r"(\d{1,2})/(\d{4})", mes_texto)
+            if achado_mes:
+                try:
+                    mes_atual = date(int(achado_mes[2]), int(achado_mes[1]), 1)
+                except ValueError:
+                    mes_atual = None
+                if mes_atual is not None:
+                    historico, historico_parcial = extrair_historico_texto(texto, mes_atual)
+                    parcial["historico_consumo"] = [
+                        {
+                            "mes_referencia": h.mes_referencia.strftime("%m/%Y"),
+                            "consumo_kwh": _br(h.consumo_kwh),
+                        }
+                        for h in historico
+                    ]
+                    parcial["historico_consumo_parcial"] = historico_parcial
         if not parcial:
             raise SemCamposOCR("Não foram identificados campos da fatura.") from None
         return parcial
@@ -234,6 +254,14 @@ def campos_lidos_por_ocr(texto: str) -> Mapping[str, Any]:
         "leitura_anterior": _br(fatura.leitura_anterior),
         "leitura_atual": _br(fatura.leitura_atual),
         "consumo_kwh": _br(fatura.consumo_kwh),
+        "historico_consumo": [
+            {
+                "mes_referencia": h.mes_referencia.strftime("%m/%Y"),
+                "consumo_kwh": _br(h.consumo_kwh),
+            }
+            for h in fatura.historico_consumo
+        ],
+        "historico_consumo_parcial": fatura.historico_consumo_parcial,
         "bandeira": fatura.bandeira,
         "aliquota_icms": _br(fatura.aliquota_icms, 100),
         "base_icms": _br(fatura.base_icms),

@@ -28,6 +28,43 @@ def test_pdf_sintetico_gera_fatura_valida(pdf_fatura: bytes) -> None:
     assert fatura.total == Decimal("130.40")
 
 
+def test_pdf_sintetico_com_historico_e_sem_dados_pessoais(
+    linhas_fatura: LinhasFatura, gerar_pdf: Callable[[list[str]], bytes], pii: dict[str, str]
+) -> None:
+    linhas = linhas_fatura("06/2026") + [
+        "HISTÓRICO DE CONSUMO (kWh)",
+        "04/2026 99,5",
+        "05/2026 110,0",
+    ]
+    fatura = parse_pdf(gerar_pdf(linhas))
+    assert [(h.mes_referencia, h.consumo_kwh) for h in fatura.historico_consumo] == [
+        (date(2026, 4, 1), Decimal("99.5")),
+        (date(2026, 5, 1), Decimal("110.0")),
+    ]
+    assert fatura.historico_consumo_parcial is False
+    assert all(dado not in fatura.model_dump_json() for dado in pii.values())
+
+
+def test_historico_ausente_ou_parcial_nao_impede_analise(linhas_fatura: LinhasFatura) -> None:
+    base = linhas_fatura("06/2026")
+    sem = parse_texto("\n".join(base))
+    parcial = parse_texto(
+        "\n".join(
+            base
+            + [
+                "HISTÓRICO DE CONSUMO (kWh)",
+                "04/2026 99,5",
+                "05/2026 ilegível",
+            ]
+        )
+    )
+    assert sem.historico_consumo == [] and sem.historico_consumo_parcial is False
+    assert [(h.mes_referencia, h.consumo_kwh) for h in parcial.historico_consumo] == [
+        (date(2026, 4, 1), Decimal("99.5")),
+    ]
+    assert parcial.historico_consumo_parcial is True
+
+
 def test_leituras_vem_da_tabela_do_medidor_e_nao_das_datas(pdf_fatura: bytes) -> None:
     fatura = parse_pdf(pdf_fatura)
 

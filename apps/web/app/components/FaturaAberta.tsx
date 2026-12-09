@@ -121,7 +121,10 @@ export default function FaturaAberta() {
                 }}
               />
             )}
-            {destino === "historico" && <TelaHistorico />}
+            {destino === "historico" && <TelaHistorico
+              dados={c.etapa === "pronto" ? c.conferidos : null}
+              aoBaixar={() => baixarRelatorio(relatorio(), c.conferidos.mesReferencia)}
+            />}
             {destino === "ajuda" && <TelaAjuda />}
           </div>
           <ColunaResumo destino={destino} c={c} />

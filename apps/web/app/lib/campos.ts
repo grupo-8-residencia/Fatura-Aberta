@@ -1,6 +1,6 @@
 import { DADOS_VAZIOS, ITEM_VAZIO, type DadosConfirmados, type ItemDigitado } from "./api";
 
-export type CampoSimples = Exclude<keyof DadosConfirmados, "itens" | "medidores">;
+export type CampoSimples = Exclude<keyof DadosConfirmados, "itens" | "medidores" | "historicoConsumo" | "historicoConsumoParcial">;
 export type CampoItem = Exclude<keyof ItemDigitado, "id">;
 export type MedidorDigitado = DadosConfirmados["medidores"][number];
 export type ModoTeclado = "text" | "numeric" | "decimal";

@@ -63,6 +63,9 @@ export type DadosConfirmados = {
   leituraAnterior: string;
   leituraAtual: string;
   consumo: string;
+  /** Somente meses impressos na fatura atual; nunca persistidos no navegador. */
+  historicoConsumo?: { id: number; mesReferencia: string; consumo: string }[];
+  historicoConsumoParcial?: boolean;
   /** Opcionais: vazios quando a fatura não informa, e então não entram na conferência. */
   bandeira: string;
   aliquotaIcms: string;
@@ -204,6 +207,12 @@ export function montarFatura(dados: DadosConfirmados): FaturaApi {
       constante: numeroParaApi(m.constante),
     })),
     consumo_kwh: numeroParaApi(dados.consumo),
+    ...((dados.historicoConsumo?.length ?? 0) > 0 ? {
+      historico_consumo: [...(dados.historicoConsumo ?? [])]
+        .sort((a, b) => mesParaApi(a.mesReferencia).localeCompare(mesParaApi(b.mesReferencia)))
+        .map((item) => ({ mes_referencia: mesParaApi(item.mesReferencia), consumo_kwh: numeroParaApi(item.consumo) })),
+    } : {}),
+    ...(dados.historicoConsumoParcial ? { historico_consumo_parcial: true } : {}),
     itens: dados.itens.map((item) => ({
       descricao: item.descricao.trim(),
       ...(item.quantidade.trim() ? { quantidade: numeroParaApi(item.quantidade) } : {}),
@@ -336,6 +345,8 @@ export type FaturaApi = {
   leitura_anterior?: string | null;
   leitura_atual?: string | null;
   consumo_kwh: string;
+  historico_consumo?: { mes_referencia: string; consumo_kwh: string }[];
+  historico_consumo_parcial?: boolean;
   itens: {
     descricao: string;
     quantidade?: string | null;
@@ -409,6 +420,7 @@ export const DADOS_VAZIOS: DadosConfirmados = {
   distribuidora: "", grupoTarifario: "", mesReferencia: "", leituraAnterior: "", leituraAtual: "",
   consumo: "", bandeira: "", aliquotaIcms: "", baseIcms: "", valorIcms: "", medidores: [],
   itens: [], total: "",
+  historicoConsumo: [], historicoConsumoParcial: false,
 };
 
 export function faturaParaDados(f: FaturaApi): DadosConfirmados {
@@ -425,6 +437,10 @@ export function faturaParaDados(f: FaturaApi): DadosConfirmados {
     leituraAnterior: medidores[0]?.leituraAnterior ?? decimalBrasileiro(f.leitura_anterior),
     leituraAtual: medidores[0]?.leituraAtual ?? decimalBrasileiro(f.leitura_atual),
     consumo: decimalBrasileiro(f.consumo_kwh),
+    historicoConsumo: (f.historico_consumo ?? []).map((item, i) => ({
+      id: i + 1, mesReferencia: mesDaApi(item.mes_referencia), consumo: decimalBrasileiro(item.consumo_kwh),
+    })),
+    historicoConsumoParcial: f.historico_consumo_parcial ?? false,
     bandeira: f.bandeira ?? "",
     baseIcms: decimalBrasileiro(f.base_icms, 2),
     valorIcms: decimalBrasileiro(f.valor_icms, 2),
@@ -442,9 +458,11 @@ export function faturaParaDados(f: FaturaApi): DadosConfirmados {
 
 type CamposCandidatos<T> = { [K in keyof T]?: string | null };
 type ItemCandidato = CamposCandidatos<FaturaApi["itens"][number]>;
-export type CandidataApi = CamposCandidatos<Omit<FaturaApi, "itens" | "medidores">> & {
+export type CandidataApi = CamposCandidatos<Omit<FaturaApi, "itens" | "medidores" | "historico_consumo" | "historico_consumo_parcial">> & {
   itens?: ItemCandidato[];
   medidores?: CamposCandidatos<NonNullable<FaturaApi["medidores"]>[number]>[];
+  historico_consumo?: { mes_referencia?: string | null; consumo_kwh?: string | null }[];
+  historico_consumo_parcial?: boolean;
 };
 
 /** A candidata higienizada contém os valores impressos, ainda em formato brasileiro. */
@@ -460,6 +478,10 @@ export function candidataParaDados(f: CandidataApi): DadosConfirmados {
     leituraAnterior: medidores[0]?.leituraAnterior ?? numero(f.leitura_anterior),
     leituraAtual: medidores[0]?.leituraAtual ?? numero(f.leitura_atual), medidores,
     consumo: numero(f.consumo_kwh), bandeira: f.bandeira ?? "", aliquotaIcms: numero(f.aliquota_icms),
+    historicoConsumo: (f.historico_consumo ?? []).map((item, i) => ({
+      id: i + 1, mesReferencia: item.mes_referencia ?? "", consumo: numero(item.consumo_kwh),
+    })),
+    historicoConsumoParcial: f.historico_consumo_parcial ?? false,
     baseIcms: numero(f.base_icms), valorIcms: numero(f.valor_icms), total: numero(f.total),
     itens: (f.itens ?? []).map((i, n) => ({
       id: n + 1, descricao: i.descricao ?? "", quantidade: numero(i.quantidade), unidade: i.unidade ?? "",
@@ -627,6 +649,9 @@ function formatoExtracao(valor: unknown, parcial: boolean): boolean {
     return false;
   }
   return CAMPOS_FATURA_API.every((chave) => textoOpcional(valor[chave])) &&
+    (valor.historico_consumo_parcial == null || typeof valor.historico_consumo_parcial === "boolean") &&
+    (valor.historico_consumo == null || listaValida(valor.historico_consumo, (h) => objeto(h) &&
+      textoOpcional(h.mes_referencia) && textoOpcional(h.consumo_kwh))) &&
     (parcial && valor.itens == null || listaValida(valor.itens, (i) => objeto(i) &&
       (parcial || typeof i.descricao === "string" && typeof i.valor === "string") &&
       CAMPOS_ITEM_API.every((chave) => textoOpcional(i[chave])))) &&
