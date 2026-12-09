@@ -5,6 +5,8 @@ Harness dos baselines e das métricas. O protocolo está em [`docs/avaliacao/`](
 | Arquivo | Para quê |
 |---|---|
 | `rodada_s7_final.py` | **rodada final S7 (#48)**: comando único unificado para B1–B5, T2 e T5 sobre o golden set e corpus congelados; grava `resultados/s7-rodada-final-perguntas.json`, `s7-rodada-final-faturas.json` e `s7-comparacao-final.json` |
+| `fundamentacao_t5.py` | **avaliação independente T5 (#190)**: sorteio estratificado cego (`seed=19020261209`), trava da Etapa 2 (publicadas), κ de Cohen e estimador ponderado com bootstrap estratificado |
+| `anotacao/construir_pagina_t5.py` | gera `anotacao/pagina-t5.html` (página offline para anotação cega da #190 com exportação em CSV UTF-8) |
 | `rodada_s3.py` | **rodada S3 completa**: B1 (motor), B2 e B3 (LLM + RAG) em 200 faturas e 120 perguntas, e o juiz nos 40 itens; grava `resultados/s3-rodada.json` |
 | `rodada_s4.py` | **rodada S4**: B4 (Analista sem Auditor) × B5 (com Auditor) e ablação nas 120 perguntas, retomável; grava `resultados/s4-b4-b5.json` e `s4-b4-b5-comparacao.json` |
 | `avaliar_rf15_retida.py` | avalia um JSONL congelado (com verificação SHA-256) no filtro contextual RF-15 e no fluxo integrado da API (#195) |
