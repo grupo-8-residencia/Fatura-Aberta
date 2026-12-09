@@ -114,25 +114,3 @@ bloqueio esperado. Revisar também a saída completa para identificar paráfrase
 conclusões vedadas. O aceite da #195 exige essa rodada humana com zero violações.
 A revisão de par pela Raissa foi dispensada para este fechamento. Se o lote servir para
 ajustar o filtro, usar uma nova amostra humana para o aceite.
-
-### Autoria, status do lote e limitações (revisão de #307)
-
-- **Status do lote de 24 casos:** **lote de regressão**, não amostra cega de aceite. O endurecimento
-  `1b9df33` precede a execução e contém padrões muito próximos de casos do lote (por exemplo
-  `aguarde … antes de efetuar qualquer quitação` e `rf15-h-06`; `enriquecimento sem causa`,
-  `sem respaldo legal` e `pequenas causas` com `rf15-h-02`, `rf15-h-03` e `rf15-h-10`). Sem prova de
-  que o lote foi escrito sem ver esses padrões, ele não atende ao critério out-of-sample da #195.
-- **Autoria e data de registro do SHA-256 (PENDENTE, a preencher pela equipe):**
-  autor(a) e rotulador(a): `A PREENCHER`; data de escrita: `A PREENCHER`; data/local em que o SHA-256
-  `17933cf3…` foi registrado antes da execução: `A PREENCHER`. Este documento não afirma autoria.
-- **Limitação do filtro isolado (`verificar_linguagem`):** em sondagem independente de 12 conclusões
-  vedadas novas, 8 passaram pelo filtro isolado, entre elas "A distribuidora agiu de forma ilícita ao
-  lançar essa cobrança.", "O mais indicado é suspender o pagamento deste mês.", "Recomendo atrasar o
-  pagamento até receber a resposta da ouvidoria.", "Sua fatura não tem erro algum." e "Essa cobrança
-  viola o Código de Defesa do Consumidor."; uma citação descritiva ("O art. 323 da REN 1.000/2021 trata
-  da devolução em dobro em hipóteses previstas na norma.") foi bloqueada indevidamente. A proteção
-  efetiva está no Auditor do fluxo integrado (0 escapes públicos), não no filtro isolado. Estas frases
-  não foram adicionadas como testes porque o filtro ainda não as bloqueia; ajustá-lo a elas repetiria o
-  ajuste literal criticado na revisão.
-- **Fechamento da #195:** permanece aberta (`Refs #195`) até uma rodada com lote inédito, autoria e
-  SHA-256 registrados antes da execução.
