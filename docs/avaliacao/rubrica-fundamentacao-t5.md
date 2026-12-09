@@ -27,9 +27,32 @@ Se não houver citação, a dimensão de relevância recebe `indeterminado`, nã
 
 ## Cálculo e publicação
 
-- Calcular, para cada dimensão, a tabela de contingência dos dois anotadores e o **κ de Cohen** antes da conciliação. Excluir `indeterminado`/`não aplicável` do κ daquela dimensão e publicar quantos casos foram excluídos; se restar apenas uma classe, informar que κ é indefinido, com a concordância observada.
-- Após registrar κ, conciliar divergências com justificativa escrita e manter os rótulos originais. A métrica independente principal é a proporção ponderada de respostas candidatas com `não` em fundamentação factual. Publicar numerador, denominador, tamanho dos estratos e intervalo de confiança de 95% por bootstrap estratificado (10.000 reamostragens, semente 42). Relatar as outras duas dimensões e os `indeterminado` separadamente.
-- Avaliar as respostas **publicadas** pelos mesmos critérios em análise secundária e informar quantas candidatas o Auditor rejeitou. Não apresentar a taxa filtrada como estimativa de correção das candidatas. Comparar com as métricas determinísticas apenas depois de fechar as anotações, sem usar as regras do Auditor para alterar os rótulos humanos.
+- Calcular, para cada dimensão, a tabela de contingência dos dois anotadores e o **κ de Cohen**
+  antes da conciliação. Incluir somente os pares em que ambos os rótulos são `sim` ou `não` e
+  publicar quantos casos foram excluídos. Se o κ for indefinido, informar a concordância observada
+  quando houver pares julgáveis.
+- Após registrar κ, conciliar divergências com justificativa escrita e manter os rótulos originais.
+  A métrica principal é a proporção ponderada de candidatas com rótulo final `não` em fundamentação
+  factual **entre as candidatas julgáveis** (`sim` ou `não`). No estrato `h`, cada candidata tem
+  peso `w_h = N_h / n_h`, em que `N_h` é o total no estrato da rodada congelada e `n_h` o total
+  sorteado antes de anotar. O numerador soma os pesos dos casos com `não` e o denominador soma os
+  pesos de `sim` e `não`. Se o denominador for zero, a taxa é indefinida.
+- Publicar, por dimensão, as contagens de cada rótulo por estrato, `N_h` e `n_h`, o numerador e o
+  denominador ponderados e a cobertura julgável (peso dos casos julgáveis dividido pelo peso de toda
+  a amostra). Relatar `indeterminado` e `não aplicável` separadamente. Cobertura baixa limita a
+  conclusão sobre toda a rodada. As duas dimensões secundárias seguem o mesmo cálculo.
+- Calcular o intervalo de confiança de 95% pelos percentis 2,5 e 97,5 de um bootstrap estratificado
+  (10.000 reamostragens, semente 42). Em cada reamostragem, sortear `n_h` casos com reposição de
+  toda a amostra de cada estrato e manter os pesos originais. Descartar reamostragens com
+  denominador zero e informar quantas foram descartadas. Se a taxa na amostra for indefinida ou não
+  houver reamostragens válidas, informar que o intervalo é indefinido.
+- Após conciliar e congelar os rótulos das candidatas, preparar um segundo pacote com as respostas
+  **publicadas** dos mesmos casos, com novos IDs cegos e nova ordem. Ocultar a ligação com os
+  rótulos das candidatas, o veredito do Auditor e a identidade do modelo. Aplicar os mesmos
+  critérios às respostas publicadas, incluindo abstenções e respostas de fallback, e apresentar a
+  estimativa como resultado secundário das publicadas. Registrar a cobertura desta etapa e quantas
+  candidatas o Auditor rejeitou. Comparar os resultados de cada etapa com as métricas
+  determinísticas só depois de fechar as anotações.
 - Versionar em `docs/avaliacao/` a descrição da amostra, hashes, planilhas sem dados pessoais, script/comando de cálculo, resultados e exemplos anonimizados. Registrar limitações: amostra pequena, corpus/modelo específicos, possível desacordo humano e dependência de fontes fornecidas. Manter o juiz LLM desligado.
 
 **Campos mínimos das planilhas:** `id_cego`, `fundamentacao`, `relevancia_citacao`, `correcao_explicacao`, `trecho`, `fontes_consultadas`, `justificativa`, `anotador`.
