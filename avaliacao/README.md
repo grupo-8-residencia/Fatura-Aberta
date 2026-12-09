@@ -4,8 +4,10 @@ Harness dos baselines e das métricas. O protocolo está em [`docs/avaliacao/`](
 
 | Arquivo | Para quê |
 |---|---|
+| `rodada_s7_final.py` | **rodada final S7 (#48)**: comando único unificado para B1–B5, T2 e T5 sobre o golden set e corpus congelados; grava `resultados/s7-rodada-final-perguntas.json`, `s7-rodada-final-faturas.json` e `s7-comparacao-final.json` |
 | `rodada_s3.py` | **rodada S3 completa**: B1 (motor), B2 e B3 (LLM + RAG) em 200 faturas e 120 perguntas, e o juiz nos 40 itens; grava `resultados/s3-rodada.json` |
 | `rodada_s4.py` | **rodada S4**: B4 (Analista sem Auditor) × B5 (com Auditor) e ablação nas 120 perguntas, retomável; grava `resultados/s4-b4-b5.json` e `s4-b4-b5-comparacao.json` |
+| `avaliar_rf15_retida.py` | avalia um JSONL congelado (com verificação SHA-256) no filtro contextual RF-15 e no fluxo integrado da API (#195) |
 | `calibrar_juiz.py` | calibra o juiz contra 40 itens anotados por 2 humanos (κ ≥ 0,75); `--gerar-modelo` cria o CSV |
 | `anotacoes/juiz-40.csv` | os 40 itens: saída do sistema, evidência e veredito do juiz; **as colunas humanas ficam vazias até haver anotação real** |
 | `estatistica.py` | bootstrap (B = 10.000), McNemar com correção de Edwards e Kappa de Cohen, só com a biblioteca padrão |
@@ -13,6 +15,19 @@ Harness dos baselines e das métricas. O protocolo está em [`docs/avaliacao/`](
 | `metricas_recuperacao.py` | recall@k, precisão@5, hit rate, MRR, nDCG@5, ablação de α, abstenção por limiar, fundamentação e latência |
 | `resultados/` | saídas das rodadas, versionadas para auditoria |
 | `cache/` | respostas do LLM em disco (não versionado); permite retomar uma rodada longa |
+
+## Rodada final S7 em comando único (#48)
+
+```bash
+# Núcleo completo (B1 em 200 faturas + B2–B5, T2 e T5 em 120 perguntas; Ollama + gpt-oss:20b)
+FA_LLM_PROVEDOR=ollama uv run --locked python avaliacao/rodada_s7_final.py --etapa nucleo --paralelo 1
+
+# Inclui também reexecução de B2, B3 e T5 nas 200 faturas (retomável por item)
+FA_LLM_PROVEDOR=ollama uv run --locked python avaliacao/rodada_s7_final.py --etapa completa --paralelo 1
+
+# Recálculo determinístico offline das métricas, ICs 95% e McNemar a partir dos JSONs versionados
+uv run --locked python avaliacao/rodada_s7_final.py --etapa metricas
+```
 
 ## Rodar com o LLM local (ADR-002)
 
