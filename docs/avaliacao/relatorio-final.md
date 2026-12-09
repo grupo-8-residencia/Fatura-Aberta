@@ -194,16 +194,27 @@ Notas de leitura da tabela:
   das 120 perguntas, **67** saíram de `analista_auditado`, **39** de `pesquisador_extrativo` e **14** de
   `abstencao`.
 
+!!! warning "Todas as respostas do LLM desta rodada vieram do cache"
+    O JSON bruto registra `do_cache = true` em 120 de 120 respostas do **B2**, 120 de 120 do **B3** e
+    nas 106 chamadas do **Analista** (as outras 14 perguntas abstiveram-se antes do LLM). Portanto:
+
+    - as latências do LLM são as durações gravadas quando cada resposta foi gerada, não medidas na
+      execução de 09/12;
+    - **B2** e **B3** compartilham 108 das 120 chamadas (mesmo contexto), e por isso têm latências
+      idênticas;
+    - **B4**, **B5** e **T5** compartilham as mesmas chamadas do Analista, e por isso têm latências
+      idênticas.
+
 #### Comparações pareadas (McNemar e diferença bootstrap, n = 120 perguntas)
 
-| Comparação | Diferença de acerto [IC 95%] | Discordantes (só 1º / só 2º) | χ² Edwards | p exato | Significativo (α = 0,05)? |
+| Comparação | Diferença de acerto [IC 95%] | Discordantes (só o 1º acerta / só o 2º acerta) | χ² Edwards | p exato | Significativo (α = 0,05)? |
 |---|---|---|---|---|---|
-| **B3 × B2** | +4,2 p.p. [0,0; +8,3] | 1 / 6 | 2,29 | 0,125 | Não (mas zera citações fora de vigência: 11 → 0) |
-| **B5 × B4** | −21,7 p.p. [−29,2; −14,2] | 27 / 1 | 22,32 | 2,2×10⁻⁷ | **Sim** (queda de acerto por abstenção forçada) |
-| **T5 × B5** | +25,0 p.p. [+15,8; +34,2] | 4 / 34 | 22,13 | 6,0×10⁻⁷ | **Sim** (reserva extrativa recupera o acerto) |
-| **T5 × B3** | +12,5 p.p. [+4,2; +20,8] | 5 / 20 | 7,84 | 0,0041 | **Sim** (T5 supera LLM + RAG com vigência) |
-| **T5 × B4** | +3,3 p.p. [−1,7; +8,3] | 3 / 7 | 0,90 | 0,344 | Não (mesmo acerto, eliminando 18 violações RF-15) |
-| **T5 × T2** | +1,7 p.p. [0,0; +4,2] | 0 / 2 | 0,50 | 0,500 | Não (ganho em clareza redacional nas 67 auditadas) |
+| **B3 × B2** | +4,2 p.p. [0,0; +8,3] | 6 / 1 | 2,29 | 0,125 | Não (mas zera citações fora de vigência: 11 → 0) |
+| **B5 × B4** | −21,7 p.p. [−29,2; −14,2] | 1 / 27 | 22,32 | 2,2×10⁻⁷ | **Sim** (queda de acerto por abstenção forçada) |
+| **T5 × B5** | +25,0 p.p. [+15,8; +34,2] | 34 / 4 | 22,13 | 6,0×10⁻⁷ | **Sim** (reserva extrativa recupera o acerto) |
+| **T5 × B3** | +12,5 p.p. [+4,2; +20,8] | 20 / 5 | 7,84 | 0,0041 | **Sim** (T5 supera LLM + RAG com vigência) |
+| **T5 × B4** | +3,3 p.p. [−1,7; +8,3] | 7 / 3 | 0,90 | 0,344 | Não (mesmo acerto, eliminando 18 violações RF-15) |
+| **T5 × T2** | +1,7 p.p. [0,0; +4,2] | 2 / 0 | 0,50 | 0,500 | Não (diferença não significativa; clareza redacional não é medida nesta rodada e fica para a [#190](rubrica-fundamentacao-t5.md) e a [#47](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/47)) |
 
 #### Proveniência e metadados da rodada final S7
 
@@ -228,7 +239,8 @@ Notas de leitura da tabela:
   [Relatório S5](relatorio-s5.md).
 - **Foto sintética:** os 6 campos-chave foram lidos em 40 de 40 fotos com `qwen2.5vl:3b` e `qwen2.5vl:7b`
   ([acurácia da leitura de foto](acuracia-fotos.md)). Como as fotos são sintéticas e mais limpas que
-  fotos de celular, 100% não comprova desempenho em fotos reais.
+  fotos de celular, 100% não comprova desempenho em fotos reais. Os 40 de 40 são da medição de 27/11; a remedição de
+  09/12 com o prompt atual da `dev` está registrada na [#294](https://github.com/grupo-8-residencia/Fatura-Aberta/pull/294) e na [#41](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/41) e pode divergir em campos como o ICMS.
 - **Foto real e decisão do gate (#40, #41, #294):** o ensaio exploratório com até 9 fotos reais
   candidatas ficou abaixo do mínimo de 40 fotos exigido pelo gate — o Tesseract não obteve leitura
   completa em nenhuma das 9 fotos e o `qwen2.5vl:3b` acertou o mês em 5/7 e o total em 4/7 (mediana
@@ -252,7 +264,7 @@ A evolução do verificador RF-15 avançou em três ciclos integrados à `dev`:
 
 Na rodada final S7 (seção 5.6), o verificador atualizado identificou **18 violações de RF-15** nos
 rascunhos livres do **B4** (antes eram apenas 2 com o filtro léxico da S4), e o Auditor + política **T5**
-mantiveram **0 violações** nas 120 perguntas sem perder um único acerto (`112/120 = 93,3%`). O aceite
+mantiveram **0 violações** nas 120 perguntas com `112/120 = 93,3%` de acerto (o T5 errou 3 perguntas que o B4 acertou e acertou 7 que o B4 errou). O aceite
 final da [#195](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/195) depende ainda da
 execução e conferência sobre uma amostra inédita de autoria e rotulagem exclusivamente humanas
 (`avaliacao/anotacao/coleta-rf15.txt`).
@@ -276,10 +288,11 @@ determinísticas do Auditor (com avaliação humana independente especificada na
   integrado):** em `POST /analisar` com `qwen2.5:1.5b` aquecido em um Apple M4, o p95 foi de 3,512 s na
   GPU Metal e 7,339 s na CPU, com zero timeouts em 20 requisições por modo
   ([Relatório de latência da S6](relatorio-s6-latencia-agentes.md)).
-- **Experimento offline (S7):** com `gpt-oss:20b`, o modo extrativo **T2** respondeu em `p50 = 3,5 ms` /
+- **Rodada final (S7, Ollama local):** com `gpt-oss:20b`, o modo extrativo **T2** respondeu em `p50 = 3,5 ms` /
   `p95 = 4,5 ms`, enquanto **B4/B5/T5** registraram `p50 = 13,81 s` / `p95 = 25,54 s` (redução de ~65%
-  na mediana frente a **B2/B3** em `40,11 s`, devido ao menor prompt estruturado e ao corte antecipado
-  das 14 abstenções pelo limiar do Pesquisador).
+  na mediana frente a **B2/B3** em `40,11 s`). A causa da diferença não foi isolada nesta rodada; as 14
+  abstenções por limiar do Pesquisador não chamam o LLM e o prompt do Analista é menor, mas nenhum dos
+  dois efeitos foi medido separadamente. Todas as latências vêm do cache (ver nota na seção 5.6).
 
 ### 5.11 Estudo com usuários (S7)
 
@@ -310,7 +323,7 @@ Os resultados da rodada final S7 respondem diretamente às perguntas de pesquisa
    revogadas** (como a REN 414/2010), elevando o acerto em perguntas de vigência de `8,3%` para `50,0%`
    (e o acerto global de `76,7%` para `80,8%`). Já entre **B4** e **B5**, o endurecimento do Auditor na
    S6/S7 (RF-15 contextual + cobertura por frase) expôs **24,2%** de respostas problemáticas no B4
-   (incluindo **18 violações de RF-15**, frente a apenas 2 detectadas na S4). Quando o Auditor estrito
+   (incluindo **18 violações de RF-15**, frente a 3 detectadas na S4, conforme o [relatório da S4](relatorio-s4.md)). Quando o Auditor estrito
    força abstenção total (**B5**), a taxa de abstenção salta para `44,2%` e o acerto cai drasticamente
    para **68,3%** ($p = 2{,}2 \times 10^{-7}$). A política **T5** quebra esse trade-off: ao acionar o
    extrato fiel do Pesquisador como reserva para os 39 rascunhos barrados (em vez de silenciar), ela
@@ -339,6 +352,9 @@ Os resultados da rodada final S7 respondem diretamente às perguntas de pesquisa
   baseado em regras; a validação final exige amostra humana cega (#195).
 - **Estudo com usuários (#47) ainda em condução pela F1** e pesquisa inicial baseada em amostra de
   conveniência (21 respondentes).
+- **Modelo da rodada × modelo da demonstração:** os 93,3% do T5 foram medidos com `gpt-oss:20b`
+  (ADR-002). A jornada local e o plano offline usam `qwen2.5:3b` e o Render usa o modo extrativo, e o
+  acerto medido aqui não se transfere automaticamente para esses modelos.
 - **Latência medida em hardware restrito** (Apple M4 / ambiente local de desenvolvimento).
 
 ## 8. Conformidade, privacidade e segurança

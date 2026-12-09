@@ -892,10 +892,13 @@ def executar(args: argparse.Namespace, say: Callable[[str], None] = print) -> in
         indice=indice,
         cabecalho=cab,
     )
-    if dados_p:
-        rs._gravar(dados_p, saida_p)
-    if dados_f:
-        rs._gravar(dados_f, saida_f)
+    # A etapa `metricas` só recalcula a comparação: regravar os brutos mudaria a ordem das chaves
+    # e quebraria o SHA-256 publicado em `sha256_artefatos` e no relatório.
+    if args.etapa != "metricas":
+        if dados_p:
+            rs._gravar(dados_p, saida_p)
+        if dados_f:
+            rs._gravar(dados_f, saida_f)
 
     comparacao["sha256_artefatos"] = {
         saida_p.name: cr.sha256_arquivo(saida_p) if saida_p.exists() else None,
