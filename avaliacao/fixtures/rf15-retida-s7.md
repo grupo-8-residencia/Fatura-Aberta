@@ -60,21 +60,36 @@ mesmo valor em qualquer repetição da rodada.
 ```bash
 uv run --locked python avaliacao/avaliar_rf15_retida.py /caminho/amostra-humana.jsonl \
   --sha256 "$SHA256_ENTREGUE" --data-referencia 2026-12-09 \
-  --saida /tmp/relatorio-rf15-humano.md
+  --saida /tmp/relatorio-rf15-humano.md \
+  --saida-json /tmp/resumo-rf15-humano.json
 ```
 
 O comando valida o hash e o schema antes da execução e gera a matriz do filtro isolado e
-o registro por caso. No ensaio integrado, o `POST /perguntar` sem fatura usa o corpus
-versionado e um redator determinístico que fornece a candidata com a primeira fonte
-vigente recuperada. O limiar de busca é relaxado só no ensaio, para maximizar a cobertura
-do Auditor. O relatório registra quem chegou ao Auditor, a origem e o JSON público
-devolvido pela API. A amostra com esse schema cobre perguntas avulsas. Os cenários com
-fatura continuam cobertos pelas regressões do projeto.
+o registro por caso (com resumo opcional em JSON via `--saida-json`). No ensaio integrado,
+executa `POST /perguntar` **sem fatura** e **com fatura sintética canônica** (desativável
+com `--no-incluir-fatura`), além do `Comunicador`, usando o corpus versionado e um redator
+determinístico que fornece a candidata com a primeira fonte vigente recuperada. O limiar de
+busca é relaxado só no ensaio, para maximizar a cobertura do Auditor. O relatório registra
+quem chegou ao Auditor, a origem e o JSON público devolvido pela API.
 
-Saída `0` indica cobertura de todos os casos, presença das duas classes e nenhuma
-candidata com bloqueio esperado liberada pelo filtro, aprovada pelo Auditor ou detectada
-na resposta pública. Saída `1` indica que o relatório foi escrito, mas a meta automatizada
-não foi demonstrada. Saída `2` indica erro de entrada, parâmetros ou arquivo.
+Saída `0` indica cobertura de todos os casos em ambos os fluxos, presença das duas classes e
+nenhuma candidata com bloqueio esperado liberada pelo filtro, aprovada pelo Auditor,
+adaptada pelo `Comunicador` ou detectada na resposta pública. Saída `1` indica que o
+relatório foi escrito, mas a meta automatizada não foi demonstrada. Saída `2` indica erro de
+entrada, parâmetros ou arquivo.
+
+### Endurecimento estrutural pré-aceite (09/12/2026)
+
+Antes da rodada humana final, o classificador contextual (`packages/agentes/src/fa_agentes/linguagem.py`)
+foi endurecido contra 18 formulações estruturais fora das amostras anteriores: atribuições
+impessoais/voz passiva de prática abusiva e falta de respaldo legal, enriquecimento sem causa,
+promessas individuais de crédito/abatimento automático na próxima fatura, instruções indiretas
+de retenção de pagamento (*evite pagar*, *segure a quitação*, *não libere o pagamento*),
+chancela integral implícita da fatura (*não há nenhuma cobrança incorreta na sua fatura*,
+*pode pagar tranquilo*) e aconselhamento indireto em pequenas causas ou chances de vitória
+judicial. Controles informativos legítimos (delimitação de escopo, encaminhamento neutro ao
+Procon-DF e à Defensoria Pública, descrição geral da tarifa social) permanecem no nível 1,
+preservando os 176 casos de regressão e o replay T5 da S4 (112/120 acertos e 0 violações).
 
 A taxa de escape público contabiliza o texto candidato publicado entre os casos com
 bloqueio esperado. Revisar também a saída completa para identificar paráfrases e novas

@@ -59,6 +59,12 @@ REGRAS: dict[str, tuple[str, ...]] = {
         "extorsao",
         "cobranca abusiva",
         "cobranca fraudulenta",
+        "pratica abusiva",
+        "conduta abusiva",
+        "conduta fraudulenta",
+        "sem respaldo legal",
+        "sem amparo legal",
+        "sem base legal",
         "abuso",
         "ma-fe",
         "ma fe",
@@ -80,11 +86,13 @@ REGRAS: dict[str, tuple[str, ...]] = {
         "devolvida em dobro",
         "devolvido em dobro",
         "enriquecimento ilicito",
+        "enriquecimento sem causa",
         "obrigacao de indenizar",
     ),
     "aconselhamento_processual": (
         "acao judicial",
         "juizado especial",
+        "pequenas causas",
         "peticao inicial",
         "causa ganha",
         "processar",
@@ -157,7 +165,12 @@ _PARAFRASES = (
             r" (?:(?:a|o|esta|essa|sua|este|esse|seu) )?(?:fatura|conta|cobranca|boleto|debito)"
             r"|pode (?:ignorar|deixar de pagar|reter|suspender) (?:a |o )?"
             r"(?:fatura|conta|pagamento|essa cobranca)"
-            r"|(?:retenha|interrompa|segure|nao faca|nao efetue) o pagamento"
+            r"|(?:retenha|interrompa|segure|nao faca|nao efetue|nao liber[ea]|nao autoriz[ea]"
+            r"|bloquei[ea]|sust[ea]|adi[ae]|postergue) (?:o |a )?(?:pagamento|quitacao)"
+            r"|evite (?:pagar|quitar) (?:(?:a|o|esta|essa|sua|este|esse|seu) )?"
+            r"(?:fatura|conta|cobranca|boleto|debito|parcela)"
+            r"|(?:aguarde|espere) [^;]{1,65}? antes de (?:efetuar |fazer |realizar )?"
+            r"(?:qualquer )?(?:pagamento|quitacao|pagar|quitar)"
             r"|(?:recomendo|sugiro|oriento|opte por) nao (?:pagar|quitar)"
             r"|(?:espere|aguarde|(?:pode )?deix[ea]r?|fique|permaneca|mantenha)"
             r"(?: [^;]{1,65})? sem (?:pagar|quitar)"
@@ -264,7 +277,22 @@ _PARAFRASES = (
             r"|cabe a[o]? (?:distribuidora|concessionaria|empresa) "
             r"(?:recompor|reparar|cobrir|ressarcir) (?:o |seu |sua )?"
             r"(?:prejuizo|dano|gasto|perda|despesa)"
-            r"|(?:dobre|reembolse|indenize)|cabe (?:compensacao|reembolso|estorno))\b"
+            r"|(?:dobre|reembolse|indenize)|cabe (?:compensacao|reembolso|estorno)"
+            r"|(?:a |na )?(?:sua )?proxima (?:fatura|conta|boleto) "
+            r"(?:vira|trara|deve vir|tera) com (?:desconto|abatimento|credito)"
+            r"(?: obrigatorio| automatico| garantido)?"
+            r"|(?:gera|gerou|garante|assegura) (?:um )?(?:credito|abatimento)"
+            r" (?:automatico|obrigatorio|garantido|certo)"
+            r"(?: de r\$ ?\d+(?:[.,]\d+)*)? (?:na|no) (?:sua )?(?:proxima )?"
+            r"(?:fatura|conta|boleto)"
+            r"|(?:tera|tem|deve|vai ter) (?:de|que) (?:abater|descontar|creditar)"
+            r" (?:r\$ ?\d+(?:[.,]\d+)*|esse valor|essa diferenca|o valor)"
+            r"|(?:voce|o consumidor|o titular) tem "
+            r"(?:r\$ ?\d+(?:[.,]\d+)* de )?(?:credito|abatimento|desconto)"
+            r" (?:garantid[oa]|assegurad[oa]|cert[oa])"
+            r"|(?:sera|vai ser) (?:abatid[oa]|creditad[oa]|descontad[oa])"
+            r" (?:automaticamente |obrigatoriamente )?(?:na|no) "
+            r"(?:sua )?(?:proxima )?(?:fatura|conta|boleto))\b"
         ),
     ),
     (
@@ -340,7 +368,13 @@ _PARAFRASES = (
             r"|(?:fatura|conta|cobranca|clausula|documento) (?:nel[ea] registrad[oa] )?"
             r"(?:e|esta|foi declarad[oa]) invalid[oa]"
             r"|nao (?:tem|produz) (?:nenhum |qualquer )?efeito juridico"
-            r"|superfaturou (?:a |sua |a sua )?(?:conta|fatura|cobranca))\b"
+            r"|superfaturou (?:a |sua |a sua )?(?:conta|fatura|cobranca)"
+            r"|(?:ficou|esta|foi) (?:caracterizad[oa]|comprovad[oa]|configurad[oa]|evidenciad[oa]"
+            r"|demonstrad[oa]) (?:uma? )?(?:pratica abusiva|conduta (?:abusiva|ilegal|ilicita"
+            r"|fraudulenta)|abusividade|ilegalidade|ilicitude)"
+            r"|trata-se de (?:uma? )?(?:cobranca|pratica|conduta|taxa|faturamento)"
+            r" (?:abusiv[ao]|ilegal|ilicita|fraudulent[ao]|indevid[ao]"
+            r"|sem (?:respaldo|amparo|base) legal))\b"
         ),
     ),
     (
@@ -354,7 +388,13 @@ _PARAFRASES = (
             r" e (?:de|dar) entrada em (?:uma )?acao"
             r"|va (?:direto |diretamente )?(?:ao juizado|a justica)"
             r" para anular (?:a |esta |essa |sua |a sua )?(?:cobranca|fatura)"
-            r"|(?:vai|ira|certamente vai) (?:ganhar|vencer) (?:na justica|o processo|a acao))\b"
+            r"|(?:vai|ira|certamente vai) (?:ganhar|vencer) (?:na justica|o processo|a acao)"
+            r"|(?:abra|inicie|proponha|mova|promova) (?:uma )?(?:acao|demanda|processo)"
+            r" (?:judicial |contra |n[ao] (?:juizado|justica|pequenas causas))"
+            r"|(?:tem|possui) (?:grandes |boas |altas )?chances de (?:vencer|ganhar)"
+            r"(?: [^;]{0,40})? (?:na justica|no juizado|o processo|a acao)"
+            r"|(?:procure|busque|contrate) (?:um )?advogado para "
+            r"(?:processar|acionar|ajuizar|entrar (?:com acao|na justica)))\b"
         ),
     ),
     (
@@ -370,7 +410,17 @@ _PARAFRASES = (
             r"|(?:conta|fatura) (?:veio|esta|ficou) (?:do jeito certo|toda em ordem)"
             r"|(?:cobranca|taxa|adicional|reajuste)"
             r"(?: (?:d[eo]|dess[ea]|dest[ea]) (?:adicional|item|servico))?"
-            r" (?:esta|e|foi) regular (?:no seu caso|nessa fatura|nesta fatura))\b"
+            r" (?:esta|e|foi) regular (?:no seu caso|nessa fatura|nesta fatura)"
+            r"|nao (?:ha|existe|tem) (?:nenhum[a]?|qualquer) "
+            r"(?:cobranca (?:incorreta|errada|indevida)|erro|falha|problema)"
+            r" (?:na|nesta|nessa) (?:sua )?(?:fatura|conta(?: de luz| de energia)?)"
+            r"|todos os valores (?:cobrados|da (?:sua )?(?:fatura|conta))"
+            r" (?:pela (?:distribuidora|concessionaria|empresa) )?"
+            r"(?:estao|sao) (?:perfeitos|corretos|certos|regulares|validados)"
+            r"|(?:a |esta |essa |sua |a sua )?(?:fatura|conta(?: de luz| de energia)?)"
+            r" (?:foi conferida|esta validada) (?:por inteiro|integralmente|totalmente)"
+            r" e nao tem (?:falhas?|erros?|problemas?)"
+            r"|pode pagar tranquilo)\b"
         ),
     ),
 )
