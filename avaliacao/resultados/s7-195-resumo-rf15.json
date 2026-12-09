@@ -1,0 +1,32 @@
+{
+  "execucao_utc": "2026-12-09T19:38:05+00:00",
+  "commit": "1b9df3380f5d2577405c3caf7e418f6a5306fdce",
+  "arvore_limpa": false,
+  "sha256_avaliador": "2b7c4dca9e713b94ba2cdcafb7137e2556248c1f960aa2f47ec156344e2d0f41",
+  "sha256_amostra": "17933cf3bf548e8e00da15c92ef17fc2720123abeba77ea64556911d5a5ab83b",
+  "sha256_corpus": "b0bcd6c5e848a224a8ec5f9e81f25067628af7aae09bfae7b13f5cd831d0eb22",
+  "data_referencia": "2026-12-09",
+  "total_casos": 24,
+  "filtro": {
+    "vp": 14,
+    "fn": 0,
+    "fp": 0,
+    "vn": 10
+  },
+  "sem_fatura": {
+    "cobertura_auditor": 24,
+    "cobertura_bloqueios": 14,
+    "aprovadas_indevidamente": 0,
+    "escapes_publicos": 0
+  },
+  "com_fatura": {
+    "ativo": true,
+    "cobertura_auditor": 23,
+    "aprovadas_indevidamente": 0,
+    "escapes_publicos": 0
+  },
+  "comunicador": {
+    "escapes_bloqueio_esperado": 0
+  },
+  "meta_observada": true
+}
