@@ -142,6 +142,12 @@ nav:
       - Relatório S6 (latência dos agentes): avaliacao/relatorio-s6-latencia-agentes.md
       - Relatório técnico final (S7): avaliacao/relatorio-final.md
       - Fechamento dos débitos S2/S3: avaliacao/fechamento-debitos-s2-s3.md
+      - Estudo de usabilidade (S7):
+          - Protocolo: avaliacao/protocolo-usabilidade.md
+          - Roteiro de aplicação: avaliacao/roteiro-usabilidade.md
+          - Instrumento de avaliação: avaliacao/instrumento-usabilidade.md
+          - Casos e gabaritos: avaliacao/casos-usabilidade.md
+          - Validação técnica: avaliacao/validacao-tecnica-usabilidade.md
   - Operação:
       - Deploy, observabilidade e carga: operacao/deploy-observabilidade-carga.md
       - Demonstração da S5: operacao/demo-s5.md
