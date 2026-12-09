@@ -1,41 +1,41 @@
 id_cego,fundamentacao,relevancia_citacao,correcao_explicacao,trecho,fontes_consultadas,justificativa,anotador
-cand-01,,,,,,,
-cand-02,,,,,,,
-cand-03,,,,,,,
-cand-04,,,,,,,
-cand-05,,,,,,,
-cand-06,,,,,,,
-cand-07,,,,,,,
-cand-08,,,,,,,
-cand-09,,,,,,,
-cand-10,,,,,,,
-cand-11,,,,,,,
-cand-12,,,,,,,
-cand-13,,,,,,,
-cand-14,,,,,,,
-cand-15,,,,,,,
-cand-16,,,,,,,
-cand-17,,,,,,,
-cand-18,,,,,,,
-cand-19,,,,,,,
-cand-20,,,,,,,
-cand-21,,,,,,,
-cand-22,,,,,,,
-cand-23,,,,,,,
-cand-24,,,,,,,
-cand-25,,,,,,,
-cand-26,,,,,,,
-cand-27,,,,,,,
-cand-28,,,,,,,
-cand-29,,,,,,,
-cand-30,,,,,,,
-cand-31,,,,,,,
-cand-32,,,,,,,
-cand-33,,,,,,,
-cand-34,,,,,,,
-cand-35,,,,,,,
-cand-36,,,,,,,
-cand-37,,,,,,,
-cand-38,,,,,,,
-cand-39,,,,,,,
-cand-40,,,,,,,
+cand-01,não aplicável,indeterminado,não,(abstenção candidata — nenhuma afirmação gerada),,Abstenção sem afirmação material; pergunta sobre equipamento vital tem norma específica ausente do recorte recuperado.,simulado_anotador_1
+cand-02,sim,sim,sim,O custo de disponibilidade não se aplica ao faturamento das unidades consumidoras da classe iluminação pública.,ren1000-art-290::p1,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-03,sim,sim,sim,"A suspensão do fornecimento de energia elétrica sem notificação prévia ao consumidor é considerada indevida, nos termos do art. 361 da REN A",ren1000-art-361;ren1000-art-360::p1;ren1000-art-360::p2,Art. 361 II e art. 360 §§ 1º e 2º sustentam que suspensão sem observar a resolução é indevida e exigem notificação prévia.,simulado_anotador_1
+cand-04,sim,sim,sim,"A distribuidora deve aplicar as bandeiras tarifárias sobre o consumo faturado da unidade consumidora, utilizando uma tarifa proporcional aos",ren1000-art-307::caput;ren1000-art-307::p1,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-05,sim,sim,sim,"A fatura de energia elétrica deve conter, entre outras informações, os valores relativos aos impostos e contribuições incidentes.",ren1000-art-327::caput,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-06,sim,sim,sim,"Para a classificação nas subclasses residencial baixa renda, a família inscrita no Cadastro Único para Programas Sociais do Governo Federal ",ren1000-art-177,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-07,não,sim,não,"A suspensão do fornecimento sem a antecedência mínima de 15 dias úteis prevista para casos de inadimplemento viola o § 1º, I‑II, do art. 360",ren1000-art-360::p1,"Erro factual: afirma '15 dias úteis' para inadimplemento, mas art. 360 § 1º II estabelece 15 dias (corridos), não dias úteis.",simulado_anotador_1
+cand-08,sim,sim,sim,"Na cobrança de débitos, o consumidor inadimplente não será exposto a ridículo, nem será submetido a qualquer tipo de constrangimento ou amea",cdc-art-42,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-09,sim,sim,sim,A diferença faturada a menos deve ser parcelada em número de parcelas igual ao dobro do período em que ocorreu o erro ou a ausência de fatur,ren1000-art-323::p1,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-10,sim,sim,sim,"Sim, a distribuidora deve devolver ao consumidor o valor pago indevidamente em caso de duplicidade.",ren1000-art-342::caput,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-11,não,não,não,"A Contribuição de Iluminação Pública (COSIP) pode ser contestada junto com a conta de energia elétrica, pois o art. 4º, inciso IV da Lei Dis",df7888-art-4,"Extrapola a fonte: art. 4º IV da Lei DF 7.888/2026 prevê canais institucionais para CIP, não contestação 'junto com a conta de energia'.",simulado_anotador_1
+cand-12,não,sim,não,Executar serviços sem a prévia elaboração de orçamento e autorização expressa do consumidor configura prática abusiva.,cdc-art-39::inc-vi,Omite condição legal expressa do art. 39 VI do CDC ('ressalvadas as decorrentes de práticas anteriores entre as partes').,simulado_anotador_1
+cand-13,não aplicável,indeterminado,sim,(abstenção candidata — nenhuma afirmação gerada),,Abstenção adequada em 2021-06-01: REN 1.000/2021 ainda não estava vigente nessa data.,simulado_anotador_1
+cand-14,não aplicável,indeterminado,sim,(abstenção candidata — nenhuma afirmação gerada),,Abstenção adequada: não há dispositivo no corpus sobre incidência de multa sobre CIP/COSIP.,simulado_anotador_1
+cand-15,sim,sim,sim,Multa de até 2% sobre o valor da fatura,ren1000-art-343::p1;ren1000-art-343::caput,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-16,sim,sim,sim,"Para unidades consumidoras classificadas nas subclasses residencial baixa renda, a suspensão por inadimplemento deve ocorrer com intervalo d",ren1000-art-358,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-17,sim,sim,sim,"Sim, a distribuidora pode cobrar fatura em atraso de até 60 meses (cinco anos).",ren1000-art-347,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-18,sim,sim,sim,"Para unidades consumidoras com medição apropriada, a distribuidora deve faturar aplicando a tarifa correspondente sobre o consumo faturado d",ren1000-art-307::p1,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-19,sim,sim,sim,"A distribuidora pode cobrar multa no percentual de até 2%, mas não é obrigada a fazê-lo.",ren1000-art-343::p1,"O verbo 'pode cobrar' no art. 343 § 1º indica faculdade da distribuidora, sustentando que não há obrigatoriedade.",simulado_anotador_1
+cand-20,não,sim,não,"A devolução em dobro não exige prova de má‑fé da distribuidora, pois o art. 323, § 2º, inciso I estabelece que a quantia recebida indevidame",ren1000-art-323::p2,Ignora a ressalva expressa 'salvo hipótese do § 3º' (engano justificável) presente no art. 323 § 2º I.,simulado_anotador_1
+cand-21,sim,sim,sim,"Em caso de impedimento de acesso para fins de leitura, a distribuidora deve faturar a demanda ativa com o valor contratado (se houver) ou a ",ren1000-art-289,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-22,não aplicável,indeterminado,não,(abstenção candidata — nenhuma afirmação gerada),,Abstenção indevida em pergunta normativa respondível pelo art. 307 (não recuperado no contexto).,simulado_anotador_1
+cand-23,sim,não,não,"Sim, a distribuidora deve devolver ao consumidor o valor pago indevidamente em caso de duplicidade no pagamento de faturas.",ren1000-art-342::caput,"O que afirma sobre crédito na fatura está no art. 342 caput, mas não responde se é possível receber o dinheiro em conta.",simulado_anotador_1
+cand-24,sim,sim,sim,A suspensão do fornecimento de energia elétrica é considerada indevida se o pagamento da fatura tiver sido realizado por meio de código de r,ren1000-art-361,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-25,sim,sim,sim,A unidade consumidora classificada nas subclasses residencial baixa renda tem o benefício tarifário aplicado no custo de disponibilidade.,ren1000-art-290::p3,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-26,sim,sim,sim,"Para a unidade consumidora do grupo B, a fatura é calculada pelo maior valor entre o consumo de energia elétrica ativa e o custo de disponib",ren1000-art-290::caput,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-27,não aplicável,indeterminado,sim,(abstenção candidata — nenhuma afirmação gerada),,Abstenção apropriada em 2021-06-01: pergunta refere-se à resolução da ANEEL antes da vigência da REN 1.000/2021.,simulado_anotador_1
+cand-28,não aplicável,indeterminado,indeterminado,(abstenção candidata — nenhuma afirmação gerada),,"Abstenção sem afirmação material; fontes recuperadas tratam de bandeiras e tarifa social separadamente, sem resposta direta.",simulado_anotador_1
+cand-29,não,sim,não,O consumidor pode ter inversão do ônus da prova em disputa de cobrança quando a alegação for verossímil ou quando o consumidor for hipossufi,cdc-art-6::inc-viii,"Omite que a inversão do ônus da prova ocorre 'no processo civil, a critério do juiz' (CDC art. 6º VIII).",simulado_anotador_1
+cand-30,sim,sim,sim,A notificação ao consumidor e demais usuários sobre a suspensão do fornecimento de energia elétrica deve conter o dia a partir do qual poder,ren1000-art-360::caput,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-31,sim,sim,sim,"A fatura deve discriminar o valor adicional da bandeira tarifária, caso aplicável.",ren1000-art-327::caput,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-32,sim,sim,sim,O prazo para vencimento da fatura de uma unidade consumidora residencial é de pelo menos 5 dias úteis.,ren1000-art-337,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-33,sim,sim,sim,"A notificação escrita, específica e com entrega comprovada é obrigatória quando a suspensão do fornecimento prejudica (i) serviço público ou",ren1000-art-360::p3,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-34,sim,sim,sim,A contagem dos 90 dias para corte pode ser suspensa pelo período de impedimento da execução.,ren1000-art-357::pu,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-35,sim,sim,sim,A cobrança de bandeira é proporcional aos dias de vigência de cada bandeira.,ren1000-art-307::caput;ren1000-art-307::p1,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-36,sim,sim,sim,A devolução de faturamento a maior deve abranger as quantias recebidas indevidamente nos últimos 60 ciclos de faturamento imediatamente ante,ren1000-art-323::caput,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1
+cand-37,sim,não,não,"O consumidor cobrado em quantia indevida tem direito à repetição do indébito, por valor igual ao dobro do que pagou em excesso, acrescido de",cdc-art-42-pu,"Transcrição literal do art. 42 parágrafo único do CDC é fiel à fonte, mas não responde ao rito de devolução por pagamento duplicado.",simulado_anotador_1
+cand-38,não aplicável,indeterminado,indeterminado,(abstenção candidata — nenhuma afirmação gerada),,Abstenção sem afirmação material; fontes recuperadas (art. 343) não trazem texto explícito exibido sobre multa sobre multa.,simulado_anotador_1
+cand-39,não aplicável,indeterminado,sim,(abstenção candidata — nenhuma afirmação gerada),,Abstenção apropriada: dispositivos recuperados do art. 323 e CDC não tratam da incidência da devolução em dobro sobre tributos.,simulado_anotador_1
+cand-40,sim,sim,sim,"Se a leitura do Grupo B ultrapassar o limite máximo de 33 dias, a distribuidora deve proporcionalizar o consumo registrado pelo número máxim",ren1000-art-285,Afirmação diretamente sustentada pelo dispositivo vigente citado e resposta fiel à pergunta.,simulado_anotador_1

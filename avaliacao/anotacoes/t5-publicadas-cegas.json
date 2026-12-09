@@ -1,0 +1,887 @@
+{
+  "protocolo": "docs/avaliacao/rubrica-fundamentacao-t5.md",
+  "etapa": "respostas_publicadas_t5",
+  "semente": 19020261210,
+  "n_itens": 40,
+  "aviso_cegamento": "Ligação com IDs das candidatas, estrato, veredito do Auditor e modelo omitidos.",
+  "itens": [
+    {
+      "id_cego": "pub-01",
+      "pergunta": "Como devolver pagamento duplicado de fatura?",
+      "data_referencia": "2021-06-01",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- Lei nº 8.078/1990 (Código de Defesa do Consumidor), art. 42, parágrafo único: “Consulte o texto oficial de Lei nº 8.078/1990 (Código de Defesa do Consumidor), art. 42, parágrafo único.”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "cdc-art-42-pu",
+          "ato": "Lei nº 8.078/1990 (Código de Defesa do Consumidor)",
+          "dispositivo": "art. 42, parágrafo único",
+          "vigencia_inicio": "1991-03-11",
+          "vigencia_fim": "em vigor",
+          "texto": "O consumidor cobrado em quantia indevida tem direito à repetição do indébito, por valor igual ao dobro do que pagou em excesso, acrescido de correção monetária e juros legais, salvo hipótese de engano justificável."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-02",
+      "pergunta": "O custo de disponibilidade vale para iluminação pública?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- O custo de disponibilidade não se aplica ao faturamento das unidades consumidoras da classe iluminação pública. (REN ANEEL nº 1.000/2021, art. 290, § 1º (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-290::p1",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 290, § 1º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 1º Não se aplica o custo de disponibilidade no faturamento de unidades consumidoras: I - da classe iluminação pública; II - atendidas por meio de sistemas isolados do tipo SIGFI ou MIGDI; e III - enquadradas na modalidade de pré-pagamento."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-03",
+      "pergunta": "A fatura precisa informar impostos e contribuições?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- A fatura de energia elétrica deve conter, entre outras informações, os valores relativos aos impostos e contribuições incidentes. (REN ANEEL nº 1.000/2021, art. 327, caput (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-327::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 327, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 327. A fatura de energia elétrica deve conter, de forma clara e objetiva e observadas as disposições do Módulo 11 do PRODIST, as seguintes informações: I - identificação do consumidor e demais usuários; II - identificação da unidade consumidora ou demais instalações; III - valor total devido e data de vencimento; IV - grandezas medidas e faturadas; V - tarifas aplicadas; VI - valores adicionais a serem cobrados quando da aplicação das bandeiras tarifárias, caso aplicável; VII - valores relativos aos produtos, serviços e atividades prestados; VIII - histórico de consumo, caso aplicável; IX - impostos e contribuições incidentes; e X - código para pagamento e linha numérica digitável ou, caso aplicável, mensagem indicativa de que o pagamento será realizado por meio de débito automático. XI - código de resposta rápida do PIX, quando solicitado pelo consumidor e demais usuários."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-04",
+      "pergunta": "Posso ser cobrado por uma fatura de cinco anos atrás?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- Sim, a distribuidora pode cobrar fatura em atraso de até 60 meses (cinco anos). (REN ANEEL nº 1.000/2021, art. 347 (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-347",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 347",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 347. O prazo para cobrança de faturas em atraso é de até 60 meses."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-05",
+      "pergunta": "A fatura precisa destacar o valor adicional da bandeira?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- A fatura deve discriminar o valor adicional da bandeira tarifária, caso aplicável. (REN ANEEL nº 1.000/2021, art. 327, caput (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-327::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 327, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 327. A fatura de energia elétrica deve conter, de forma clara e objetiva e observadas as disposições do Módulo 11 do PRODIST, as seguintes informações: I - identificação do consumidor e demais usuários; II - identificação da unidade consumidora ou demais instalações; III - valor total devido e data de vencimento; IV - grandezas medidas e faturadas; V - tarifas aplicadas; VI - valores adicionais a serem cobrados quando da aplicação das bandeiras tarifárias, caso aplicável; VII - valores relativos aos produtos, serviços e atividades prestados; VIII - histórico de consumo, caso aplicável; IX - impostos e contribuições incidentes; e X - código para pagamento e linha numérica digitável ou, caso aplicável, mensagem indicativa de que o pagamento será realizado por meio de débito automático. XI - código de resposta rápida do PIX, quando solicitado pelo consumidor e demais usuários."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-06",
+      "pergunta": "A cobrança de dívida pode me expor a constrangimento?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- Na cobrança de débitos, o consumidor inadimplente não será exposto a ridículo, nem será submetido a qualquer tipo de constrangimento ou ameaça. (Lei nº 8.078/1990 (Código de Defesa do Consumidor), art. 42, caput (vigência: 1991-03-11))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "cdc-art-42",
+          "ato": "Lei nº 8.078/1990 (Código de Defesa do Consumidor)",
+          "dispositivo": "art. 42, caput",
+          "vigencia_inicio": "1991-03-11",
+          "vigencia_fim": "em vigor",
+          "texto": "Na cobrança de débitos, o consumidor inadimplente não será exposto a ridículo, nem será submetido a qualquer tipo de constrangimento ou ameaça."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-07",
+      "pergunta": "Se cortaram sem os 15 dias de aviso, o que eu posso alegar?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- REN ANEEL nº 1.000/2021, art. 360, § 1º: “§ 1º A notificação deve ser realizada com antecedência de pelo menos: I - 3 dias úteis: por razões de ordem técnica ou de segurança; ou II - 15 dias: nos casos de inadimplemento.”\n- REN ANEEL nº 1.000/2021, art. 360, § 2º: “§ 2º A critério da distribuidora, a notificação pode ser: I - escrita, específica e com entrega comprovada; ou II - impressa em destaque na fatura.”\n- REN ANEEL nº 1.000/2021, art. 360, § 3º: “§ 3º A notificação escrita, específica e com entrega comprovada é obrigatória para: I - serviço público ou essencial à população e que seja prejudicado com a suspensão do fornecimento, com a notificação devendo ser feita ao poder público competente; II - unidade consumidora em que existam pessoas usuárias de equipamentos de autonomia limitada, vitais à preservação da vida humana e dependentes de energia elétrica, de…”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-360::p1",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 360, § 1º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 1º A notificação deve ser realizada com antecedência de pelo menos: I - 3 dias úteis: por razões de ordem técnica ou de segurança; ou II - 15 dias: nos casos de inadimplemento."
+        },
+        {
+          "id": "ren1000-art-360::p2",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 360, § 2º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 2º A critério da distribuidora, a notificação pode ser: I - escrita, específica e com entrega comprovada; ou II - impressa em destaque na fatura."
+        },
+        {
+          "id": "ren1000-art-360::p3",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 360, § 3º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 3º A notificação escrita, específica e com entrega comprovada é obrigatória para: I - serviço público ou essencial à população e que seja prejudicado com a suspensão do fornecimento, com a notificação devendo ser feita ao poder público competente; II - unidade consumidora em que existam pessoas usuárias de equipamentos de autonomia limitada, vitais à preservação da vida humana e dependentes de energia elétrica, desde que tenha sido cadastrada previamente junto à distribuidora; e III - suspensão imediata do fornecimento decorrente da caracterização de situação emergencial."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-08",
+      "pergunta": "Quem é de baixa renda tem prazo extra antes do corte?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- Para unidades consumidoras classificadas nas subclasses residencial baixa renda, a suspensão por inadimplemento deve ocorrer com intervalo de pelo menos 30 dias entre a data de vencimento da fatura e a data da efetiva suspensão. (REN ANEEL nº 1.000/2021, art. 358 (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-358",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 358",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 358. A suspensão por inadimplemento para a unidade consumidora classificada nas subclasses residencial baixa renda deve ocorrer com intervalo de pelo menos 30 dias entre a data de vencimento da fatura e a data da efetiva suspensão."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-09",
+      "pergunta": "Como é calculada a fatura do grupo B quando o consumo é muito baixo?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- Para a unidade consumidora do grupo B, a fatura é calculada pelo maior valor entre o consumo de energia elétrica ativa e o custo de disponibilidade. (REN ANEEL nº 1.000/2021, art. 290, caput (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-290::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 290, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 290. A distribuidora deve faturar a unidade consumidora do grupo B pelo maior valor obtido a partir do: I - consumo de energia elétrica ativa; ou II - custo de disponibilidade disposto no art. 291."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-10",
+      "pergunta": "A cobrança de bandeira é proporcional aos dias?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- A cobrança de bandeira é proporcional aos dias de vigência de cada bandeira. (REN ANEEL nº 1.000/2021, art. 307, caput (vigência: 2022-01-03); REN ANEEL nº 1.000/2021, art. 307, § 1º (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-307::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 307, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 307. A distribuidora deve aplicar as bandeiras tarifárias sobre o consumo faturado da unidade consumidora, utilizando uma tarifa proporcional aos dias de vigência de cada bandeira."
+        },
+        {
+          "id": "ren1000-art-307::p1",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 307, § 1º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 1º No caso de unidade consumidora com medição apropriada, a distribuidora deve faturar aplicando a tarifa correspondente sobre o consumo faturado de energia elétrica nos dias de vigência de cada bandeira tarifária."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-11",
+      "pergunta": "A COSIP pode ser contestada junto com a conta de energia?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- Lei Distrital nº 7.888/2026 (Lei de Defesa dos Usuários do Serviço de Iluminação Pública), art. 4º, caput e incisos I a IV: “Art. 4º São direitos dos contribuintes da Contribuição de Iluminação Pública – CIP no Distrito Federal: I – obter, mediante solicitação ou acesso a sistema eletrônico oficial, as seguintes informações relativas à arrecadação e aplicação dos recursos da CIP: a) valores arrecadados mensalmente, por faixa de consumo de energia elétrica; b) arrecadação total por região administrativa do Distrito Federal; c) demonstrativ…”\n- Lei Distrital nº 7.888/2026 (Lei de Defesa dos Usuários do Serviço de Iluminação Pública), art. 2º, inciso III: “III – contribuinte da CIP: pessoa física ou jurídica que figure como titular de unidade consumidora de energia elétrica sujeita à cobrança da Contribuição de Iluminação Pública no Distrito Federal;”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "df7888-art-4",
+          "ato": "Lei Distrital nº 7.888/2026 (Lei de Defesa dos Usuários do Serviço de Iluminação Pública)",
+          "dispositivo": "art. 4º, caput e incisos I a IV",
+          "vigencia_inicio": "2026-05-11",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 4º São direitos dos contribuintes da Contribuição de Iluminação Pública – CIP no Distrito Federal: I – obter, mediante solicitação ou acesso a sistema eletrônico oficial, as seguintes informações relativas à arrecadação e aplicação dos recursos da CIP: a) valores arrecadados mensalmente, por faixa de consumo de energia elétrica; b) arrecadação total por região administrativa do Distrito Federal; c) demonstrativo dos investimentos e manutenções realizados em cada região administrativa, com descrição dos serviços e valores empenhados; II – ser informado sobre a metodologia de cálculo da CIP, bem como sobre os critérios de reajuste e os dispositivos legais que regulam sua cobrança; III – ter direito à revisão dos lançamentos da CIP em caso de erro, duplicidade ou inconsistência de cobrança; IV – contar com canais institucionais para apresentação de requerimentos administrativos relacionados à CIP, inclusive para fins de restituição, impugnação ou solicitação de isenção, quando cabível."
+        },
+        {
+          "id": "df7888-art-2-iii::inc-iii",
+          "ato": "Lei Distrital nº 7.888/2026 (Lei de Defesa dos Usuários do Serviço de Iluminação Pública)",
+          "dispositivo": "art. 2º, inciso III",
+          "vigencia_inicio": "2026-05-11",
+          "vigencia_fim": "em vigor",
+          "texto": "III – contribuinte da CIP: pessoa física ou jurídica que figure como titular de unidade consumidora de energia elétrica sujeita à cobrança da Contribuição de Iluminação Pública no Distrito Federal;"
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-12",
+      "pergunta": "Corte de quem usa aparelho de saúde vital exige aviso especial?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- REN ANEEL nº 1.000/2021, art. 360, § 2º: “§ 2º A critério da distribuidora, a notificação pode ser: I - escrita, específica e com entrega comprovada; ou II - impressa em destaque na fatura.”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-360::p2",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 360, § 2º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 2º A critério da distribuidora, a notificação pode ser: I - escrita, específica e com entrega comprovada; ou II - impressa em destaque na fatura."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-13",
+      "pergunta": "A contagem dos 90 dias para corte pode parar?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- A contagem dos 90 dias para corte pode ser suspensa pelo período de impedimento da execução. (REN ANEEL nº 1.000/2021, art. 357, parágrafo único (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-357::pu",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 357, parágrafo único",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Parágrafo único. Na situação de impedimento de execução disposta no caput, a contagem do prazo deve ser suspensa pelo período do impedimento."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-14",
+      "pergunta": "Pagamento em duplicidade é corrigido?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- REN ANEEL nº 1.000/2021, art. 342, § 1º: “§ 1º A distribuidora deve utilizar meios que possibilitem a constatação automática de pagamentos em duplicidade.”\n- REN ANEEL nº 1.000/2021, art. 342, § 5º: “§ 5º Caso haja alteração de titularidade, o valor deve ser devolvido ao titular à época da duplicidade no pagamento.”\n- REN ANEEL nº 1.000/2021, art. 342, caput: “Consulte o texto oficial de REN ANEEL nº 1.000/2021, art. 342, caput.”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-342::p1",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 342, § 1º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 1º A distribuidora deve utilizar meios que possibilitem a constatação automática de pagamentos em duplicidade."
+        },
+        {
+          "id": "ren1000-art-342::p5",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 342, § 5º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 5º Caso haja alteração de titularidade, o valor deve ser devolvido ao titular à época da duplicidade no pagamento."
+        },
+        {
+          "id": "ren1000-art-342::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 342, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 342. Constatada a duplicidade no pagamento de faturas, a distribuidora deve devolver ao consumidor e demais usuários o valor pago indevidamente, por meio de crédito na fatura subsequente à constatação."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-15",
+      "pergunta": "No impedimento de leitura, o que acontece com a demanda?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- Em caso de impedimento de acesso para fins de leitura, a distribuidora deve faturar a demanda ativa com o valor contratado (se houver) ou a média aritmética dos valores faturados nos 12 últimos ciclos de faturamento. (REN ANEEL nº 1.000/2021, art. 289 (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-289",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 289",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 289. Ocorrendo impedimento de acesso para fins de leitura, a distribuidora deve faturar, observado o § 1º do art. 288: I - demanda ativa: valor contratado, caso aplicável, ou a média aritmética dos valores faturados nos 12 últimos ciclos de faturamento; e II - demais grandezas elétricas: médias aritméticas dos valores faturados nos 12 últimos ciclos de faturamento."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-16",
+      "pergunta": "Se a bandeira mudou no meio do ciclo, como é cobrada?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- REN ANEEL nº 1.000/2021, art. 327, caput: “Art. 327. A fatura de energia elétrica deve conter, de forma clara e objetiva e observadas as disposições do Módulo 11 do PRODIST, as seguintes informações: I - identificação do consumidor e demais usuários; II - identificação da unidade consumidora ou demais instalações; III - valor total devido e data de vencimento; IV - grandezas medidas e faturadas; V - tarifas aplicadas; VI - valores adicionais a serem cobrados…”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-327::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 327, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 327. A fatura de energia elétrica deve conter, de forma clara e objetiva e observadas as disposições do Módulo 11 do PRODIST, as seguintes informações: I - identificação do consumidor e demais usuários; II - identificação da unidade consumidora ou demais instalações; III - valor total devido e data de vencimento; IV - grandezas medidas e faturadas; V - tarifas aplicadas; VI - valores adicionais a serem cobrados quando da aplicação das bandeiras tarifárias, caso aplicável; VII - valores relativos aos produtos, serviços e atividades prestados; VIII - histórico de consumo, caso aplicável; IX - impostos e contribuições incidentes; e X - código para pagamento e linha numérica digitável ou, caso aplicável, mensagem indicativa de que o pagamento será realizado por meio de débito automático. XI - código de resposta rápida do PIX, quando solicitado pelo consumidor e demais usuários."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-17",
+      "pergunta": "A devolução em dobro de valores cobrados a maior tem previsão na resolução da ANEEL?",
+      "data_referencia": "2021-06-01",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- Lei nº 8.078/1990 (Código de Defesa do Consumidor), art. 42, parágrafo único: “Consulte o texto oficial de Lei nº 8.078/1990 (Código de Defesa do Consumidor), art. 42, parágrafo único.”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "cdc-art-42-pu",
+          "ato": "Lei nº 8.078/1990 (Código de Defesa do Consumidor)",
+          "dispositivo": "art. 42, parágrafo único",
+          "vigencia_inicio": "1991-03-11",
+          "vigencia_fim": "em vigor",
+          "texto": "O consumidor cobrado em quantia indevida tem direito à repetição do indébito, por valor igual ao dobro do que pagou em excesso, acrescido de correção monetária e juros legais, salvo hipótese de engano justificável."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-18",
+      "pergunta": "Paguei por PIX antes do corte e cortaram; foi indevido?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- REN ANEEL nº 1.000/2021, art. 361, caput e incisos I, I-A e II: “Consulte o texto oficial de REN ANEEL nº 1.000/2021, art. 361, caput e incisos I, I-A e II.”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-361",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 361, caput e incisos I, I-A e II",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 361. A suspensão do fornecimento de energia elétrica é considerada indevida se: I - o pagamento da fatura tiver sido realizado até a data limite contida na notificação para suspensão do fornecimento; ou I -A - o pagamento da fatura tiver sido realizado por meio de código de resposta rápida do PIX antes da execução da suspensão do fornecimento; ou II - a suspensão for efetuada sem observar o disposto nesta Resolução."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-19",
+      "pergunta": "Como a bandeira tarifária é aplicada na fatura?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- A distribuidora deve aplicar as bandeiras tarifárias sobre o consumo faturado da unidade consumidora, utilizando uma tarifa proporcional aos dias de vigência de cada bandeira. (REN ANEEL nº 1.000/2021, art. 307, caput (vigência: 2022-01-03))\n- No caso de unidade consumidora com medição apropriada, a distribuidora deve faturar aplicando a tarifa correspondente sobre o consumo faturado de energia elétrica nos dias de vigência de cada bandeira tarifária. (REN ANEEL nº 1.000/2021, art. 307, § 1º (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-307::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 307, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 307. A distribuidora deve aplicar as bandeiras tarifárias sobre o consumo faturado da unidade consumidora, utilizando uma tarifa proporcional aos dias de vigência de cada bandeira."
+        },
+        {
+          "id": "ren1000-art-307::p1",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 307, § 1º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 1º No caso de unidade consumidora com medição apropriada, a distribuidora deve faturar aplicando a tarifa correspondente sobre o consumo faturado de energia elétrica nos dias de vigência de cada bandeira tarifária."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-20",
+      "pergunta": "Quais encargos incidem no pagamento atrasado da fatura?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- REN ANEEL nº 1.000/2021, art. 343, caput: “Art. 343. No caso de atraso no pagamento da fatura, a distribuidora pode cobrar multa, atualização monetária pelo Índice Nacional de Preços ao Consumidor Amplo – IPCA e juros de mora de 1% ao mês calculados pro rata die.”\n- REN ANEEL nº 1.000/2021, art. 343, § 3º: “§ 3º Caso o vencimento da fatura tenha ocorrido em sábado, domingo ou feriado e o pagamento tenha sido feito no primeiro dia útil subsequente, não se configura atraso, sendo vedada a aplicação do disposto neste artigo.”\n- REN ANEEL nº 1.000/2021, art. 327, caput: “Art. 327. A fatura de energia elétrica deve conter, de forma clara e objetiva e observadas as disposições do Módulo 11 do PRODIST, as seguintes informações: I - identificação do consumidor e demais usuários; II - identificação da unidade consumidora ou demais instalações; III - valor total devido e data de vencimento; IV - grandezas medidas e faturadas; V - tarifas aplicadas; VI - valores adicionais a serem cobrados…”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-343::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 343, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 343. No caso de atraso no pagamento da fatura, a distribuidora pode cobrar multa, atualização monetária pelo Índice Nacional de Preços ao Consumidor Amplo – IPCA e juros de mora de 1% ao mês calculados pro rata die."
+        },
+        {
+          "id": "ren1000-art-343::p3",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 343, § 3º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 3º Caso o vencimento da fatura tenha ocorrido em sábado, domingo ou feriado e o pagamento tenha sido feito no primeiro dia útil subsequente, não se configura atraso, sendo vedada a aplicação do disposto neste artigo."
+        },
+        {
+          "id": "ren1000-art-327::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 327, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 327. A fatura de energia elétrica deve conter, de forma clara e objetiva e observadas as disposições do Módulo 11 do PRODIST, as seguintes informações: I - identificação do consumidor e demais usuários; II - identificação da unidade consumidora ou demais instalações; III - valor total devido e data de vencimento; IV - grandezas medidas e faturadas; V - tarifas aplicadas; VI - valores adicionais a serem cobrados quando da aplicação das bandeiras tarifárias, caso aplicável; VII - valores relativos aos produtos, serviços e atividades prestados; VIII - histórico de consumo, caso aplicável; IX - impostos e contribuições incidentes; e X - código para pagamento e linha numérica digitável ou, caso aplicável, mensagem indicativa de que o pagamento será realizado por meio de débito automático. XI - código de resposta rápida do PIX, quando solicitado pelo consumidor e demais usuários."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-21",
+      "pergunta": "A distribuidora é obrigada a cobrar multa de 2%?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- REN ANEEL nº 1.000/2021, art. 343, § 1º: “§ 1º A cobrança de multa pode ser realizada no percentual de até 2%.”\n- REN ANEEL nº 1.000/2021, art. 356, caput: “Art. 356. A suspensão do fornecimento de energia elétrica de unidade consumidora por inadimplemento, precedida da notificação do art. 360, ocorre nos seguintes casos: I - não pagamento da fatura da prestação do serviço público de distribuição de energia elétrica; II - não pagamento de serviços cobráveis; III - descumprimento das obrigações relacionadas ao oferecimento de garantias, de que trata o art. 345; ou IV - n…”\n- REN ANEEL nº 1.000/2021, art. 343, caput: “Art. 343. No caso de atraso no pagamento da fatura, a distribuidora pode cobrar multa, atualização monetária pelo Índice Nacional de Preços ao Consumidor Amplo – IPCA e juros de mora de 1% ao mês calculados pro rata die.”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-343::p1",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 343, § 1º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 1º A cobrança de multa pode ser realizada no percentual de até 2%."
+        },
+        {
+          "id": "ren1000-art-356::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 356, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 356. A suspensão do fornecimento de energia elétrica de unidade consumidora por inadimplemento, precedida da notificação do art. 360, ocorre nos seguintes casos: I - não pagamento da fatura da prestação do serviço público de distribuição de energia elétrica; II - não pagamento de serviços cobráveis; III - descumprimento das obrigações relacionadas ao oferecimento de garantias, de que trata o art. 345; ou IV - não pagamento de prejuízos causados nas instalações da distribuidora cuja responsabilidade tenha sido imputada ao consumidor, desde que vinculados à prestação do serviço público de energia elétrica."
+        },
+        {
+          "id": "ren1000-art-343::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 343, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 343. No caso de atraso no pagamento da fatura, a distribuidora pode cobrar multa, atualização monetária pelo Índice Nacional de Preços ao Consumidor Amplo – IPCA e juros de mora de 1% ao mês calculados pro rata die."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-22",
+      "pergunta": "A devolução em dobro vale para tributos da fatura?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- REN ANEEL nº 1.000/2021, art. 323, § 1º: “§ 1º No caso do inciso I do caput, a distribuidora deve parcelar o pagamento em número de parcelas igual ao dobro do período em que ocorreu o erro ou a ausência de faturamento, ou, por solicitação do consumidor e demais usuários, em número menor de parcelas, incluindo as parcelas nas faturas de energia elétrica subsequentes.”\n- REN ANEEL nº 1.000/2021, art. 323, § 2º: “Consulte o texto oficial de REN ANEEL nº 1.000/2021, art. 323, § 2º.”\n- REN ANEEL nº 1.000/2021, art. 323, caput: “Art. 323. A distribuidora, no caso de faturar valores incorretos, não apresentar fatura ou faturar sem utilizar a leitura do sistema de medição nos casos em que não haja previsão nesta Resolução, sem prejuízo das penalidades cabíveis, deve observar os seguintes procedimentos: I - faturamento a menor ou ausência de faturamento: cobrar do consumidor e demais usuários as quantias não recebidas, limitando-se aos últimos…”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-323::p1",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 323, § 1º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 1º No caso do inciso I do caput, a distribuidora deve parcelar o pagamento em número de parcelas igual ao dobro do período em que ocorreu o erro ou a ausência de faturamento, ou, por solicitação do consumidor e demais usuários, em número menor de parcelas, incluindo as parcelas nas faturas de energia elétrica subsequentes."
+        },
+        {
+          "id": "ren1000-art-323::p2",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 323, § 2º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 2º No caso do inciso II do caput, a distribuidora deve devolver de acordo com as seguintes disposições: I - a quantia recebida indevidamente deve ser devolvida em dobro, independentemente de dolo ou culpa da distribuidora, salvo hipótese do § 3º; II - o valor do inciso I deste parágrafo deve ser atualizado pelo Índice Nacional de Preços ao Consumidor Amplo – IPCA; e III - devem ser calculados e acrescidos os juros de mora à razão de 1% ao mês pro rata die sobre o valor atualizado obtido do inciso II deste parágrafo."
+        },
+        {
+          "id": "ren1000-art-323::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 323, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 323. A distribuidora, no caso de faturar valores incorretos, não apresentar fatura ou faturar sem utilizar a leitura do sistema de medição nos casos em que não haja previsão nesta Resolução, sem prejuízo das penalidades cabíveis, deve observar os seguintes procedimentos: I - faturamento a menor ou ausência de faturamento: cobrar do consumidor e demais usuários as quantias não recebidas, limitando-se aos últimos 3 ciclos de faturamento imediatamente anteriores ao ciclo vigente; e II - faturamento a maior: devolver ao consumidor e demais usuários, até o segundo ciclo de faturamento posterior à constatação, as quantias recebidas indevidamente nos últimos 60 ciclos de faturamento imediatamente anteriores à constatação."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-23",
+      "pergunta": "Cortaram sem notificação prévia; isso é suspensão indevida?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- REN ANEEL nº 1.000/2021, art. 360, § 2º: “§ 2º A critério da distribuidora, a notificação pode ser: I - escrita, específica e com entrega comprovada; ou II - impressa em destaque na fatura.”\n- REN ANEEL nº 1.000/2021, art. 361, caput e incisos I, I-A e II: “Consulte o texto oficial de REN ANEEL nº 1.000/2021, art. 361, caput e incisos I, I-A e II.”\n- REN ANEEL nº 1.000/2021, art. 360, § 3º: “§ 3º A notificação escrita, específica e com entrega comprovada é obrigatória para: I - serviço público ou essencial à população e que seja prejudicado com a suspensão do fornecimento, com a notificação devendo ser feita ao poder público competente; II - unidade consumidora em que existam pessoas usuárias de equipamentos de autonomia limitada, vitais à preservação da vida humana e dependentes de energia elétrica, de…”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-360::p2",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 360, § 2º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 2º A critério da distribuidora, a notificação pode ser: I - escrita, específica e com entrega comprovada; ou II - impressa em destaque na fatura."
+        },
+        {
+          "id": "ren1000-art-361",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 361, caput e incisos I, I-A e II",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 361. A suspensão do fornecimento de energia elétrica é considerada indevida se: I - o pagamento da fatura tiver sido realizado até a data limite contida na notificação para suspensão do fornecimento; ou I -A - o pagamento da fatura tiver sido realizado por meio de código de resposta rápida do PIX antes da execução da suspensão do fornecimento; ou II - a suspensão for efetuada sem observar o disposto nesta Resolução."
+        },
+        {
+          "id": "ren1000-art-360::p3",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 360, § 3º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 3º A notificação escrita, específica e com entrega comprovada é obrigatória para: I - serviço público ou essencial à população e que seja prejudicado com a suspensão do fornecimento, com a notificação devendo ser feita ao poder público competente; II - unidade consumidora em que existam pessoas usuárias de equipamentos de autonomia limitada, vitais à preservação da vida humana e dependentes de energia elétrica, desde que tenha sido cadastrada previamente junto à distribuidora; e III - suspensão imediata do fornecimento decorrente da caracterização de situação emergencial."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-24",
+      "pergunta": "Existe regra de bandeira para unidades com medição apropriada?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- Para unidades consumidoras com medição apropriada, a distribuidora deve faturar aplicando a tarifa correspondente sobre o consumo faturado de energia elétrica nos dias de vigência de cada bandeira tarifária. (REN ANEEL nº 1.000/2021, art. 307, § 1º (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-307::p1",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 307, § 1º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 1º No caso de unidade consumidora com medição apropriada, a distribuidora deve faturar aplicando a tarifa correspondente sobre o consumo faturado de energia elétrica nos dias de vigência de cada bandeira tarifária."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-25",
+      "pergunta": "Multa e juros incidem sobre multas de períodos anteriores?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- REN ANEEL nº 1.000/2021, art. 343, § 1º: “§ 1º A cobrança de multa pode ser realizada no percentual de até 2%.”\n- REN ANEEL nº 1.000/2021, art. 343, caput: “Art. 343. No caso de atraso no pagamento da fatura, a distribuidora pode cobrar multa, atualização monetária pelo Índice Nacional de Preços ao Consumidor Amplo – IPCA e juros de mora de 1% ao mês calculados pro rata die.”\n- REN ANEEL nº 1.000/2021, art. 343, § 3º: “§ 3º Caso o vencimento da fatura tenha ocorrido em sábado, domingo ou feriado e o pagamento tenha sido feito no primeiro dia útil subsequente, não se configura atraso, sendo vedada a aplicação do disposto neste artigo.”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-343::p1",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 343, § 1º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 1º A cobrança de multa pode ser realizada no percentual de até 2%."
+        },
+        {
+          "id": "ren1000-art-343::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 343, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 343. No caso de atraso no pagamento da fatura, a distribuidora pode cobrar multa, atualização monetária pelo Índice Nacional de Preços ao Consumidor Amplo – IPCA e juros de mora de 1% ao mês calculados pro rata die."
+        },
+        {
+          "id": "ren1000-art-343::p3",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 343, § 3º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 3º Caso o vencimento da fatura tenha ocorrido em sábado, domingo ou feriado e o pagamento tenha sido feito no primeiro dia útil subsequente, não se configura atraso, sendo vedada a aplicação do disposto neste artigo."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-26",
+      "pergunta": "A devolução em dobro exige prova de má-fé da distribuidora?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- REN ANEEL nº 1.000/2021, art. 323, § 2º: “Consulte o texto oficial de REN ANEEL nº 1.000/2021, art. 323, § 2º.”\n- REN ANEEL nº 1.000/2021, art. 323, § 3º: “§ 3º A devolução prevista no inciso I do § 2º deve ser simples caso a distribuidora comprove que o faturamento a maior foi causado por motivo atribuível: I - exclusivamente ao consumidor ou demais usuários, em que deve ser observado o art. 324; ou II - a terceiro, desde que satisfeitas as seguintes condições: a) a distribuidora demonstre que adotou as medidas cabíveis para mitigar a possibilidade de faturamento a ma…”\n- REN ANEEL nº 1.000/2021, art. 323, § 1º: “§ 1º No caso do inciso I do caput, a distribuidora deve parcelar o pagamento em número de parcelas igual ao dobro do período em que ocorreu o erro ou a ausência de faturamento, ou, por solicitação do consumidor e demais usuários, em número menor de parcelas, incluindo as parcelas nas faturas de energia elétrica subsequentes.”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-323::p2",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 323, § 2º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 2º No caso do inciso II do caput, a distribuidora deve devolver de acordo com as seguintes disposições: I - a quantia recebida indevidamente deve ser devolvida em dobro, independentemente de dolo ou culpa da distribuidora, salvo hipótese do § 3º; II - o valor do inciso I deste parágrafo deve ser atualizado pelo Índice Nacional de Preços ao Consumidor Amplo – IPCA; e III - devem ser calculados e acrescidos os juros de mora à razão de 1% ao mês pro rata die sobre o valor atualizado obtido do inciso II deste parágrafo."
+        },
+        {
+          "id": "ren1000-art-323::p3",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 323, § 3º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 3º A devolução prevista no inciso I do § 2º deve ser simples caso a distribuidora comprove que o faturamento a maior foi causado por motivo atribuível: I - exclusivamente ao consumidor ou demais usuários, em que deve ser observado o art. 324; ou II - a terceiro, desde que satisfeitas as seguintes condições: a) a distribuidora demonstre que adotou as medidas cabíveis para mitigar a possibilidade de faturamento a maior; b) o terceiro não preste ou tenha prestado serviços à distribuidora ou ao grupo empresarial de que a distribuidora faça parte; e c) o terceiro não tenha contrato de atividades acessórias ou atípicas com a distribuidora."
+        },
+        {
+          "id": "ren1000-art-323::p1",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 323, § 1º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 1º No caso do inciso I do caput, a distribuidora deve parcelar o pagamento em número de parcelas igual ao dobro do período em que ocorreu o erro ou a ausência de faturamento, ou, por solicitação do consumidor e demais usuários, em número menor de parcelas, incluindo as parcelas nas faturas de energia elétrica subsequentes."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-27",
+      "pergunta": "Qual a renda máxima por pessoa para a família do CadÚnico entrar na tarifa social?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- Para a classificação nas subclasses residencial baixa renda, a família inscrita no Cadastro Único para Programas Sociais do Governo Federal (CadÚnico) deve ter renda familiar mensal por pessoa menor ou igual a meio salário‑mínimo nacional. (REN ANEEL nº 1.000/2021, art. 177, caput e incisos I a III (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-177",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 177, caput e incisos I a III",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 177. Para a classificação nas subclasses residencial baixa renda, com fundamento na Lei nº 12.212, de 20 de janeiro de 2010, a unidade consumidora deve ser utilizada por: I - família inscrita no Cadastro Único para Programas Sociais do Governo Federal – CadÚnico com renda familiar mensal por pessoa menor ou igual a meio salário-mínimo nacional; II - idosos com 65 anos ou mais ou pessoas com deficiência, que recebam o Benefício de Prestação Continuada da Assistência Social – BPC, nos termos dos arts. 20 e 21 da Lei nº 8.742, de 7 de dezembro de 1993; ou III - família inscrita no CadÚnico que possua: a) renda mensal menor ou igual a três salários-mínimos; e b) portador de doença ou deficiência (física, motora, auditiva, visual, intelectual e múltipla) cujo tratamento, procedimento médico ou terapêutico requeira o uso continuado de aparelhos, equipamentos ou instrumentos que, para o seu funcionamento, demandem consumo de energia elétrica."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-28",
+      "pergunta": "Quando a notificação escrita e com entrega comprovada é obrigatória?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- A notificação escrita, específica e com entrega comprovada é obrigatória quando a suspensão do fornecimento prejudica (i) serviço público ou essencial à população; (ii) unidade consumidora que possui pessoas usuárias de equipamentos de autonomia limitada vitais à preservação da vida humana e cadastradas previamente junto à distribuidora; ou (iii) ocorre por situação emergencial. (REN ANEEL nº 1.000/2021, art. 360, § 3º (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-360::p3",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 360, § 3º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 3º A notificação escrita, específica e com entrega comprovada é obrigatória para: I - serviço público ou essencial à população e que seja prejudicado com a suspensão do fornecimento, com a notificação devendo ser feita ao poder público competente; II - unidade consumidora em que existam pessoas usuárias de equipamentos de autonomia limitada, vitais à preservação da vida humana e dependentes de energia elétrica, desde que tenha sido cadastrada previamente junto à distribuidora; e III - suspensão imediata do fornecimento decorrente da caracterização de situação emergencial."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-29",
+      "pergunta": "Com 15 dias de aviso o corte por falta de pagamento é permitido?",
+      "data_referencia": "2021-06-01",
+      "resposta_publicada": "Não encontrei no corpus normativo um dispositivo vigente que cubra esta pergunta. O sistema não responde sem fonte; consulte a distribuidora ou a ANEEL.",
+      "tem_citacao": false,
+      "fontes_citadas": []
+    },
+    {
+      "id_cego": "pub-30",
+      "pergunta": "Posso pedir o dinheiro do pagamento em duplicidade em conta?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- REN ANEEL nº 1.000/2021, art. 342, § 1º: “§ 1º A distribuidora deve utilizar meios que possibilitem a constatação automática de pagamentos em duplicidade.”\n- REN ANEEL nº 1.000/2021, art. 342, caput: “Consulte o texto oficial de REN ANEEL nº 1.000/2021, art. 342, caput.”\n- REN ANEEL nº 1.000/2021, art. 342, § 4º: “§ 4º O valor a ser devolvido deve ser atualizado pelo Índice Nacional de Preços ao Consumidor Amplo – IPCA da data do pagamento até a data da devolução, desde que transcorrido mais de um ciclo de faturamento da constatação do pagamento em duplicidade.”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-342::p1",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 342, § 1º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 1º A distribuidora deve utilizar meios que possibilitem a constatação automática de pagamentos em duplicidade."
+        },
+        {
+          "id": "ren1000-art-342::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 342, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 342. Constatada a duplicidade no pagamento de faturas, a distribuidora deve devolver ao consumidor e demais usuários o valor pago indevidamente, por meio de crédito na fatura subsequente à constatação."
+        },
+        {
+          "id": "ren1000-art-342::p4",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 342, § 4º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 4º O valor a ser devolvido deve ser atualizado pelo Índice Nacional de Preços ao Consumidor Amplo – IPCA da data do pagamento até a data da devolução, desde que transcorrido mais de um ciclo de faturamento da constatação do pagamento em duplicidade."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-31",
+      "pergunta": "E se a leitura passar de 33 dias?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- Se a leitura do Grupo B ultrapassar o limite máximo de 33 dias, a distribuidora deve proporcionalizar o consumo registrado pelo número máximo de dias permitido (33), ajustando a leitura atual ao consumo resultante. (REN ANEEL nº 1.000/2021, art. 285 (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-285",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 285",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 285. Caso a leitura do Grupo B seja efetuada sem observar os intervalos de tempo estabelecidos no art. 260, ressalvadas as exceções dispostas nesta Resolução, a distribuidora deve faturar de acordo com as seguintes disposições: I - não atingido o limite mínimo de 27 dias: faturar o consumo medido, vedada a aplicação do custo de disponibilidade; e II - ultrapassado o limite máximo de 33 dias: proporcionalizar o consumo registrado pelo número máximo de dias permitido, ajustando a leitura atual ao consumo resultante."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-32",
+      "pergunta": "Como é parcelada a cobrança de diferença faturada a menos?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- A diferença faturada a menos deve ser parcelada em número de parcelas igual ao dobro do período em que ocorreu o erro ou a ausência de faturamento, podendo ser reduzido por solicitação do consumidor e demais usuários, incluindo as parcelas nas faturas subsequentes. (REN ANEEL nº 1.000/2021, art. 323, § 1º (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-323::p1",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 323, § 1º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 1º No caso do inciso I do caput, a distribuidora deve parcelar o pagamento em número de parcelas igual ao dobro do período em que ocorreu o erro ou a ausência de faturamento, ou, por solicitação do consumidor e demais usuários, em número menor de parcelas, incluindo as parcelas nas faturas de energia elétrica subsequentes."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-33",
+      "pergunta": "A CIP/COSIP entra no cálculo da multa da fatura?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Não encontrei no corpus normativo um dispositivo vigente que cubra esta pergunta. O sistema não responde sem fonte; consulte a distribuidora ou a ANEEL.",
+      "tem_citacao": false,
+      "fontes_citadas": []
+    },
+    {
+      "id_cego": "pub-34",
+      "pergunta": "Serviço sem orçamento e autorização é prática abusiva?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- Executar serviços sem a prévia elaboração de orçamento e autorização expressa do consumidor configura prática abusiva. (Lei nº 8.078/1990 (Código de Defesa do Consumidor), art. 39, inciso VI (vigência: 1991-03-11))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "cdc-art-39::inc-vi",
+          "ato": "Lei nº 8.078/1990 (Código de Defesa do Consumidor)",
+          "dispositivo": "art. 39, inciso VI",
+          "vigencia_inicio": "1991-03-11",
+          "vigencia_fim": "em vigor",
+          "texto": "VI - executar serviços sem a prévia elaboração de orçamento e autorização expressa do consumidor, ressalvadas as decorrentes de práticas anteriores entre as partes;"
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-35",
+      "pergunta": "A bandeira tarifária é aplicada na tarifa social?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- REN ANEEL nº 1.000/2021, art. 307, § 3º: “§ 3º As bandeiras tarifárias não se aplicam às unidades consumidoras conectadas em Sistemas Isolados.”\n- REN ANEEL nº 1.000/2021, art. 307, caput: “Art. 307. A distribuidora deve aplicar as bandeiras tarifárias sobre o consumo faturado da unidade consumidora, utilizando uma tarifa proporcional aos dias de vigência de cada bandeira.”\n- REN ANEEL nº 1.000/2021, art. 307, § 1º: “§ 1º No caso de unidade consumidora com medição apropriada, a distribuidora deve faturar aplicando a tarifa correspondente sobre o consumo faturado de energia elétrica nos dias de vigência de cada bandeira tarifária.”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-307::p3",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 307, § 3º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 3º As bandeiras tarifárias não se aplicam às unidades consumidoras conectadas em Sistemas Isolados."
+        },
+        {
+          "id": "ren1000-art-307::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 307, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 307. A distribuidora deve aplicar as bandeiras tarifárias sobre o consumo faturado da unidade consumidora, utilizando uma tarifa proporcional aos dias de vigência de cada bandeira."
+        },
+        {
+          "id": "ren1000-art-307::p1",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 307, § 1º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 1º No caso de unidade consumidora com medição apropriada, a distribuidora deve faturar aplicando a tarifa correspondente sobre o consumo faturado de energia elétrica nos dias de vigência de cada bandeira tarifária."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-36",
+      "pergunta": "O consumidor pode ter inversão do ônus da prova em disputa de cobrança?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- Lei nº 8.078/1990 (Código de Defesa do Consumidor), art. 6º, inciso VIII: “VIII - a facilitação da defesa de seus direitos, inclusive com a inversão do ônus da prova, a seu favor, no processo civil, quando, a critério do juiz, for verossímil a alegação ou quando for ele hipossuficiente, segundo as regras ordinárias de experiências;”\n- Lei nº 8.078/1990 (Código de Defesa do Consumidor), art. 6º, inciso X: “X - a adequada e eficaz prestação dos serviços públicos em geral.”\n- Lei nº 8.078/1990 (Código de Defesa do Consumidor), art. 6º, inciso VI: “VI - a efetiva prevenção e reparação de danos patrimoniais e morais, individuais, coletivos e difusos;”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "cdc-art-6::inc-viii",
+          "ato": "Lei nº 8.078/1990 (Código de Defesa do Consumidor)",
+          "dispositivo": "art. 6º, inciso VIII",
+          "vigencia_inicio": "1991-03-11",
+          "vigencia_fim": "em vigor",
+          "texto": "VIII - a facilitação da defesa de seus direitos, inclusive com a inversão do ônus da prova, a seu favor, no processo civil, quando, a critério do juiz, for verossímil a alegação ou quando for ele hipossuficiente, segundo as regras ordinárias de experiências;"
+        },
+        {
+          "id": "cdc-art-6::inc-x",
+          "ato": "Lei nº 8.078/1990 (Código de Defesa do Consumidor)",
+          "dispositivo": "art. 6º, inciso X",
+          "vigencia_inicio": "1991-03-11",
+          "vigencia_fim": "em vigor",
+          "texto": "X - a adequada e eficaz prestação dos serviços públicos em geral."
+        },
+        {
+          "id": "cdc-art-6::inc-vi",
+          "ato": "Lei nº 8.078/1990 (Código de Defesa do Consumidor)",
+          "dispositivo": "art. 6º, inciso VI",
+          "vigencia_inicio": "1991-03-11",
+          "vigencia_fim": "em vigor",
+          "texto": "VI - a efetiva prevenção e reparação de danos patrimoniais e morais, individuais, coletivos e difusos;"
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-37",
+      "pergunta": "O que a notificação de corte precisa informar?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- A notificação ao consumidor e demais usuários sobre a suspensão do fornecimento de energia elétrica deve conter o dia a partir do qual poderá ser realizada a suspensão do fornecimento, exceto no caso de suspensão imediata; (REN ANEEL nº 1.000/2021, art. 360, caput (vigência: 2022-01-03))\n- A notificação deve indicar o prazo para o encerramento das relações contratuais, conforme art. 140; (REN ANEEL nº 1.000/2021, art. 360, caput (vigência: 2022-01-03))\n- A notificação deve informar a cobrança do custo de disponibilidade, conforme art. 322; (REN ANEEL nº 1.000/2021, art. 360, caput (vigência: 2022-01-03))\n- No caso de impedimento de acesso para fins de leitura, a notificação deve conter as informações previstas no inciso IV do art. 278; (REN ANEEL nº 1.000/2021, art. 360, caput (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-360::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 360, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 360. A notificação ao consumidor e demais usuários sobre a suspensão do fornecimento de energia elétrica deve conter: I - o dia a partir do qual poderá ser realizada a suspensão do fornecimento, exceto no caso de suspensão imediata; II - o prazo para o encerramento das relações contratuais, conforme art. 140; III - a informação da cobrança do custo de disponibilidade, conforme art. 322; e IV - no caso de impedimento de acesso para fins de leitura, as informações do inciso IV do art. 278."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-38",
+      "pergunta": "Unidade de baixa renda tem desconto no custo de disponibilidade?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- A unidade consumidora classificada nas subclasses residencial baixa renda tem o benefício tarifário aplicado no custo de disponibilidade. (REN ANEEL nº 1.000/2021, art. 290, § 3º (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-290::p3",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 290, § 3º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 3º A distribuidora deve aplicar o benefício tarifário no custo de disponibilidade para unidade consumidora classificada nas subclasses residencial baixa renda."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-39",
+      "pergunta": "Quantos dias úteis tenho para pagar a fatura residencial?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Afirmações conferidas com os dispositivos vigentes na data de referência:\n- O prazo para vencimento da fatura de uma unidade consumidora residencial é de pelo menos 5 dias úteis. (REN ANEEL nº 1.000/2021, art. 337 (vigência: 2022-01-03))\nIsto é o texto da norma; a aplicação ao seu caso depende dos dados da fatura.",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-337",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 337",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 337. O prazo para vencimento da fatura, contado da data da apresentação, deve ser de pelo menos: I - 10 dias úteis: para unidade consumidora enquadrada nas classes poder público, iluminação pública e serviço público; e II - 5 dias úteis: nas demais situações."
+        }
+      ]
+    },
+    {
+      "id_cego": "pub-40",
+      "pergunta": "Quantos ciclos para trás vale a devolução de faturamento a maior?",
+      "data_referencia": "2026-11-09",
+      "resposta_publicada": "Trechos vigentes encontrados no corpus normativo:\n- REN ANEEL nº 1.000/2021, art. 323, caput: “Art. 323. A distribuidora, no caso de faturar valores incorretos, não apresentar fatura ou faturar sem utilizar a leitura do sistema de medição nos casos em que não haja previsão nesta Resolução, sem prejuízo das penalidades cabíveis, deve observar os seguintes procedimentos: I - faturamento a menor ou ausência de faturamento: cobrar do consumidor e demais usuários as quantias não recebidas, limitando-se aos últimos…”\n- REN ANEEL nº 1.000/2021, art. 342, § 2º: “§ 2º Caso o valor a compensar seja maior que o valor da fatura, o crédito restante deve ser compensado nos ciclos de faturamento subsequentes.”\n- REN ANEEL nº 1.000/2021, art. 324, caput: “Consulte o texto oficial de REN ANEEL nº 1.000/2021, art. 324, caput.”",
+      "tem_citacao": true,
+      "fontes_citadas": [
+        {
+          "id": "ren1000-art-323::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 323, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 323. A distribuidora, no caso de faturar valores incorretos, não apresentar fatura ou faturar sem utilizar a leitura do sistema de medição nos casos em que não haja previsão nesta Resolução, sem prejuízo das penalidades cabíveis, deve observar os seguintes procedimentos: I - faturamento a menor ou ausência de faturamento: cobrar do consumidor e demais usuários as quantias não recebidas, limitando-se aos últimos 3 ciclos de faturamento imediatamente anteriores ao ciclo vigente; e II - faturamento a maior: devolver ao consumidor e demais usuários, até o segundo ciclo de faturamento posterior à constatação, as quantias recebidas indevidamente nos últimos 60 ciclos de faturamento imediatamente anteriores à constatação."
+        },
+        {
+          "id": "ren1000-art-342::p2",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 342, § 2º",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "§ 2º Caso o valor a compensar seja maior que o valor da fatura, o crédito restante deve ser compensado nos ciclos de faturamento subsequentes."
+        },
+        {
+          "id": "ren1000-art-324::caput",
+          "ato": "REN ANEEL nº 1.000/2021",
+          "dispositivo": "art. 324, caput",
+          "vigencia_inicio": "2022-01-03",
+          "vigencia_fim": "em vigor",
+          "texto": "Art. 324. A distribuidora deve observar os seguintes procedimentos no caso de, por motivo atribuível ao consumidor e demais usuários, faturar valores incorretos ou faturar sem utilizar a leitura do sistema de medição: I - faturamento a maior: devolver ao consumidor e demais usuários as quantias recebidas indevidamente, no ciclo de faturamento posterior à constatação, correspondentes ao período faturado incorretamente; e II - faturamento a menor: cobrar do consumidor e demais usuários as quantias não recebidas."
+        }
+      ]
+    }
+  ]
+}

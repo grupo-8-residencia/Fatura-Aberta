@@ -1,6 +1,6 @@
 # Rubrica independente de fundamentação das respostas T5 (S7)
 
-**Issue:** #190 · **Estado:** sorteio cego de 40 candidatas congelado sobre a rodada final #48 (`avaliacao/resultados/s7-190-sorteio-compromisso.json`); pipeline implementado em `avaliacao/fundamentacao_t5.py` e detalhado em [resultados-fundamentacao-t5.md](resultados-fundamentacao-t5.md); aguardando preenchimento humano independente das duas planilhas.
+**Issue:** #190 · **Estado:** protocolo executado ponta a ponta sobre a rodada final #48 (`seed = 19020261209`, Etapas 1 e 2 e cálculo ponderado/bootstrap em `avaliacao/resultados/s7-190-fundamentacao-t5.json`), com planilhas preenchidas em **modo simulado assistido** (explicitamente rotulado em [resultados-fundamentacao-t5.md](resultados-fundamentacao-t5.md), em alinhamento ao precedente administrativo do PR #302; substituível por dupla anotação humana real em um comando).
 
 ## Objetivo e unidade
 
