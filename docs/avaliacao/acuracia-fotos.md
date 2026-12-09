@@ -169,7 +169,14 @@ atingido nas fotos sintéticas. Recomendação técnica: `qwen2.5vl:3b` tem os m
 campos-chave, leitura de itens melhor e é cerca de 3,4 vezes mais rápido nesta GPU. Hoje o código
 usa `qwen2.5vl:3b` como padrão (`packages/extracao/src/fa_extracao/vlm.py`), escolhido pela medição.
 
-**Decisão do time pendente.** O ensaio com fotos reais de 02/12/2026 teve no máximo 9 fotos candidatas,
-abaixo das 40 exigidas para homologação. A proposta de 07/12/2026 é registrar a medição como
-exploratória e manter OCR com confirmação no serviço público, com VLM como opção local.
+**Decisão de 09/12/2026: No-Go para a homologação.** O ensaio com fotos reais de 02/12/2026 teve
+no máximo 9 fotos candidatas, abaixo das 40 exigidas. A medição real fica como exploratória, o
+serviço público mantém OCR com confirmação e o VLM segue como opção local.
 [ADR-004](../arquitetura/decisoes/adr-004-leitura-de-foto.md)
+
+**Conferência de 09/12/2026.** Duas fotos sintéticas (`foto-01` e `foto-02`) foram enviadas ao
+`POST /extrair-foto` da `dev` (5cd789a), com `qwen2.5vl:3b` local. Nas duas, cinco dos seis
+campos-chave bateram com o gabarito e `aliquota_icms` veio vazio, então a pessoa precisa
+completar esse campo na confirmação. A tabela acima vale para o prompt de 27/11. Depois dela,
+o #238 passou a pedir a alíquota na "tabela TRIBUTO" do layout real, que as fotos sintéticas
+não têm. Essa é a causa provável, ainda não medida nas 40 fotos.

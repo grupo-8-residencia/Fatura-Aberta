@@ -2,9 +2,9 @@
 
 | | |
 |---|---|
-| **Status** | proposta: aguarda a decisão do time ([#40](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/40) e [#41](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/41)) |
-| **Data** | 2026-12-07 (proposta) |
-| **Deliberação** | Pendente. Registrar data, participantes e decisão da equipe. |
+| **Status** | aceita: No-Go para a homologação e OCR com confirmação no serviço público ([#40](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/40) e [#41](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/41), fechadas em 09/12/2026) |
+| **Data** | 2026-12-07 (proposta) · 2026-12-09 (decisão) |
+| **Deliberação** | 09/12/2026. Decisão registrada por Maria Eduarda (F4, responsável pela #40 e pela #41). A proposta foi publicada [no #41](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/41#issuecomment-7549497858) com pedido de manifestação da equipe até 10/12/2026. Não havia objeção registrada quando as issues foram fechadas. |
 | **Gate relacionado** | S5, com meta de ≥ 90% de acerto por campo-chave em 40 fotos avaliáveis e contingência de OCR com formulário |
 
 ## Contexto
@@ -32,7 +32,7 @@ Quando alguém autoriza e envia uma foto pela interface pública, a API do proje
 para leitura. O Tesseract roda no próprio contêiner do serviço.
 [Publicação no Render com OCR](../../operacao/deploy-observabilidade-carga.md#publicacao-no-render-free-com-ocr)
 
-## Decisão (proposta)
+## Decisão
 
 1. Registrar **No-Go para a homologação** da medição na S5. O ensaio com até 9 fotos candidatas
    fica como **exploratório** e o resultado em 40 fotos sintéticas documenta o desempenho nesse lote.
@@ -63,5 +63,6 @@ para leitura. O Tesseract roda no próprio contêiner do serviço.
 - **Trabalho futuro** — replanejar a homologação de 40 fotos reais com a F1, usando amostras
   autorizadas e processamento local para a avaliação.
 
-As issues #40 e #41 ficam abertas enquanto a equipe delibera. O registro da decisão deve incluir
-data, participantes e evidências, com referência no [registro da S5](../../sprints/s5.md#decisoes-e-pendencias-da-s5).
+As issues #40 e #41 foram fechadas em 09/12/2026 com esta decisão. Se alguém da equipe se opuser
+[na #41](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/41#issuecomment-7549497858), a issue é reaberta e esta ADR volta a ser proposta. Registro na sprint:
+[S5](../../sprints/s5.md#decisoes-e-pendencias-da-s5).
