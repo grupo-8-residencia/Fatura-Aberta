@@ -19,6 +19,7 @@ import {
   type DadosConfirmados,
   type FaturaApi,
 } from "./api";
+import { compararValores } from "./api";
 import { validar } from "./validacao";
 
 const dadosBase: DadosConfirmados = {
@@ -318,5 +319,17 @@ describe("extrairPdf", () => {
     const pdf = new File(["%PDF-1.7"], "fatura.pdf", { type: "application/pdf" });
     const r = await extrairPdf(pdf);
     expect(r.motivo).toBe("tempo_esgotado");
+  });
+});
+
+describe("compararValores", () => {
+  it("mostra a diferença da fatura em relação ao cálculo, com sinal e centavos", () => {
+    expect(compararValores("51.60", "51.59")).toEqual({ calculado: "51,60", fatura: "51,59", diferenca: "−0,01" });
+    expect(compararValores("100", "100.50").diferenca).toBe("+0,50");
+  });
+
+  it("omite a diferença quando os valores são iguais ou não numéricos", () => {
+    expect(compararValores("262", "262").diferenca).toBeUndefined();
+    expect(compararValores("abc", "262").diferenca).toBeUndefined();
   });
 });

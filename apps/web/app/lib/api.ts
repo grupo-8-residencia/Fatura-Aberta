@@ -94,6 +94,8 @@ export type Decisao = {
   resultado: Resultado;
   explicacao: string;
   valores?: string;
+  /** Valores comparados, já formatados, para o relatório impresso. */
+  comparacao?: { calculado: string; fatura: string; diferenca?: string };
   fontes: Citacao[];
   /** Explicações do nível C para o mesmo item. */
   explicacoes: Decisao[];
@@ -174,6 +176,25 @@ export function formatarValoresComparados(esperado: string, cobrado: string, ite
 export function formatarComparacao(esperado: string, cobrado: string, item?: string): string {
   const [calculado, informado] = formatarValoresComparados(esperado, cobrado, item);
   return `Valor calculado: ${calculado} · Valor na fatura: ${informado}`;
+}
+
+/**
+ * Calculado, valor na fatura e a diferença (fatura menos cálculo), quando os dois são números.
+ * A diferença usa as casas decimais do valor mais preciso, para não esconder centavos.
+ */
+export function compararValores(esperado: string, cobrado: string, item?: string) {
+  const [calculado, fatura] = formatarValoresComparados(esperado, cobrado, item);
+  const numero = /^-?\d+(?:\.\d+)?$/;
+  if (!numero.test(esperado) || !numero.test(cobrado)) return { calculado, fatura };
+  const casas = Math.max(2, ...[esperado, cobrado].map((v) => v.split(".")[1]?.length ?? 0));
+  const escala = 10 ** casas;
+  const centesimos = Math.round(Number(cobrado) * escala) - Math.round(Number(esperado) * escala);
+  if (centesimos === 0) return { calculado, fatura };
+  const absoluto = (Math.abs(centesimos) / escala).toLocaleString("pt-BR", {
+    minimumFractionDigits: casas,
+    maximumFractionDigits: casas,
+  });
+  return { calculado, fatura, diferenca: `${centesimos > 0 ? "+" : "−"}${absoluto}` };
 }
 
 /** "2022-01-03" -> "03/01/2022". */
@@ -268,8 +289,13 @@ export function paraDecisao(a: Achado, indice: number): Decisao {
     a.valor_esperado != null && a.valor_cobrado != null
       ? formatarComparacao(a.valor_esperado, a.valor_cobrado, a.item)
       : undefined;
+  const comparacao =
+    a.valor_esperado != null && a.valor_cobrado != null
+      ? compararValores(a.valor_esperado, a.valor_cobrado, a.item)
+      : undefined;
   return {
     registro: a.registro ?? null,
+    comparacao,
     chave: `${indice}-${a.nivel}-${a.item}`,
     titulo: a.item,
     nivel: a.nivel,

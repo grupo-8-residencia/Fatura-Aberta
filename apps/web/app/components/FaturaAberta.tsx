@@ -13,6 +13,7 @@ import { Onboarding } from "./comum/Onboarding";
 import { Botao } from "./comum/ui";
 import type { Visao } from "./conferencia/BuscaEFiltros";
 import { PedidoEsclarecimento } from "./conferencia/PedidoEsclarecimento";
+import { RelatorioImpressao } from "./conferencia/RelatorioImpressao";
 import { FaixaResumo } from "./conferencia/ResumoDaFatura";
 import { FormularioConfirmacao } from "./fatura/FormularioConfirmacao";
 import { ColunaResumo } from "./telas/ColunaResumo";
@@ -173,7 +174,7 @@ export default function FaturaAberta() {
                 aoConferir={conferir}
                 aoPedirLimpar={() => setModalLimpar(true)}
                 aoBaixar={() => baixarRelatorio(relatorio(), c.conferidos.mesReferencia)}
-                aoImprimir={() => imprimirRelatorio(relatorio())}
+                aoImprimir={imprimirRelatorio}
                 aoCompartilhar={typeof navigator !== "undefined" && typeof navigator.share === "function"
                   ? () => navigator.share({ title: "Fatura Aberta · Relatório da conferência", text: relatorio() })
                   : undefined}
@@ -189,6 +190,17 @@ export default function FaturaAberta() {
           <ColunaResumo destino={destino} c={c} />
         </div>
       </main>
+
+      {destino === "conferencia" && c.etapa === "pronto" && (
+        <RelatorioImpressao
+          dados={c.conferidos}
+          decisoes={c.decisoes}
+          aviso={c.aviso}
+          pergunta={c.perguntaConferida}
+          resposta={c.resposta}
+          avisoLegal={AVISO_RESULTADO}
+        />
+      )}
 
       <footer className="site-footer">
         <p>

@@ -321,3 +321,20 @@ test("corrige as leituras do primeiro medidor e confere itens na unidade digitad
   await expect(page.getByRole("heading", { name: "Cartões de decisão" })).toBeVisible();
   await expect(page.locator(".bill-item", { hasText: "Serviço" })).toContainText("3 dias × R$ 10,00");
 });
+
+test("imprime só o relatório estruturado, sem botões nem navegação", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Começar", exact: true }).click();
+  await page.getByRole("button", { name: "Usar exemplo fictício" }).click();
+  await page.getByRole("checkbox", { name: /concordo com o processamento/i }).check();
+  await page.getByRole("button", { name: "Confirmar e conferir" }).click();
+  const relatorio = page.locator(".relatorio-impressao");
+  await expect(relatorio).toHaveCount(1);
+  await expect(relatorio).toBeHidden();
+  await page.emulateMedia({ media: "print" });
+  await expect(relatorio).toBeVisible();
+  await expect(relatorio.getByRole("heading", { name: "Relatório de Conferência — Fatura de Energia" })).toBeVisible();
+  await expect(relatorio.locator(".rel-achado").first()).toBeVisible();
+  await expect(page.locator("button:visible")).toHaveCount(0);
+  await expect(page.locator("nav:visible")).toHaveCount(0);
+});
