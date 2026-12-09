@@ -104,7 +104,11 @@ determinístico T5 dentro do prazo da execução.
   amostras, p95 e duração mais recente por rota, etapa e agente executado. As etapas
   são extração, motor, RAG e agentes. O p95 usa até 256 medições recentes de cada
   série por processo. `GET /metricas/processamento` mantém as métricas de rota.
-  As respostas contêm somente estatísticas de operação.
+  As respostas contêm somente estatísticas de operação e usam `Cache-Control: no-store`.
+  Em `FA_AMBIENTE=producao`, ambas as rotas operam em modo restrito por padrão (`403`):
+  configure `FA_METRICAS_TOKEN` no painel do ambiente e envie `Authorization: Bearer <token>`
+  para consulta operacional autenticada (ou `FA_METRICAS_PUBLICAS=1` apenas quando a borda
+  restringir o acesso externamente).
 - Os logs JSON de `POST /analisar` registram evento `agente` com agente, duração
   em milissegundos, origem (`llm` ou `fallback_t5`), indicador de timeout e
   `request_id` correlacionável com o cabeçalho `X-Request-ID`. Os eventos de
@@ -196,7 +200,10 @@ Poppler em um único serviço. O navegador usa `/api` na mesma origem e o
 processo da API escuta apenas no loopback do contêiner. O OCR extrai texto sem
 chamar serviços externos. A interface pede revisão dos campos lidos e permite
 preencher os que ficaram pendentes. A geração textual opcional ocorre no
-OpenRouter. A imagem usa o embedder determinístico local e não carrega pesos de
+OpenRouter. A imagem usa o embedder determinístico local, pré-gera os vetores do
+corpus no build (`FA_RAG_ARQUIVO_VETORES=/app/.cache/fa-rag/vetores.json`), pré-aquece
+a tabela tarifária e o índice no `lifespan` de produção e emite `Strict-Transport-Security`
+(`max-age=31536000`) tanto no Next.js quanto na FastAPI. Não carrega pesos de
 um LLM nem exige GPU.
 
 A [interface em produção](https://fatura-aberta.onrender.com/) e a

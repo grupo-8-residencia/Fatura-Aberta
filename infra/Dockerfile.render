@@ -38,6 +38,7 @@ ENV PATH="/opt/venv/bin:$PATH" \
     FA_PRONTIDAO_EXIGE_VISAO=1 \
     FA_REQUISICOES_SIMULTANEAS=3 \
     FA_PDF_CONCORRENCIA=1 \
+    FA_RAG_ARQUIVO_VETORES=/app/.cache/fa-rag/vetores.json \
     OMP_THREAD_LIMIT=1
 
 COPY --from=web /usr/local/bin/node /usr/local/bin/node
@@ -48,8 +49,10 @@ COPY --from=backend /app/apps/api /app/apps/api
 COPY dados/normas/ /app/dados/normas/
 COPY dados/tarifas/ /app/dados/tarifas/
 COPY infra/iniciar-render.sh /app/iniciar-render.sh
+RUN mkdir -p /app/.cache/fa-rag && chown -R aplicacao:aplicacao /app/.cache
 
 USER aplicacao
+RUN python -c "from pathlib import Path; from fa_motor.nivel_b import carregar_tabela_tarifas_versionada; from fa_rag import EmbedderHash, IndiceHibrido; carregar_tabela_tarifas_versionada(); IndiceHibrido.do_corpus(embedder=EmbedderHash(), arquivo_vetores=Path('/app/.cache/fa-rag/vetores.json'))"
 EXPOSE 10000
 ENTRYPOINT ["tini", "--"]
 CMD ["bash", "/app/iniciar-render.sh"]
