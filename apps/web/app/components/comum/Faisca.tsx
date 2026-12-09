@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 /** Faísca, o vagalume. A ilustração é decorativa; o balão carrega a mensagem. */
 
 export type EstadoFaisca = "idle" | "happy" | "guiding" | "thinking" | "alert";
@@ -111,7 +113,7 @@ function DetalheDoEstado({ estado }: { estado: EstadoFaisca }) {
   return null;
 }
 
-export function Faisca({ estado, mensagem }: { estado: EstadoFaisca; mensagem: string }) {
+export function Faisca({ estado, mensagem }: { estado: EstadoFaisca; mensagem: ReactNode }) {
   return (
     <figure className={`faisca faisca--${estado}`}>
       <svg className="faisca-illustration" viewBox="0 0 160 180" aria-hidden="true" focusable="false">

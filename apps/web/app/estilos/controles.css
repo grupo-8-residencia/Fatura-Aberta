@@ -102,7 +102,7 @@
   align-items: center;
   padding: 4px 10px;
   border: 1px solid currentColor;
-  border-radius: var(--raio);
+  border-radius: var(--raio-pilula);
   font-size: 0.78rem;
   font-weight: 700;
   white-space: nowrap;

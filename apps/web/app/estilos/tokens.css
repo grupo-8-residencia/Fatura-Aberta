@@ -111,9 +111,10 @@
 }
 
 :root {
-  --raio-pequeno: 10px;
-  --raio: 999px;
-  --raio-grande: 16px;
+  --raio-pequeno: 5px;
+  --raio: 8px;
+  --raio-grande: 12px;
+  --raio-pilula: 999px;
   --area-superior: env(safe-area-inset-top, 0px);
   --area-inferior: env(safe-area-inset-bottom, 0px);
   --area-esquerda: env(safe-area-inset-left, 0px);

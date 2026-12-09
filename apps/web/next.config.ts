@@ -3,9 +3,15 @@ import type { NextConfig } from "next";
 const apiInterna = (process.env.FA_PROXY_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 const apiPublica = process.env.NEXT_PUBLIC_API_URL;
 const origemApi = apiPublica?.startsWith("https://") ? new URL(apiPublica).origin : "";
-const desenvolvimento = process.env.NODE_ENV === "development";
-const origensDesenvolvimento = process.env.FIGMA && process.env.FIGMA_PUBLIC_URL
-  ? [new URL(process.env.FIGMA_PUBLIC_URL).hostname]
+const desenvolvimento = process.env.NODE_ENV === "development" && !process.env.VITEST;
+const origensDesenvolvimento = desenvolvimento
+  ? [
+      "127.0.0.1",
+      "localhost",
+      ...(process.env.FIGMA && process.env.FIGMA_PUBLIC_URL
+        ? [new URL(process.env.FIGMA_PUBLIC_URL).hostname]
+        : []),
+    ]
   : undefined;
 const politica = [
   "default-src 'self'",

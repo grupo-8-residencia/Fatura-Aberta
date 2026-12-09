@@ -113,6 +113,7 @@ export function TelaConferencia({
             perguntando={c.perguntando}
             resposta={c.resposta}
             erro={c.erroPergunta}
+            temDivergencia={c.decisoes.some((decisao) => decisao.resultado === "Divergência identificada")}
             online={online}
             aoTentarNovamente={() => void c.tentarPerguntaNovamente()}
           />
@@ -133,7 +134,7 @@ export function TelaConferencia({
             <p className="aviso-conformidade">{AVISO_RESULTADO}</p>
             <p className="level-legend">
               <strong>Legenda:</strong> A é conta com os dados da fatura; B compara com a
-              tabela oficial da ANEEL; C é a análise complementar: referência normativa sobre
+              tabela oficial da <abbr title="Agência Nacional de Energia Elétrica">ANEEL</abbr>; C é a análise complementar: referência normativa sobre
               o item ou abstenção, quando os dados não permitem concluir. A referência
               isolada não conclui sobre a legalidade e não muda o resultado do nível A.
             </p>

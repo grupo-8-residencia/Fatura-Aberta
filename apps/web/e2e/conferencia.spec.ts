@@ -47,6 +47,42 @@ test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Resposta à sua pergunta" })).toBeVisible();
   expect(await page.locator(".decision-card").count()).toBeGreaterThan(2);
 
+  await page.evaluate(axeCore.source);
+  const inspecionarAcessibilidade = () => page.evaluate(async () => {
+    const { axe } = window as Window & { axe?: typeof axeCore };
+    if (!axe) throw new Error("Axe não foi carregado.");
+    const resultado = await axe.run(document, {
+      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
+    });
+    return resultado.violations.map(({ id, nodes }) => ({ id, elementos: nodes.map(({ target }) => target) }));
+  });
+  const blocosDeTexto = ".agent-explanation, .decision-guidance, .pergunta-resumo, .pergunta-norma > summary, .item-row";
+  for (const tema of ["light", "dark"] as const) {
+    const temaAtual = await page.locator("html").getAttribute("data-theme");
+    if (temaAtual !== tema) {
+      await page.getByRole("button", { name: "Modo escuro" }).click();
+    }
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      const problemas = await page.locator(blocosDeTexto).evaluateAll((elementos) =>
+        elementos.flatMap((elemento) => {
+          const caixa = elemento.getBoundingClientRect();
+          const estilo = getComputedStyle(elemento);
+          const semRespiro = Number.parseFloat(estilo.paddingInlineStart) < 8
+            && Number.parseFloat(estilo.marginInlineStart) < 8;
+          const foraDaTela = caixa.left < -0.5 || caixa.right > window.innerWidth + 0.5;
+          return semRespiro || foraDaTela || elemento.scrollWidth > elemento.clientWidth + 1
+            ? [elemento.className]
+            : [];
+        })
+      );
+      expect(problemas, `blocos de texto em ${width}px no tema ${tema}`).toEqual([]);
+    }
+    expect(await inspecionarAcessibilidade(), `axe no tema ${tema}`).toEqual([]);
+  }
+  await page.getByRole("button", { name: "Modo escuro" }).click();
+
   await page.getByRole("button", { name: /^Nível B \(/ }).click();
   const cartaoNivelB = page.locator(".decision-card", { hasText: "Tarifa TUSD+TE" });
   await expect(cartaoNivelB).toBeVisible();

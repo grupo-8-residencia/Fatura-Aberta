@@ -106,7 +106,7 @@
   display: none;
   padding: 6px 12px;
   border: 1px solid #6f9f85;
-  border-radius: var(--raio);
+  border-radius: var(--raio-pilula);
   color: #fdf6e2;
   font-size: 0.78rem;
   font-weight: 700;
@@ -285,7 +285,7 @@
   margin: 0 auto 56px;
   overflow: hidden;
   border: 1px solid var(--color-hero-border);
-  border-radius: 24px;
+  border-radius: var(--raio-grande);
   background: var(--color-hero-surface);
   color: var(--color-text);
 }

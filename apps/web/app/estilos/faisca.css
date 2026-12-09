@@ -199,7 +199,7 @@
   margin-top: 8px;
   padding: 8px 10px;
   border: 1px solid #d8c9a6;
-  border-radius: 14px;
+  border-radius: var(--raio-grande);
   background: #faf8f3;
   color: #0a2227;
   font-size: 0.89rem;
