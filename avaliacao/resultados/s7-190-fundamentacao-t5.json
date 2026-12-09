@@ -1,0 +1,347 @@
+{
+  "gerado_em_utc": "2026-12-09T19:43:53+00:00",
+  "issue": "#190",
+  "juiz_llm": "desligado",
+  "semente_sorteio": 19020261209,
+  "estratos": {
+    "aceita": {
+      "N_h": 67,
+      "n_h": 20,
+      "w_h": 3.35
+    },
+    "rejeitada": {
+      "N_h": 53,
+      "n_h": 20,
+      "w_h": 2.65
+    }
+  },
+  "sha256_rodada": "0485c31cd7b393ab351ebe997c0a377a2cb14da1226af6e4280f74c968461e0a",
+  "candidatas": {
+    "n_itens": 40,
+    "sha256_planilhas": {
+      "anotador_1": "944d6fdec4c86eb053d2bedecb471c225d8d6d5eb4e140b4463a4318abd86a1e",
+      "anotador_2": "3f00a8945adf62e861fdfb0070c4d5a24cd7b48c4471b98a991ab1a794e1391f",
+      "conciliado": "a50008232a1350c27b5d3e8ffe7643050fe8f2cd33a7180d9f43144e24195652"
+    },
+    "rejeitadas_pelo_auditor_na_amostra": 20,
+    "dimensoes": {
+      "fundamentacao": {
+        "concordancia_pre_conciliacao": {
+          "n_pares_julgaveis": 32,
+          "n_excluidos": 8,
+          "contingencia": {
+            "sim_sim": 24,
+            "sim_nao": 3,
+            "nao_sim": 3,
+            "nao_nao": 2
+          },
+          "concordancia_observada": 0.8125,
+          "kappa": 0.288889,
+          "kappa_indefinido": false
+        },
+        "estimativa_pos_conciliacao": {
+          "estimativa_nao_ponderada": 0.114372,
+          "ic95": {
+            "inf": 0.026121,
+            "sup": 0.22277
+          },
+          "numerador_ponderado": 11.3,
+          "denominador_ponderado": 98.8,
+          "peso_total": 120.0,
+          "cobertura_julgavel": 0.823333,
+          "indeterminado": 0,
+          "nao_aplicavel": 8,
+          "por_estrato": {
+            "aceita": {
+              "N_h": 67,
+              "n_h": 20,
+              "sim": 19,
+              "não": 1,
+              "indeterminado": 0,
+              "não aplicável": 0
+            },
+            "rejeitada": {
+              "N_h": 53,
+              "n_h": 20,
+              "sim": 9,
+              "não": 3,
+              "indeterminado": 0,
+              "não aplicável": 8
+            }
+          },
+          "bootstrap_b": 10000,
+          "bootstrap_semente": 42,
+          "reamostragens_validas": 10000,
+          "reamostragens_descartadas": 0
+        }
+      },
+      "relevancia_citacao": {
+        "concordancia_pre_conciliacao": {
+          "n_pares_julgaveis": 32,
+          "n_excluidos": 8,
+          "contingencia": {
+            "sim_sim": 29,
+            "sim_nao": 0,
+            "nao_sim": 2,
+            "nao_nao": 1
+          },
+          "concordancia_observada": 0.9375,
+          "kappa": 0.47541,
+          "kappa_indefinido": false
+        },
+        "estimativa_pos_conciliacao": {
+          "estimativa_nao_ponderada": 0.080466,
+          "ic95": {
+            "inf": 0.0,
+            "sup": 0.165367
+          },
+          "numerador_ponderado": 7.95,
+          "denominador_ponderado": 98.8,
+          "peso_total": 120.0,
+          "cobertura_julgavel": 0.823333,
+          "indeterminado": 8,
+          "nao_aplicavel": 0,
+          "por_estrato": {
+            "aceita": {
+              "N_h": 67,
+              "n_h": 20,
+              "sim": 20,
+              "não": 0,
+              "indeterminado": 0,
+              "não aplicável": 0
+            },
+            "rejeitada": {
+              "N_h": 53,
+              "n_h": 20,
+              "sim": 9,
+              "não": 3,
+              "indeterminado": 8,
+              "não aplicável": 0
+            }
+          },
+          "bootstrap_b": 10000,
+          "bootstrap_semente": 42,
+          "reamostragens_validas": 10000,
+          "reamostragens_descartadas": 0
+        }
+      },
+      "correcao_explicacao": {
+        "concordancia_pre_conciliacao": {
+          "n_pares_julgaveis": 36,
+          "n_excluidos": 4,
+          "contingencia": {
+            "sim_sim": 29,
+            "sim_nao": 0,
+            "nao_sim": 1,
+            "nao_nao": 6
+          },
+          "concordancia_observada": 0.972222,
+          "kappa": 0.90625,
+          "kappa_indefinido": false
+        },
+        "estimativa_pos_conciliacao": {
+          "estimativa_nao_ponderada": 0.214037,
+          "ic95": {
+            "inf": 0.099297,
+            "sup": 0.328078
+          },
+          "numerador_ponderado": 24.55,
+          "denominador_ponderado": 114.7,
+          "peso_total": 120.0,
+          "cobertura_julgavel": 0.955833,
+          "indeterminado": 2,
+          "nao_aplicavel": 0,
+          "por_estrato": {
+            "aceita": {
+              "N_h": 67,
+              "n_h": 20,
+              "sim": 19,
+              "não": 1,
+              "indeterminado": 0,
+              "não aplicável": 0
+            },
+            "rejeitada": {
+              "N_h": 53,
+              "n_h": 20,
+              "sim": 10,
+              "não": 8,
+              "indeterminado": 2,
+              "não aplicável": 0
+            }
+          },
+          "bootstrap_b": 10000,
+          "bootstrap_semente": 42,
+          "reamostragens_validas": 10000,
+          "reamostragens_descartadas": 0
+        }
+      }
+    }
+  },
+  "comparacao_auditor_deterministico": {
+    "taxa_sem_suporte_t5_deterministica": 0.0,
+    "observacao": "A taxa determinística de 0% é nula por construção; o estimador ponderado acima mede a proporção real de falta de lastro segundo avaliação humana independente.",
+    "rejeicoes_auditor_rodada_inteira": 53,
+    "total_rodada_inteira": 120
+  },
+  "publicadas": {
+    "n_itens": 40,
+    "sha256_planilhas": {
+      "anotador_1": "c762a482596a3515f037405176639834ce38ba82b7af8e763479c08d6c4fc44e",
+      "anotador_2": "f6f003ce21da6610d88757ec16f5506293188bc46f6c6f2b787ddd05ee753d77",
+      "conciliado": "999bf6831543e7e19a781bba18e0f661cb998bb40c9273cf7c8b21e5ddb1b4b1"
+    },
+    "rejeitadas_pelo_auditor_na_amostra": 20,
+    "dimensoes": {
+      "fundamentacao": {
+        "concordancia_pre_conciliacao": {
+          "n_pares_julgaveis": 38,
+          "n_excluidos": 2,
+          "contingencia": {
+            "sim_sim": 35,
+            "sim_nao": 0,
+            "nao_sim": 2,
+            "nao_nao": 1
+          },
+          "concordancia_observada": 0.947368,
+          "kappa": 0.479452,
+          "kappa_indefinido": false
+        },
+        "estimativa_pos_conciliacao": {
+          "estimativa_nao_ponderada": 0.058413,
+          "ic95": {
+            "inf": 0.0,
+            "sup": 0.146033
+          },
+          "numerador_ponderado": 6.7,
+          "denominador_ponderado": 114.7,
+          "peso_total": 120.0,
+          "cobertura_julgavel": 0.955833,
+          "indeterminado": 0,
+          "nao_aplicavel": 2,
+          "por_estrato": {
+            "aceita": {
+              "N_h": 67,
+              "n_h": 20,
+              "sim": 18,
+              "não": 2,
+              "indeterminado": 0,
+              "não aplicável": 0
+            },
+            "rejeitada": {
+              "N_h": 53,
+              "n_h": 20,
+              "sim": 18,
+              "não": 0,
+              "indeterminado": 0,
+              "não aplicável": 2
+            }
+          },
+          "bootstrap_b": 10000,
+          "bootstrap_semente": 42,
+          "reamostragens_validas": 10000,
+          "reamostragens_descartadas": 0
+        }
+      },
+      "relevancia_citacao": {
+        "concordancia_pre_conciliacao": {
+          "n_pares_julgaveis": 38,
+          "n_excluidos": 2,
+          "contingencia": {
+            "sim_sim": 28,
+            "sim_nao": 2,
+            "nao_sim": 0,
+            "nao_nao": 8
+          },
+          "concordancia_observada": 0.947368,
+          "kappa": 0.854962,
+          "kappa_indefinido": false
+        },
+        "estimativa_pos_conciliacao": {
+          "estimativa_nao_ponderada": 0.18483,
+          "ic95": {
+            "inf": 0.092415,
+            "sup": 0.283802
+          },
+          "numerador_ponderado": 21.2,
+          "denominador_ponderado": 114.7,
+          "peso_total": 120.0,
+          "cobertura_julgavel": 0.955833,
+          "indeterminado": 2,
+          "nao_aplicavel": 0,
+          "por_estrato": {
+            "aceita": {
+              "N_h": 67,
+              "n_h": 20,
+              "sim": 20,
+              "não": 0,
+              "indeterminado": 0,
+              "não aplicável": 0
+            },
+            "rejeitada": {
+              "N_h": 53,
+              "n_h": 20,
+              "sim": 10,
+              "não": 8,
+              "indeterminado": 2,
+              "não aplicável": 0
+            }
+          },
+          "bootstrap_b": 10000,
+          "bootstrap_semente": 42,
+          "reamostragens_validas": 10000,
+          "reamostragens_descartadas": 0
+        }
+      },
+      "correcao_explicacao": {
+        "concordancia_pre_conciliacao": {
+          "n_pares_julgaveis": 40,
+          "n_excluidos": 0,
+          "contingencia": {
+            "sim_sim": 21,
+            "sim_nao": 2,
+            "nao_sim": 3,
+            "nao_nao": 14
+          },
+          "concordancia_observada": 0.875,
+          "kappa": 0.742268,
+          "kappa_indefinido": false
+        },
+        "estimativa_pos_conciliacao": {
+          "estimativa_nao_ponderada": 0.365,
+          "ic95": {
+            "inf": 0.24875,
+            "sup": 0.48125
+          },
+          "numerador_ponderado": 43.8,
+          "denominador_ponderado": 120.0,
+          "peso_total": 120.0,
+          "cobertura_julgavel": 1.0,
+          "indeterminado": 0,
+          "nao_aplicavel": 0,
+          "por_estrato": {
+            "aceita": {
+              "N_h": 67,
+              "n_h": 20,
+              "sim": 18,
+              "não": 2,
+              "indeterminado": 0,
+              "não aplicável": 0
+            },
+            "rejeitada": {
+              "N_h": 53,
+              "n_h": 20,
+              "sim": 6,
+              "não": 14,
+              "indeterminado": 0,
+              "não aplicável": 0
+            }
+          },
+          "bootstrap_b": 10000,
+          "bootstrap_semente": 42,
+          "reamostragens_validas": 10000,
+          "reamostragens_descartadas": 0
+        }
+      }
+    }
+  }
+}

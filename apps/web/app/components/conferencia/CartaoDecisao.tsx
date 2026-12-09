@@ -1,4 +1,11 @@
-import { formatarData, RESULTADOS_SEM_CONCLUSAO, type Decisao, type RegistroAuditavel, type Resultado } from "../../lib/api";
+import {
+  formatarCalculoRegistro,
+  formatarData,
+  RESULTADOS_SEM_CONCLUSAO,
+  type Decisao,
+  type RegistroAuditavel,
+  type Resultado,
+} from "../../lib/api";
 import {
   ABSTENCAO_NAO_VALIDA,
   CANAIS_DISTRIBUIDORA,
@@ -79,7 +86,7 @@ function ListaFontes({ decisao }: { decisao: Decisao }) {
   );
 }
 
-function RegistroDoAchado({ registro }: { registro: RegistroAuditavel }) {
+function RegistroDoAchado({ registro, titulo }: { registro: RegistroAuditavel; titulo: string }) {
   return (
     <details className="decision-registro">
       <summary>Registro da conferência</summary>
@@ -88,7 +95,7 @@ function RegistroDoAchado({ registro }: { registro: RegistroAuditavel }) {
       </p>
       {registro.calculo && (
         <p>
-          <strong>Cálculo:</strong> <TextoComSiglas>{registro.calculo}</TextoComSiglas>
+          <strong>Cálculo:</strong> <TextoComSiglas>{formatarCalculoRegistro(registro.calculo, titulo)}</TextoComSiglas>
         </p>
       )}
       {registro.data_consulta && (
@@ -137,7 +144,7 @@ export function CartaoDecisao({
       <ResultadoDoAchado resultado={decisao.resultado} />
       <p className="decision-explanation"><TextoComSiglas>{decisao.explicacao}</TextoComSiglas></p>
       {decisao.valores && <p className="decision-values"><TextoComSiglas>{decisao.valores}</TextoComSiglas></p>}
-      {decisao.registro && <RegistroDoAchado registro={decisao.registro} />}
+      {decisao.registro && <RegistroDoAchado registro={decisao.registro} titulo={decisao.titulo} />}
       {(diverge || semConclusao) && (
         <div className="decision-guidance">
           {(diverge || decisao.nivel !== "B") && (

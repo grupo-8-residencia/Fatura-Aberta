@@ -96,3 +96,24 @@ def test_fora_do_escopo_b1_e_marcado_explicitamente() -> None:
     achado = _por_item(analisar_nivel_b_api(_fatura()), "Tarifa TUSD+TE")
     assert achado.abstencao is True
     assert achado.categoria == Categoria.FORA_DO_ESCOPO
+
+
+def test_consumo_medido_nao_expoe_sete_casas_decimais_artificiais() -> None:
+    from fa_contratos import Medidor
+
+    fatura = _fatura(
+        leitura_anterior=None,
+        leitura_atual=None,
+        medidores=[
+            Medidor(
+                leitura_anterior=Decimal("100.000"),
+                leitura_atual=Decimal("230.000"),
+                constante=Decimal("1.0000"),
+            )
+        ],
+        consumo_kwh=Decimal("120.00"),
+    )
+    achado = _por_item(analisar_nivel_a(fatura), "Consumo medido")
+    assert str(achado.valor_esperado) == "130.00"
+    assert achado.registro is not None
+    assert achado.registro.calculo == "calculado = 130.00; informado = 120.00"

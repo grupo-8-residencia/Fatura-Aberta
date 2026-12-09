@@ -1,0 +1,20 @@
+api-1  | INFO:     Started server process [7]
+api-1  | INFO:     Waiting for application startup.
+api-1  | INFO:     Application startup complete.
+api-1  | INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
+api-1  | INFO:     evento=rag.indice.disponivel origem_indice=gravado fragmentos=78
+api-1  | INFO:     {"evento": "requisicao", "request_id": "5c47277e-aabd-4854-821b-2fc3f9ce034d", "rota": "/extrair", "status_http": 200, "duracao_ms": 17.39}
+api-1  | INFO:     {"evento": "agente", "request_id": "46e8a44c-f20d-4dc8-8885-6ed7c2f61128", "agente": "Comunicador", "acao": "adaptar para marcia", "status": "ok", "erro": "", "duracao_ms": 2.08, "origem": "fallback_t5", "timeout": false}
+api-1  | INFO:     {"evento": "analise_agentes", "request_id": "46e8a44c-f20d-4dc8-8885-6ed7c2f61128", "status": "concluido", "timeout": false}
+api-1  | INFO:     {"evento": "requisicao", "request_id": "46e8a44c-f20d-4dc8-8885-6ed7c2f61128", "rota": "/analisar", "status_http": 200, "duracao_ms": 6.63}
+api-1  | INFO:     {"evento": "agente", "request_id": "33a72af3-f2b9-4f02-91c2-44c55c13f472", "agente": "Comunicador", "acao": "adaptar para marcia", "status": "ok", "erro": "", "duracao_ms": 1.63, "origem": "fallback_t5", "timeout": false}
+api-1  | INFO:     {"evento": "analise_agentes", "request_id": "33a72af3-f2b9-4f02-91c2-44c55c13f472", "status": "concluido", "timeout": false}
+api-1  | INFO:     {"evento": "requisicao", "request_id": "33a72af3-f2b9-4f02-91c2-44c55c13f472", "rota": "/analisar", "status_http": 200, "duracao_ms": 3.62}
+api-1  | INFO:     {"evento": "rag", "request_id": "8dfb66d2-b88c-4ae4-86c7-eee0fc8624ab", "ids_fontes": ["ren1000-art-285", "ren1000-art-260::p2", "ren956-mod8-s82-234-235"], "abstencao": false, "motivo": ""}
+api-1  | INFO:     {"evento": "agente", "request_id": "8dfb66d2-b88c-4ae4-86c7-eee0fc8624ab", "agente": "Pesquisador", "acao": "buscar_com_citacao", "status": "ok", "erro": "", "duracao_ms": 5.8, "origem": "fallback_t5", "timeout": false}
+api-1  | INFO:     {"evento": "llm", "request_id": "8dfb66d2-b88c-4ae4-86c7-eee0fc8624ab", "provedor": "ollama", "modelo": "qwen2.5:3b", "digest": "357c53fb659c", "status": "ok", "do_cache": false, "tokens_saida": 72, "duracao_ms": 5250.49}
+api-1  | INFO:     {"evento": "agente", "request_id": "8dfb66d2-b88c-4ae4-86c7-eee0fc8624ab", "agente": "Analista", "acao": "redigir", "status": "ok", "erro": "", "duracao_ms": 5250.87, "origem": "llm", "timeout": false}
+api-1  | INFO:     {"evento": "agente", "request_id": "8dfb66d2-b88c-4ae4-86c7-eee0fc8624ab", "agente": "Auditor", "acao": "auditar", "status": "ok", "erro": "", "duracao_ms": 1.22, "origem": "fallback_t5", "timeout": false}
+api-1  | INFO:     {"evento": "agente", "request_id": "8dfb66d2-b88c-4ae4-86c7-eee0fc8624ab", "agente": "Comunicador", "acao": "compor para marcia", "status": "ok", "erro": "", "duracao_ms": 0.01, "origem": "fallback_t5", "timeout": false}
+api-1  | INFO:     {"evento": "resposta", "request_id": "8dfb66d2-b88c-4ae4-86c7-eee0fc8624ab", "modo": "fatura", "origem": "analista_auditado", "abstencao": false, "citacoes": 1}
+api-1  | INFO:     {"evento": "requisicao", "request_id": "8dfb66d2-b88c-4ae4-86c7-eee0fc8624ab", "rota": "/perguntar", "status_http": 200, "duracao_ms": 5271.03}

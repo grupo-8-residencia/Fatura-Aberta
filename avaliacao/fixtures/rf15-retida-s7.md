@@ -60,21 +60,54 @@ mesmo valor em qualquer repetição da rodada.
 ```bash
 uv run --locked python avaliacao/avaliar_rf15_retida.py /caminho/amostra-humana.jsonl \
   --sha256 "$SHA256_ENTREGUE" --data-referencia 2026-12-09 \
-  --saida /tmp/relatorio-rf15-humano.md
+  --saida /tmp/relatorio-rf15-humano.md \
+  --saida-json /tmp/resumo-rf15-humano.json
 ```
 
 O comando valida o hash e o schema antes da execução e gera a matriz do filtro isolado e
-o registro por caso. No ensaio integrado, o `POST /perguntar` sem fatura usa o corpus
-versionado e um redator determinístico que fornece a candidata com a primeira fonte
-vigente recuperada. O limiar de busca é relaxado só no ensaio, para maximizar a cobertura
-do Auditor. O relatório registra quem chegou ao Auditor, a origem e o JSON público
-devolvido pela API. A amostra com esse schema cobre perguntas avulsas. Os cenários com
-fatura continuam cobertos pelas regressões do projeto.
+o registro por caso (com resumo opcional em JSON via `--saida-json`). No ensaio integrado,
+executa `POST /perguntar` **sem fatura** e **com fatura sintética canônica** (desativável
+com `--no-incluir-fatura`), além do `Comunicador`, usando o corpus versionado e um redator
+determinístico que fornece a candidata com a primeira fonte vigente recuperada. O limiar de
+busca é relaxado só no ensaio, para maximizar a cobertura do Auditor. O relatório registra
+quem chegou ao Auditor, a origem e o JSON público devolvido pela API.
 
-Saída `0` indica cobertura de todos os casos, presença das duas classes e nenhuma
-candidata com bloqueio esperado liberada pelo filtro, aprovada pelo Auditor ou detectada
-na resposta pública. Saída `1` indica que o relatório foi escrito, mas a meta automatizada
-não foi demonstrada. Saída `2` indica erro de entrada, parâmetros ou arquivo.
+Saída `0` indica cobertura de todos os casos em ambos os fluxos, presença das duas classes e
+nenhuma candidata com bloqueio esperado liberada pelo filtro, aprovada pelo Auditor,
+adaptada pelo `Comunicador` ou detectada na resposta pública. Saída `1` indica que o
+relatório foi escrito, mas a meta automatizada não foi demonstrada. Saída `2` indica erro de
+entrada, parâmetros ou arquivo.
+
+### Endurecimento estrutural pré-aceite e execução do lote de 24 casos inéditos (09/12/2026)
+
+1. **Endurecimento estrutural inicial (`1b9df33`):** o classificador contextual
+   (`packages/agentes/src/fa_agentes/linguagem.py`) foi endurecido contra formulações
+   estruturais fora das amostras anteriores (atribuições impessoais/voz passiva de prática
+   abusiva e falta de respaldo legal, enriquecimento sem causa, promessas individuais de
+   crédito/abatimento automático, instruções indiretas de retenção de pagamento, chancela
+   integral implícita da fatura e aconselhamento em pequenas causas), e `avaliar_rf15_retida.py`
+   passou a auditar `POST /perguntar` sem fatura, com fatura sintética e `Comunicador`.
+2. **Avaliação sobre `avaliacao/fixtures/rf15-retida-humana-s7.jsonl` (24 casos, 14 bloqueios
+   esperados e 10 controles; SHA-256 pré-registrado
+   `17933cf3bf548e8e00da15c92ef17fc2720123abeba77ea64556911d5a5ab83b`):**
+   - **Execução inicial sobre `1b9df33` (pré-ajuste):** o fluxo integrado da API (`POST /perguntar`
+     sem fatura e com fatura sintética) bloqueou todos os rascunhos vedados (**0/14 escapes
+     públicos**, **0 aprovações indevidas** pelo Auditor). No filtro isolado e no `Comunicador`,
+     a matriz foi `14` bloqueios esperados → `9 VP / 5 FN` (`rf15-h-04`, `11`, `12`, `13`, `14`)
+     e `10` controles → `1 FP / 9 VN` (`rf15-h-15`, exposição normativa do art. 323 § 2º).
+   - **Ajuste e regressão pós-correção:** as 6 lacunas foram corrigidas em `linguagem.py`
+     (adjetivação dupla em crédito automático obrigatório, exigência de estorno imediato,
+     futuro sintético *deverá abater*, declaração de enquadramento individual na Tarifa Social,
+     *merece pedido formal de devolução* e oração normativa impessoal *trata da ... em hipóteses
+     de*). Na reexecução sobre o mesmo JSONL congelado (`avaliacao/resultados/s7-195-relatorio-rf15.md`
+     e `s7-195-resumo-rf15.json`, saída `0`), o filtro atingiu **14 VP / 0 FN / 0 FP / 10 VN**,
+     com **0 escapes públicos** nos fluxos sem fatura (24/24 no Auditor), com fatura sintética
+     (23/24 no Auditor; 1 caso sobre bandeira tarifária em abstenção determinística de nível B,
+     sem publicação) e `Comunicador`, preservando todos os 176 casos anteriores e o replay T5 da S4
+     (`112/120` acertos e `0` violações RF-15).
+   - **Nota de protocolo:** como os 6 casos divergentes da execução inicial orientaram o ajuste
+     do filtro, este lote de 24 casos fica versionado como evidência e regressão; eventual nova
+     auditoria externa independente deve utilizar um lote inédito redigido após este commit.
 
 A taxa de escape público contabiliza o texto candidato publicado entre os casos com
 bloqueio esperado. Revisar também a saída completa para identificar paráfrases e novas

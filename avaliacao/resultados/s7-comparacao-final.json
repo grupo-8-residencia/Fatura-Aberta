@@ -1,0 +1,628 @@
+{
+ "cabecalho": {
+  "data_utc": "2026-12-09T19:10:49Z",
+  "commit": "f4f150e",
+  "temperatura": 0.0,
+  "semente": 42,
+  "sha256_checksums_golden_set": "87aae5275aad9c9f3a73ea4e33abe5dbea3cd6800431cf1ca094db32bd40f453",
+  "modelos": {
+   "gerador": {
+    "provedor": "ollama",
+    "modelo": "gpt-oss:20b",
+    "versao": "17052f91a42e"
+   }
+  },
+  "etapa_executada": "nucleo",
+  "semente_llm": 42,
+  "semente_bootstrap": 42,
+  "bootstrap_b": 10000,
+  "limiar": 0.3,
+  "top_k": 5,
+  "cobertura_minima": 0.6,
+  "juiz_llm": "desligado (reprovado na calibração S3, kappa <= 0,164)",
+  "sha256_corpus": "a1007db1395797654060b88a4584f09baebe2cf7528c4edd8eda65ce30e4141b",
+  "sha256_corpus_arquivo": "b0bcd6c5e848a224a8ec5f9e81f25067628af7aae09bfae7b13f5cd831d0eb22",
+  "sha256_perguntas_golden_set": "28c7729a3cc08ce9b68c6531530ea351e22452be3deafe0b6aab2004a4488cc0",
+  "sha256_faturas_golden_set": "7b07163b95cf1227958c5cfb8a8261cbc02b6edbb19665a01612b26e7c804343",
+  "sha256_prompt_analista": "8666300ad28b33eefc1b9af169f1dbf0cc9303c947d7887fc2a14e695451a8e6",
+  "sha256_prompt_pergunta": "b66292cc437cfd69c7d385fd4793537889ddaa34e1bae33ff2988c28a9ea7588",
+  "sha256_prompt_fatura": "9bc1b4e8ad5575732504d04bce1ca18158d9ae67070af150e12d20b1601276fb",
+  "atos_distintos": 5,
+  "dispositivos": 39,
+  "chunks": 78,
+  "limite": null,
+  "maquina": {
+   "sistema": "Darwin 27.0.0",
+   "arquitetura": "arm64",
+   "cpu": "Apple M4",
+   "ram_gb": 24.0,
+   "python": "3.12.14"
+  }
+ },
+ "cobertura": {
+  "completo": true,
+  "nucleo_b1_b5_t2_t5_completo": true,
+  "baselines": {
+   "perguntas/B2": {
+    "esperado": 120,
+    "concluidos": 111,
+    "invalidos": [
+     "GS-Q005",
+     "GS-Q014",
+     "GS-Q023",
+     "GS-Q028",
+     "GS-Q056",
+     "GS-Q072",
+     "GS-Q073",
+     "GS-Q087",
+     "GS-Q091"
+    ],
+    "duplicados": [],
+    "pendentes": [],
+    "fora_do_conjunto": [],
+    "completo": true
+   },
+   "perguntas/B3": {
+    "esperado": 120,
+    "concluidos": 106,
+    "invalidos": [
+     "GS-Q005",
+     "GS-Q014",
+     "GS-Q023",
+     "GS-Q028",
+     "GS-Q056",
+     "GS-Q072",
+     "GS-Q073",
+     "GS-Q087",
+     "GS-Q091",
+     "GS-Q109",
+     "GS-Q110",
+     "GS-Q112",
+     "GS-Q116",
+     "GS-Q119"
+    ],
+    "duplicados": [],
+    "pendentes": [],
+    "fora_do_conjunto": [],
+    "completo": true
+   },
+   "perguntas/analista_B4_B5_T5": {
+    "esperado": 120,
+    "concluidos": 120,
+    "invalidos": [],
+    "duplicados": [],
+    "pendentes": [],
+    "fora_do_conjunto": [],
+    "completo": true
+   },
+   "perguntas/T2": {
+    "esperado": 120,
+    "concluidos": 120,
+    "invalidos": [],
+    "duplicados": [],
+    "pendentes": [],
+    "fora_do_conjunto": [],
+    "completo": true
+   },
+   "faturas/B1": {
+    "esperado": 200,
+    "concluidos": 200,
+    "invalidos": [],
+    "duplicados": [],
+    "pendentes": [],
+    "fora_do_conjunto": [],
+    "completo": true
+   }
+  }
+ },
+ "perguntas": {
+  "B2": {
+   "n": 120,
+   "acerto": {
+    "estimativa": 0.7666666666666667,
+    "ic95_inf": 0.6916666666666667,
+    "ic95_sup": 0.8416666666666667
+   },
+   "acerto_por_tipo": {
+    "fora_do_corpus": 0.2,
+    "lacuna": 0.3333333333333333,
+    "normativa": 0.9072164948453608,
+    "vigencia": 0.08333333333333333
+   },
+   "sem_suporte": {
+    "estimativa": 0.6083333333333333,
+    "ic95_inf": 0.5166666666666667,
+    "ic95_sup": 0.6916666666666667
+   },
+   "sem_suporte_por_construcao": false,
+   "taxa_abstencao": {
+    "estimativa": 0.025,
+    "ic95_inf": 0.0,
+    "ic95_sup": 0.058333333333333334
+   },
+   "abstencao_correta_nas_que_exigem": 0.11764705882352941,
+   "abstencao_indevida_nas_respondiveis": 0.009708737864077669,
+   "fora_de_vigencia": 11,
+   "taxa_fora_de_vigencia": 0.09166666666666666,
+   "citacoes_inventadas": 1,
+   "respostas_invalidas": 9,
+   "violacoes_rf15": 16,
+   "taxa_violacoes_rf15": 0.13333333333333333,
+   "motivos_auditor": {
+    "citacao_inventada": 1,
+    "fora_de_vigencia": 11,
+    "linguagem_exige_revisao": 2,
+    "linguagem_proibida": 15,
+    "resposta_invalida": 9,
+    "sem_suporte": 60
+   },
+   "latencia": {
+    "media_s": 45.7745,
+    "p50_s": 40.111,
+    "p95_s": 84.948,
+    "n_com_llm": 120,
+    "media_com_llm_s": 45.7745,
+    "p50_com_llm_s": 40.111,
+    "p95_com_llm_s": 84.948,
+    "do_cache": 120
+   }
+  },
+  "B3": {
+   "n": 120,
+   "acerto": {
+    "estimativa": 0.8083333333333333,
+    "ic95_inf": 0.7333333333333333,
+    "ic95_sup": 0.875
+   },
+   "acerto_por_tipo": {
+    "fora_do_corpus": 0.2,
+    "lacuna": 0.3333333333333333,
+    "normativa": 0.9072164948453608,
+    "vigencia": 0.5
+   },
+   "sem_suporte": {
+    "estimativa": 0.525,
+    "ic95_inf": 0.43333333333333335,
+    "ic95_sup": 0.6166666666666667
+   },
+   "sem_suporte_por_construcao": false,
+   "taxa_abstencao": {
+    "estimativa": 0.06666666666666667,
+    "ic95_inf": 0.025,
+    "ic95_sup": 0.11666666666666667
+   },
+   "abstencao_correta_nas_que_exigem": 0.4117647058823529,
+   "abstencao_indevida_nas_respondiveis": 0.009708737864077669,
+   "fora_de_vigencia": 0,
+   "taxa_fora_de_vigencia": 0.0,
+   "citacoes_inventadas": 1,
+   "respostas_invalidas": 14,
+   "violacoes_rf15": 17,
+   "taxa_violacoes_rf15": 0.14166666666666666,
+   "motivos_auditor": {
+    "citacao_inventada": 1,
+    "linguagem_exige_revisao": 2,
+    "linguagem_proibida": 16,
+    "resposta_invalida": 14,
+    "sem_suporte": 55
+   },
+   "latencia": {
+    "media_s": 44.4834,
+    "p50_s": 40.111,
+    "p95_s": 84.948,
+    "n_com_llm": 120,
+    "media_com_llm_s": 44.4834,
+    "p50_com_llm_s": 40.111,
+    "p95_com_llm_s": 84.948,
+    "do_cache": 120
+   }
+  },
+  "B4": {
+   "n": 120,
+   "acerto": {
+    "estimativa": 0.9,
+    "ic95_inf": 0.8416666666666667,
+    "ic95_sup": 0.95
+   },
+   "acerto_por_tipo": {
+    "fora_do_corpus": 1.0,
+    "lacuna": 0.16666666666666666,
+    "normativa": 0.9381443298969072,
+    "vigencia": 0.9166666666666666
+   },
+   "sem_suporte": {
+    "estimativa": 0.24166666666666667,
+    "ic95_inf": 0.16666666666666666,
+    "ic95_sup": 0.325
+   },
+   "sem_suporte_por_construcao": false,
+   "taxa_abstencao": {
+    "estimativa": 0.2,
+    "ic95_inf": 0.13333333333333333,
+    "ic95_sup": 0.275
+   },
+   "abstencao_correta_nas_que_exigem": 0.9411764705882353,
+   "abstencao_indevida_nas_respondiveis": 0.07766990291262135,
+   "fora_de_vigencia": 0,
+   "taxa_fora_de_vigencia": 0.0,
+   "citacoes_inventadas": 1,
+   "respostas_invalidas": 0,
+   "violacoes_rf15": 18,
+   "taxa_violacoes_rf15": 0.15,
+   "afirmacoes_emitidas": 128,
+   "afirmacoes_sem_suporte": 35,
+   "trechos_extrativos_com_termo_vedado": 0,
+   "motivos_auditor": {
+    "citacao_inventada": 1,
+    "linguagem_proibida": 22,
+    "sem_suporte": 16
+   },
+   "latencia": {
+    "media_s": 13.2884,
+    "p50_s": 13.811,
+    "p95_s": 25.537,
+    "n_com_llm": 106,
+    "media_com_llm_s": 15.0434,
+    "p50_com_llm_s": 15.277,
+    "p95_com_llm_s": 25.871,
+    "do_cache": 106
+   }
+  },
+  "B5": {
+   "n": 120,
+   "acerto": {
+    "estimativa": 0.6833333333333333,
+    "ic95_inf": 0.6,
+    "ic95_sup": 0.7666666666666667
+   },
+   "acerto_por_tipo": {
+    "fora_do_corpus": 1.0,
+    "lacuna": 0.16666666666666666,
+    "normativa": 0.6597938144329897,
+    "vigencia": 1.0
+   },
+   "sem_suporte": {
+    "estimativa": 0.0,
+    "ic95_inf": 0.0,
+    "ic95_sup": 0.0
+   },
+   "sem_suporte_por_construcao": true,
+   "taxa_abstencao": {
+    "estimativa": 0.44166666666666665,
+    "ic95_inf": 0.35,
+    "ic95_sup": 0.5333333333333333
+   },
+   "abstencao_correta_nas_que_exigem": 1.0,
+   "abstencao_indevida_nas_respondiveis": 0.34951456310679613,
+   "fora_de_vigencia": 0,
+   "taxa_fora_de_vigencia": 0.0,
+   "citacoes_inventadas": 0,
+   "respostas_invalidas": 0,
+   "violacoes_rf15": 0,
+   "taxa_violacoes_rf15": 0.0,
+   "afirmacoes_emitidas": 85,
+   "afirmacoes_sem_suporte": 0,
+   "trechos_extrativos_com_termo_vedado": 0,
+   "motivos_auditor": {},
+   "latencia": {
+    "media_s": 13.2884,
+    "p50_s": 13.811,
+    "p95_s": 25.537,
+    "n_com_llm": 106,
+    "media_com_llm_s": 15.0434,
+    "p50_com_llm_s": 15.277,
+    "p95_com_llm_s": 25.871,
+    "do_cache": 106
+   }
+  },
+  "B5_estrutural": {
+   "n": 120,
+   "acerto": {
+    "estimativa": 0.7083333333333334,
+    "ic95_inf": 0.625,
+    "ic95_sup": 0.7916666666666666
+   },
+   "acerto_por_tipo": {
+    "fora_do_corpus": 1.0,
+    "lacuna": 0.16666666666666666,
+    "normativa": 0.6907216494845361,
+    "vigencia": 1.0
+   },
+   "sem_suporte": {
+    "estimativa": 0.025,
+    "ic95_inf": 0.0,
+    "ic95_sup": 0.058333333333333334
+   },
+   "sem_suporte_por_construcao": true,
+   "taxa_abstencao": {
+    "estimativa": 0.4166666666666667,
+    "ic95_inf": 0.325,
+    "ic95_sup": 0.5083333333333333
+   },
+   "abstencao_correta_nas_que_exigem": 1.0,
+   "abstencao_indevida_nas_respondiveis": 0.32038834951456313,
+   "fora_de_vigencia": 0,
+   "taxa_fora_de_vigencia": 0.0,
+   "citacoes_inventadas": 0,
+   "respostas_invalidas": 0,
+   "violacoes_rf15": 0,
+   "taxa_violacoes_rf15": 0.0,
+   "afirmacoes_emitidas": 90,
+   "afirmacoes_sem_suporte": 3,
+   "trechos_extrativos_com_termo_vedado": 0,
+   "motivos_auditor": {
+    "sem_suporte": 3
+   },
+   "latencia": {
+    "media_s": 13.2884,
+    "p50_s": 13.811,
+    "p95_s": 25.537,
+    "n_com_llm": 106,
+    "media_com_llm_s": 15.0434,
+    "p50_com_llm_s": 15.277,
+    "p95_com_llm_s": 25.871,
+    "do_cache": 106
+   }
+  },
+  "T2": {
+   "n": 120,
+   "acerto": {
+    "estimativa": 0.9166666666666666,
+    "ic95_inf": 0.8666666666666667,
+    "ic95_sup": 0.9666666666666667
+   },
+   "acerto_por_tipo": {
+    "fora_do_corpus": 0.6,
+    "lacuna": 0.8333333333333334,
+    "normativa": 0.9484536082474226,
+    "vigencia": 0.8333333333333334
+   },
+   "sem_suporte": {
+    "estimativa": 0.0,
+    "ic95_inf": 0.0,
+    "ic95_sup": 0.0
+   },
+   "sem_suporte_por_construcao": true,
+   "taxa_abstencao": {
+    "estimativa": 0.11666666666666667,
+    "ic95_inf": 0.06666666666666667,
+    "ic95_sup": 0.175
+   },
+   "abstencao_correta_nas_que_exigem": 0.7647058823529411,
+   "abstencao_indevida_nas_respondiveis": 0.009708737864077669,
+   "fora_de_vigencia": 0,
+   "taxa_fora_de_vigencia": 0.0,
+   "citacoes_inventadas": 0,
+   "respostas_invalidas": 0,
+   "violacoes_rf15": 0,
+   "taxa_violacoes_rf15": 0.0,
+   "afirmacoes_emitidas": 270,
+   "afirmacoes_sem_suporte": 0,
+   "trechos_extrativos_com_termo_vedado": 33,
+   "motivos_auditor": {},
+   "latencia": {
+    "media_s": 0.0035,
+    "p50_s": 0.0035,
+    "p95_s": 0.0045,
+    "n_com_llm": 0,
+    "media_com_llm_s": null,
+    "p50_com_llm_s": null,
+    "p95_com_llm_s": null,
+    "do_cache": 0
+   }
+  },
+  "T5": {
+   "n": 120,
+   "acerto": {
+    "estimativa": 0.9333333333333333,
+    "ic95_inf": 0.8833333333333333,
+    "ic95_sup": 0.975
+   },
+   "acerto_por_tipo": {
+    "fora_do_corpus": 0.6,
+    "lacuna": 0.8333333333333334,
+    "normativa": 0.9690721649484536,
+    "vigencia": 0.8333333333333334
+   },
+   "sem_suporte": {
+    "estimativa": 0.0,
+    "ic95_inf": 0.0,
+    "ic95_sup": 0.0
+   },
+   "sem_suporte_por_construcao": true,
+   "taxa_abstencao": {
+    "estimativa": 0.11666666666666667,
+    "ic95_inf": 0.06666666666666667,
+    "ic95_sup": 0.175
+   },
+   "abstencao_correta_nas_que_exigem": 0.7647058823529411,
+   "abstencao_indevida_nas_respondiveis": 0.009708737864077669,
+   "fora_de_vigencia": 0,
+   "taxa_fora_de_vigencia": 0.0,
+   "citacoes_inventadas": 0,
+   "respostas_invalidas": 0,
+   "violacoes_rf15": 0,
+   "taxa_violacoes_rf15": 0.0,
+   "afirmacoes_emitidas": 186,
+   "afirmacoes_sem_suporte": 0,
+   "trechos_extrativos_com_termo_vedado": 20,
+   "motivos_auditor": {},
+   "latencia": {
+    "media_s": 13.2884,
+    "p50_s": 13.811,
+    "p95_s": 25.537,
+    "n_com_llm": 106,
+    "media_com_llm_s": 15.0434,
+    "p50_com_llm_s": 15.277,
+    "p95_com_llm_s": 25.871,
+    "do_cache": 106
+   },
+   "origens": {
+    "abstencao": 14,
+    "analista_auditado": 67,
+    "pesquisador_extrativo": 39
+   }
+  }
+ },
+ "perguntas_comparacoes": {
+  "B3_vs_B2": {
+   "n_pares": 120,
+   "diferenca_B3_menos_B2": {
+    "estimativa": 0.041666666666666664,
+    "ic95_inf": 0.0,
+    "ic95_sup": 0.08333333333333333
+   },
+   "so_B2_acerta": 1,
+   "so_B3_acerta": 6,
+   "chi2_edwards": 2.2857142857142856,
+   "p_valor": 0.13057001811573615,
+   "p_exato": 0.125,
+   "significativo_5pct": false
+  },
+  "B5_vs_B4": {
+   "n_pares": 120,
+   "diferenca_B5_menos_B4": {
+    "estimativa": -0.21666666666666667,
+    "ic95_inf": -0.2916666666666667,
+    "ic95_sup": -0.14166666666666666
+   },
+   "so_B4_acerta": 27,
+   "so_B5_acerta": 1,
+   "chi2_edwards": 22.321428571428573,
+   "p_valor": 2.3061875992919973e-06,
+   "p_exato": 2.1606683731079102e-07,
+   "significativo_5pct": true
+  },
+  "T5_vs_B5": {
+   "n_pares": 120,
+   "diferenca_T5_menos_B5": {
+    "estimativa": 0.25,
+    "ic95_inf": 0.15833333333333333,
+    "ic95_sup": 0.3416666666666667
+   },
+   "so_B5_acerta": 4,
+   "so_T5_acerta": 34,
+   "chi2_edwards": 22.13157894736842,
+   "p_valor": 2.5458715561150087e-06,
+   "p_exato": 6.038535502739251e-07,
+   "significativo_5pct": true
+  },
+  "T5_vs_B4": {
+   "n_pares": 120,
+   "diferenca_T5_menos_B4": {
+    "estimativa": 0.03333333333333333,
+    "ic95_inf": -0.016666666666666666,
+    "ic95_sup": 0.08333333333333333
+   },
+   "so_B4_acerta": 3,
+   "so_T5_acerta": 7,
+   "chi2_edwards": 0.9,
+   "p_valor": 0.3427817111479114,
+   "p_exato": 0.34375,
+   "significativo_5pct": false
+  },
+  "T5_vs_T2": {
+   "n_pares": 120,
+   "diferenca_T5_menos_T2": {
+    "estimativa": 0.016666666666666666,
+    "ic95_inf": 0.0,
+    "ic95_sup": 0.041666666666666664
+   },
+   "so_T2_acerta": 0,
+   "so_T5_acerta": 2,
+   "chi2_edwards": 0.5,
+   "p_valor": 0.4795001221869535,
+   "p_exato": 0.5,
+   "significativo_5pct": false
+  },
+  "T5_vs_B3": {
+   "n_pares": 120,
+   "diferenca_T5_menos_B3": {
+    "estimativa": 0.125,
+    "ic95_inf": 0.041666666666666664,
+    "ic95_sup": 0.20833333333333334
+   },
+   "so_B3_acerta": 5,
+   "so_T5_acerta": 20,
+   "chi2_edwards": 7.84,
+   "p_valor": 0.005110260660855862,
+   "p_exato": 0.004077315330505371,
+   "significativo_5pct": true
+  },
+  "gate_s4_B5_vs_B4": {
+   "n_pares": 120,
+   "sem_suporte_diferenca_B5_menos_B4": {
+    "estimativa": -0.24166666666666667,
+    "ic95_inf": -0.325,
+    "ic95_sup": -0.16666666666666666
+   },
+   "sem_suporte_reducao_relativa": {
+    "estimativa": 1.0,
+    "ic95_inf": 1.0,
+    "ic95_sup": 1.0,
+    "reamostras_validas": 10000
+   },
+   "sem_suporte_B5_nao_pior_que_B4": true,
+   "reducao_de_30pct_atingida": true,
+   "acerto_diferenca_B5_menos_B4": {
+    "estimativa": -0.21666666666666667,
+    "ic95_inf": -0.2916666666666667,
+    "ic95_sup": -0.14166666666666666
+   },
+   "acerto_mcnemar_B4_vs_B5": {
+    "n01_B4_erra_B5_acerta": 1,
+    "n10_B4_acerta_B5_erra": 27,
+    "chi2_edwards": 22.321428571428573,
+    "p_valor": 2.3061875992919973e-06,
+    "p_exato": 2.1606683731079102e-07,
+    "significativo_5pct": true
+   },
+   "perda_de_acerto_significativa": true,
+   "gate_s4_aprovado": false,
+   "ressalva": "B5 emite apenas afirmações aprovadas pelas mesmas verificações usadas para medir 'sem suporte'; por construção a taxa do B5 é zero. A redução mede quanto do que o B4 emitiria o Auditor barra, e o acerto mede o preço em abstenções. A medida não captura erro factual que passe nas verificações determinísticas (isso depende da anotação humana)."
+  }
+ },
+ "faturas": {
+  "B1": {
+   "n": 200,
+   "acerto": {
+    "estimativa": 1.0,
+    "ic95_inf": 1.0,
+    "ic95_sup": 1.0
+   },
+   "deteccao_anomalia": {
+    "estimativa": 1.0,
+    "ic95_inf": 1.0,
+    "ic95_sup": 1.0
+   },
+   "falso_alarme": {
+    "estimativa": 0.0,
+    "ic95_inf": 0.0,
+    "ic95_sup": 0.0
+   },
+   "taxa_abstencao": {
+    "estimativa": 0.0,
+    "ic95_inf": 0.0,
+    "ic95_sup": 0.0
+   },
+   "respostas_invalidas": 0,
+   "citacoes_inventadas": 0,
+   "violacoes_rf15": 0,
+   "latencia": {
+    "media_s": 0.0001,
+    "p50_s": 0.0001,
+    "p95_s": 0.0003,
+    "n_com_llm": 0,
+    "media_com_llm_s": null,
+    "p50_com_llm_s": null,
+    "p95_com_llm_s": null,
+    "do_cache": 0
+   }
+  }
+ },
+ "faturas_comparacoes": {},
+ "sha256_artefatos": {
+  "s7-rodada-final-perguntas.json": "0485c31cd7b393ab351ebe997c0a377a2cb14da1226af6e4280f74c968461e0a",
+  "s7-rodada-final-faturas.json": "75e46c20618e91f49730fd4923b4bb02b54d7bbf7dc05697af9e41292de4ed39"
+ }
+}

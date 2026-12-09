@@ -197,6 +197,15 @@ export function compararValores(esperado: string, cobrado: string, item?: string
   return { calculado, fatura, diferenca: `${centesimos > 0 ? "+" : "−"}${absoluto}` };
 }
 
+/** Formata `calculado = X; informado = Y` do registro auditável sem expor casas artificiais. */
+export function formatarCalculoRegistro(calculo: string, item?: string): string {
+  const m = /^calculado\s*=\s*(-?\d+(?:\.\d+)?)\s*;\s*informado\s*=\s*(-?\d+(?:\.\d+)?)$/i.exec(
+    calculo.trim(),
+  );
+  if (!m) return calculo;
+  return formatarComparacao(m[1], m[2], item);
+}
+
 /** "2022-01-03" -> "03/01/2022". */
 export function formatarData(iso: string): string {
   const [a, m, d] = iso.split("-");

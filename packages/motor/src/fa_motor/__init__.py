@@ -455,6 +455,19 @@ def checar_parcela_ate_80_kwh(fatura: Fatura) -> list[Achado]:
     ]
 
 
+def _enxugar_decimal(valor: Decimal, *, casas_referencia: int = 0) -> Decimal:
+    """Remove zeros finais artificiais de multiplicações sem arredondar casas significativas."""
+    normalizado = valor.normalize()
+    exp_atual = normalizado.as_tuple().exponent
+    if not isinstance(exp_atual, int):
+        return valor
+    casas_sig = max(0, -exp_atual)
+    casas_alvo = max(casas_sig, casas_referencia)
+    if casas_alvo == 0:
+        return normalizado.quantize(Decimal("1"))
+    return normalizado.quantize(Decimal(1).scaleb(-casas_alvo))
+
+
 def _checar_consumo(fatura: Fatura) -> Achado:
     medidores = fatura.medidores
     if not medidores:
@@ -492,10 +505,13 @@ def _checar_consumo(fatura: Fatura) -> Achado:
             abstencao=True,
         )
 
-    calculado = sum(
+    calculado_bruto = sum(
         ((m.leitura_atual - m.leitura_anterior) * m.constante for m in medidores),
         start=Decimal(0),
     )
+    exp_ref = fatura.consumo_kwh.as_tuple().exponent
+    casas_ref = min(max(0, -exp_ref), 2) if isinstance(exp_ref, int) else 0
+    calculado = _enxugar_decimal(calculado_bruto, casas_referencia=casas_ref)
     return Achado(
         item="Consumo medido",
         nivel=Nivel.A,

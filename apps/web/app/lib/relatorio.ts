@@ -1,4 +1,12 @@
-import { formatarData, type Citacao, type DadosConfirmados, type Decisao, type RespostaPergunta } from "./api";
+import {
+  formatarCalculoRegistro,
+  formatarData,
+  type Citacao,
+  type DadosConfirmados,
+  type Decisao,
+  type RespostaPergunta,
+} from "./api";
+import { formatarTextoResposta } from "./resposta";
 
 function fonte(c: Citacao) {
   return `${c.ato}, ${c.dispositivo}. Vigência desde ${formatarData(c.vigencia_inicio)}${c.vigencia_fim ? " até " + formatarData(c.vigencia_fim) : ""}. ${c.url}`;
@@ -8,7 +16,7 @@ function detalhe(d: Decisao): string[] {
   return [
     `[${d.nivel}] ${d.titulo} — ${d.resultado}`, d.explicacao, d.valores ?? "",
     d.registro ? `Regra aplicada: ${d.registro.regra_aplicada}` : "",
-    d.registro?.calculo ? `Cálculo: ${d.registro.calculo}` : "",
+    d.registro?.calculo ? `Cálculo: ${formatarCalculoRegistro(d.registro.calculo, d.titulo)}` : "",
     d.registro?.data_consulta ? `Consulta: ${formatarData(d.registro.data_consulta)}` : "",
     ...(d.registro?.limitacoes ?? []).map(x => `Limitação: ${x}`),
     ...d.fontes.map(c => `Fonte: ${fonte(c)}`), ...d.explicacoes.flatMap(detalhe),
@@ -31,7 +39,8 @@ export function textoRelatorio(d: DadosConfirmados, decisoes: Decisao[], aviso: 
       `Valor: R$ ${i.valor}`].filter(Boolean).join(" · ")),
     `Total: R$ ${d.total}`, "", "Resultados", ...decisoes.flatMap(x => ["", ...detalhe(x)]),
     aviso ?? "", ...(pergunta.trim() ? ["", `Pergunta: ${pergunta.trim()}`,
-      resposta?.resposta ?? estadoPergunta ?? "", ...(resposta?.citacoes ?? []).map(fonte),
+      resposta ? formatarTextoResposta(resposta.resposta) : (estadoPergunta ?? ""),
+      ...(resposta?.citacoes ?? []).map(fonte),
       resposta?.abstencao ? `Abstenção: ${resposta.motivo_abstencao}` : "", resposta?.aviso ?? ""] : []),
     "", limites,
   ].join("\n").replace(/\n{3,}/g, "\n\n");

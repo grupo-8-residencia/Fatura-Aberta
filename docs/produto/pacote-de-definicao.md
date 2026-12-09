@@ -67,3 +67,14 @@ menos 31 fotos e a confirmação do vínculo de consentimento no controle privad
 O Ollama local acertou mês em 5/7 e total em 4/7, com mediana de 42,25 s nas nove
 tentativas do lote. O perfil do Render Free continua com Tesseract.
 [Medições do lote real](../avaliacao/relatorio-s5.md#homologacao-com-faturas-reais-em-02122026).
+
+Na rechecagem, a pasta de novas fotos estava vazia. O OCR reproduziu o resultado
+exploratório nas nove fotos disponíveis, incluindo 5/9 com algum campo-chave e
+0/9 com leitura completa. PDF com texto, PDF digitalizado e foto sintéticos
+passaram na API pública do Render Free. [Detalhes da rechecagem](../avaliacao/relatorio-s5.md#rechecagem-do-lote-disponivel-e-do-render-free)
+
+O reenvio trouxe 16 arquivos idênticos ao lote anterior. O responsável os reservou
+para treinamento e desenvolvimento. A homologação do OCR permanece aberta e
+requer um conjunto de validação separado, com 40 fotos avaliáveis e pelo menos
+90% em cada campo-chave. Os arquivos ficaram na pasta privada local, excluída do
+Git e do contexto de build. [Classificação do lote](../avaliacao/relatorio-s5.md#reenvio-e-classificacao-do-lote)

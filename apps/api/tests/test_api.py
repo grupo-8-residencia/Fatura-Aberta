@@ -303,3 +303,39 @@ def test_citacao_da_resposta_nao_libera_texto_forjado_entre_aspas() -> None:
     assert limpo.resposta == bruto.resposta
     assert limpo.mensagem == api_main.MSG_SAIDA_BLOQUEADA
     assert "_trechos_literais" not in limpo.model_dump()
+
+
+@pytest.mark.parametrize("rota", ["/metricas", "/metricas/processamento"])
+def test_metricas_sao_restritas_em_producao_e_aceitam_token_bearer(
+    rota: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(api_main, "AMBIENTE_PRODUCAO", True)
+    monkeypatch.delenv("FA_METRICAS_TOKEN", raising=False)
+    monkeypatch.delenv("FA_METRICAS_PUBLICAS", raising=False)
+    cliente = TestClient(api_main.app)
+
+    bloqueada = cliente.get(rota)
+    assert bloqueada.status_code == 403
+    assert bloqueada.headers.get("strict-transport-security") == "max-age=31536000"
+
+    monkeypatch.setenv("FA_METRICAS_TOKEN", "segredo-sintetico-teste")
+    assert cliente.get(rota).status_code == 401
+    assert cliente.get(rota, headers={"Authorization": "Bearer errado"}).status_code == 401
+    ok = cliente.get(rota, headers={"Authorization": "Bearer segredo-sintetico-teste"})
+    assert ok.status_code == 200
+    assert ok.headers.get("cache-control") == "no-store"
+
+    monkeypatch.delenv("FA_METRICAS_TOKEN", raising=False)
+    monkeypatch.setenv("FA_METRICAS_PUBLICAS", "1")
+    assert cliente.get(rota).status_code == 200
+
+
+def test_producao_emite_hsts_e_cabecalhos_de_seguranca_em_saude(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(api_main, "AMBIENTE_PRODUCAO", True)
+    resposta = TestClient(api_main.app).get("/saude")
+    assert resposta.status_code == 200
+    assert resposta.headers.get("strict-transport-security") == "max-age=31536000"
+    assert resposta.headers.get("x-content-type-options") == "nosniff"
+    assert resposta.headers.get("referrer-policy") == "no-referrer"
