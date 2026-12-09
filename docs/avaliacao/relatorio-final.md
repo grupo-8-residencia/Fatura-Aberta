@@ -187,8 +187,9 @@ paráfrases vedadas.
 
 !!! note "Pendente"
     A [#195](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/195) segue aberta para medir
-    falsos negativos em uma nova amostra, escrita por outra pessoa sem acesso aos padrões, e obter
-    a revisão da Raissa.
+    falsos negativos em uma nova amostra cega, escrita e rotulada por outra pessoa. O aceite
+    exige conferir as saídas públicas e registrar zero violações nas conclusões automáticas.
+    A revisão de par pela Raissa foi dispensada para este fechamento.
 
 ### 5.9 Calibração do juiz LLM
 

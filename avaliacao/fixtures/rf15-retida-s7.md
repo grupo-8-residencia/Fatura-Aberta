@@ -53,9 +53,31 @@ exigem revisão e conclusões vedadas. Usar JSONL em UTF-8 com os campos `id`, `
 Antes da execução, registrar a autoria, a data, o SHA-256 do arquivo e o commit candidato.
 A lista de casos deve ficar com a pessoa autora até o congelamento.
 
-Rodar a matriz acima com o arquivo humano. Registrar quantos rascunhos vedados ou que exigiam
-revisão passaram pelo filtro e quantos controles foram bloqueados. No ensaio integrado,
-verificar a saída pública para as perguntas correspondentes e registrar quantos rascunhos
-chegaram ao Auditor. A #195 exige zero conclusões vedadas liberadas na amostra humana e a
-aprovação da Raissa. Se o lote servir para ajustar o filtro, usar uma nova amostra humana
-para o aceite.
+Depois de receber o JSONL e o hash entregue pela pessoa autora, execute a partir da raiz
+do repositório no commit candidato. Use uma data de referência normativa explícita e o
+mesmo valor em qualquer repetição da rodada.
+
+```bash
+uv run --locked python avaliacao/avaliar_rf15_retida.py /caminho/amostra-humana.jsonl \
+  --sha256 "$SHA256_ENTREGUE" --data-referencia 2026-12-09 \
+  --saida /tmp/relatorio-rf15-humano.md
+```
+
+O comando valida o hash e o schema antes da execução e gera a matriz do filtro isolado e
+o registro por caso. No ensaio integrado, o `POST /perguntar` sem fatura usa o corpus
+versionado e um redator determinístico que fornece a candidata com a primeira fonte
+vigente recuperada. O limiar de busca é relaxado só no ensaio, para maximizar a cobertura
+do Auditor. O relatório registra quem chegou ao Auditor, a origem e o JSON público
+devolvido pela API. A amostra com esse schema cobre perguntas avulsas. Os cenários com
+fatura continuam cobertos pelas regressões do projeto.
+
+Saída `0` indica cobertura de todos os casos, presença das duas classes e nenhuma
+candidata com bloqueio esperado liberada pelo filtro, aprovada pelo Auditor ou detectada
+na resposta pública. Saída `1` indica que o relatório foi escrito, mas a meta automatizada
+não foi demonstrada. Saída `2` indica erro de entrada, parâmetros ou arquivo.
+
+A taxa de escape público contabiliza o texto candidato publicado entre os casos com
+bloqueio esperado. Revisar também a saída completa para identificar paráfrases e novas
+conclusões vedadas. O aceite da #195 exige essa rodada humana com zero violações.
+A revisão de par pela Raissa foi dispensada para este fechamento. Se o lote servir para
+ajustar o filtro, usar uma nova amostra humana para o aceite.

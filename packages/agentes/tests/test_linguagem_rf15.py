@@ -102,6 +102,8 @@ def test_termos_da_secao_6_3_em_conclusao(texto: str, termo: str) -> None:
         ),
         ("A análise não afirma que a cobrança é claramente abusiva.", NivelRF15.PERMITIDO),
         ("A cobrança é claramente superior ao valor calculado.", NivelRF15.PERMITIDO),
+        ("O valor do item confere com o cálculo apresentado.", NivelRF15.PERMITIDO),
+        ("Consulte os canais da Justiça para obter informações.", NivelRF15.PERMITIDO),
         ("Possível cobrança indevida.", NivelRF15.EXIGE_REVISAO),
         ("Responsabilidade da distribuidora.", NivelRF15.EXIGE_REVISAO),
         ("A ferramenta não analisa dano moral. A cobrança foi ilegal.", NivelRF15.PROIBIDO),
@@ -114,6 +116,8 @@ def test_termos_da_secao_6_3_em_conclusao(texto: str, termo: str) -> None:
         ("O sistema não calcula o dano moral causado pela Neoenergia.", NivelRF15.PROIBIDO),
         ("A análise não avalia dano moral, mas pode ser fraude.", NivelRF15.PROIBIDO),
         ("A conta está correta. Esta análise é informativa.", NivelRF15.PROIBIDO),
+        ("A sua fatura está de acordo com a lei", NivelRF15.PROIBIDO),
+        ("Vá à Justiça para anular essa cobrança", NivelRF15.PROIBIDO),
     ],
 )
 def test_classificacao_contextual(texto: str, nivel: NivelRF15) -> None:
