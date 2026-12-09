@@ -49,8 +49,8 @@ As permissões deverão ser reavaliadas quando houver alterações nos compartil
 
 O armazenamento temporário das faturas reais destinadas à pesquisa não se confunde com a política de retenção zero da aplicação, estabelecida no RNF-01.
 
-As faturas reais armazenadas no Google Drive (incluindo esvaziamento da lixeira) e as respectivas cópias locais deverão ser excluídas ao término das atividades do Challenge 2, respeitando o prazo máximo futuro de 18/12/2026.
+As faturas reais armazenadas no Google Drive (incluindo esvaziamento da lixeira), as respectivas cópias locais e eventuais cópias adicionais identificadas deverão ser excluídas ao término das atividades do Challenge 2, mediante confirmação dos integrantes e dentro do prazo máximo futuro de 18/12/2026.
 
-A comprovação do descarte deverá ser registrada na issue #3 após a execução efetiva, sem exposição de informações pessoais.
+Após a execução efetiva, as evidências detalhadas, capturas de tela, registros de consentimento e confirmações individuais deverão permanecer em ambiente privado, publicando-se na issue #3 somente uma síntese agregada, sem dados pessoais, links privados ou informações de acesso.
 
 As informações sobre base legal, agentes de tratamento, procedimentos de exclusão, resposta a incidentes e canal dos titulares estão documentadas no [RIPD simplificado](ripd.md), observadas as pendências institucionais, técnicas e de validação jurídica formal nele registradas.

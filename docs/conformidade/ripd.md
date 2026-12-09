@@ -31,7 +31,7 @@ A análise está organizada em três níveis de evidência:
 
 ### 1.3. Coleta de faturas reais e pesquisa exploratória
 
-Durante a preparação dos testes, a frente F1 realizou a coleta de 15 faturas reais, identificadas pelos códigos F001 a F015. Os documentos foram disponibilizados voluntariamente e permanecem organizados em ambiente privado, fora do repositório público. A conferência da correspondência e da legitimidade de autorização de cada fatura (quem autorizou e para qual finalidade) deve permanecer registrada no controle interno da F1.
+Durante a preparação dos testes, a frente F1 realizou a coleta de 15 faturas reais, identificadas pelos códigos F001 a F015. Os documentos foram disponibilizados voluntariamente e permanecem organizados em ambiente privado, fora do repositório público. Em [coleta-faturas.md](../produto/coleta-faturas.md), a F1 registrou anteriormente a vinculação e a conferência documental de 15/15 termos de consentimento às respectivas faturas; essa etapa documental não se confunde com a verificação individual de titularidade ou autorização de terceiros (quem autorizou e para qual finalidade) nem com a validação jurídica da suficiência dos consentimentos, que permanecem pendentes de conferência contra os registros privados da F1 e de avaliação jurídica formal.
 
 O formulário de consentimento registrou 22 respostas, enquanto a pesquisa com consumidores contabilizou 21 participantes. Esses quantitativos correspondem a instrumentos de coleta distintos e não se deve presumir que correspondem às mesmas pessoas.
 
@@ -87,10 +87,10 @@ O procedimento deverá abranger:
 
 - Exclusão das faturas armazenadas no Google Drive.
 - Exclusão definitiva dos arquivos correspondentes da lixeira do Google Drive.
-- Exclusão das cópias locais utilizadas pelos integrantes da equipe.
-- Confirmação do descarte pelos integrantes que possuírem cópias.
-- Registro da execução pela F1 em ambiente privado.
-- Registro da conclusão na issue #3 após a execução efetiva, sem exposição de dados pessoais, documentos originais ou informações de acesso.
+- Exclusão das cópias locais utilizadas pelos integrantes da equipe e de eventuais cópias adicionais identificadas.
+- Confirmação do descarte por todos os integrantes que possuírem cópias.
+- Registro completo da execução pela F1 em ambiente privado, preservando nele evidências detalhadas, capturas de tela, registros de consentimento e confirmações individuais.
+- Publicação na issue #3, somente após a execução efetiva, de síntese agregada da conclusão, sem dados pessoais, capturas detalhadas, documentos originais, links privados ou informações de acesso.
 
 A eventual necessidade de retenção dos registros de consentimento deverá ser avaliada separadamente, considerando sua finalidade e as obrigações legais aplicáveis.
 
@@ -110,8 +110,8 @@ Na matriz abaixo, os campos de **Probabilidade**, **Impacto**, **Risco inerente*
 | Encaminhamento de identificadores pessoais ao motor de cálculo | Pendente de avaliação | Pendente de avaliação | Pendente de avaliação | **Implementados:** contrato estruturado `Fatura` sem campos de nome/CPF/endereço/instalação (`extra="forbid"`) e `anonimizar()` para remoção/mascaramento de identificadores diretos. **Planejados:** avaliação de risco de reidentificação (art. 12 LGPD). | `packages/contratos/src/fa_contratos/`; avaliação de reidentificação pendente | Pendente de avaliação | F3 / F4 · S7 / pós-validação |
 | Instruções maliciosas (prompt injection) inseridas em PDFs ou imagens | Pendente de avaliação | Pendente de avaliação | Pendente de avaliação | **Implementados:** higienização do texto extraído, detector unificado em `/analisar` e suíte de testes de injeção com VLM/LLM reais (35 casos). | `docs/seguranca/injecao-por-imagem.md`; PR #213, #214 e #215 | Pendente de avaliação | F5 / F6 · contínuo |
 | Acesso indevido às 15 faturas reais armazenadas no Google Drive | Pendente de avaliação | Pendente de avaliação | Pendente de avaliação | **Implementados:** configuração restrita da subpasta registrada pela F1 em 25/11/2026. **Planejados:** verificação de permissões herdadas da pasta principal, links, histórico e teste de acesso com conta não autorizada em registro privado. | Registro F1 (PR #207 e #261); revalidação independente pendente | Pendente de avaliação | F1 · até 18/12/2026 |
-| Utilização de fatura sem autorização individual ou enviada por terceiro sem legitimidade | Pendente de avaliação | Pendente de avaliação | Pendente de avaliação | **Implementados:** coleta voluntária com formulário de consentimento fora do Git. **Planejados:** conferência individual documentada entre cada uma das 15 faturas e sua autorização/titularidade. | Controle privado da F1 (conciliação pendente) | Pendente de avaliação | F1 · até 18/12/2026 |
-| Permanência de cópias locais ou em lixeira após o término dos testes | Pendente de avaliação | Pendente de avaliação | Pendente de avaliação | **Planejados:** exclusão no Drive, esvaziamento da lixeira, remoção de cópias locais, confirmação pelos integrantes e registro de comprovação sem PII. | Comprovação futura de descarte na issue #3 | Pendente de avaliação | F1 / Todas as frentes · até 18/12/2026 |
+| Utilização de fatura sem autorização individual ou enviada por terceiro sem legitimidade | Pendente de avaliação | Pendente de avaliação | Pendente de avaliação | **Implementados:** coleta voluntária com formulário de consentimento fora do Git; vinculação e conferência documental de 15/15 termos registradas em `coleta-faturas.md`. **Planejados:** verificação individual de titularidade/autorização de terceiros e finalidade nos registros privados da F1 e validação jurídica da suficiência dos consentimentos. | `docs/produto/coleta-faturas.md`; controle privado da F1 e validação jurídica pendentes | Pendente de avaliação | F1 · até 18/12/2026 |
+| Permanência de cópias locais ou em lixeira após o término dos testes | Pendente de avaliação | Pendente de avaliação | Pendente de avaliação | **Planejados:** exclusão no Drive, esvaziamento da lixeira, remoção de cópias locais e eventuais cópias adicionais, confirmação pelos integrantes, arquivamento de evidências em ambiente privado e síntese agregada pública sem PII. | Registro privado futuro + síntese agregada na issue #3 | Pendente de avaliação | F1 / Todas as frentes · até 18/12/2026 |
 | Orientação incorreta sobre cobranças ou conclusão jurídica indevida | Pendente de avaliação | Pendente de avaliação | Pendente de avaliação | **Implementados:** níveis A, B e C, cinco categorias de resultado, `RegistroAuditavel`, verificador RF-15 e diretrizes de fronteira jurídica. **Planejados:** revisão contínua de testes textuais e nível intermediário contextual do RF-15 (#195). | `docs/conformidade/fronteira-juridica.md`; PR #214, #217 e #237 | Pendente de avaliação | F1 / F3 / F5 · contínuo |
 
 As medidas descritas distinguem controles implementados no código/documentação de controles planejados que ainda dependem de validação técnica, institucional ou operacional. Controles previstos não equivalem, automaticamente, a controles testados e eficazes.
@@ -197,7 +197,7 @@ Marcar um item como concluído somente após a respectiva evidência estar dispo
 - [ ] Revalidar permissões herdadas da pasta principal, links, histórico e acesso por conta não autorizada na subpasta do Google Drive (com registro em ambiente privado).
 - [ ] Preencher e aprovar em equipe as classificações de probabilidade, impacto, risco inerente e risco residual da matriz de riscos (seção 3).
 - [ ] Revisar e aprovar a versão final do Aviso de Privacidade após confirmação dos dados institucionais, bases legais, fornecedores e canal operacional.
-- [ ] Executar e comprovar o descarte definitivo das 15 faturas reais (Drive, lixeira e cópias locais) até **18/12/2026**, registrando a comprovação sem PII na issue #3.
+- [ ] Executar e comprovar o descarte definitivo das 15 faturas reais (Drive, lixeira, cópias locais e eventuais cópias adicionais) até **18/12/2026**, mantendo evidências detalhadas em ambiente privado e publicando somente síntese agregada sem PII na issue #3.
 
 ### 5.3. Referências normativas
 
