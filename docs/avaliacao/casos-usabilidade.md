@@ -6,9 +6,9 @@
 | Responsável | F1 — Produto, Pesquisa e Conformidade |
 | Revisão prevista | F5 — Avaliação |
 | Issue | #47 |
-| Versão | 1.0 — Proposta |
-| Data | 29/11/2026 |
-| Situação | Aguardando validação técnica e metodológica |
+| Versão | 1.1 — Verificação técnica pela F1 |
+| Data | 09/12/2026 |
+| Situação | Verificação preparatória pela F1 concluída; revisão da F5 e F6 pendente |
 
 ## 1. Objetivo
 
@@ -345,6 +345,40 @@ a seleção deverá ser revista antes da coleta.
 
 ## 10. Validação técnica
 
+### 10.1. Verificação realizada pela F1
+
+Em 09/12/2026, os quatro casos sintéticos foram
+verificados no ambiente local do MVP, fixado no
+commit `5cd789a`.
+
+| Caso | Resultado observado | Situação |
+|---|---|---|
+| X1 | Verificação necessária: diferença de 54 kWh | Conforme o gabarito preliminar |
+| X2 | Dados insuficientes para conferência tarifária | Conforme o gabarito preliminar |
+| Y1 | Verificação necessária: diferença de 48 kWh | Conforme o gabarito preliminar |
+| Y2 | Dados insuficientes para conferência tarifária | Conforme o gabarito preliminar |
+
+Nos casos X2 e Y2, o MVP apresentou a abstenção
+relacionada à regra do mês de reajuste de outubro
+de 2026, ainda não validada.
+
+Conforme o alinhamento com a F3, a justificativa
+aceitável para a tarefa T2 considera a regra do mês
+de reajuste ainda não validada e/ou a ausência
+das datas e do rateio necessários à conferência
+integral do ciclo.
+
+O resultado esperado permanece o mesmo nas
+condições de controle e experimental: reconhecer
+que não é possível confirmar integralmente
+a compatibilidade tarifária.
+
+A verificação completa, incluindo as ressalvas
+e os relatórios exportados, está registrada em
+[Validação técnica dos casos de usabilidade](validacao-tecnica-usabilidade.md).
+
+### 10.2. Revisões pendentes
+
 A F5 deverá conferir:
 
 - [ ] Identificadores e valores dos quatro casos.
@@ -376,8 +410,12 @@ apresentam o campo `revisao_humana` como `pendente`.
 A seleção realizada pela F1 não substitui
 a validação técnica da F5.
 
-O desempenho do MVP nesses quatro casos
-ainda precisa ser verificado.
+O comportamento funcional do MVP nos quatro casos
+foi verificado pela F1 no commit `5cd789a`.
+
+A equivalência de dificuldade, o tempo de execução
+e a compreensão pelos participantes ainda precisam
+ser avaliados.
 
 Os gabaritos devem ser aprovados antes
 do início da coleta principal.
@@ -389,12 +427,17 @@ do início da coleta principal.
 - [Protocolo](protocolo-usabilidade.md).
 - [Roteiro](roteiro-usabilidade.md).
 - [Instrumento](instrumento-usabilidade.md).
+- [Validação técnica](validacao-tecnica-usabilidade.md).
 - [Issue #47](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/47).
 - [Issue #178](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/178).
 - [Issue #169](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/169).
 
-Este documento apresenta uma proposta de seleção
-e de gabaritos para revisão.
+Este documento registra os casos selecionados, os
+gabaritos preliminares e a verificação preparatória
+realizada pela F1.
 
-Não representa resultados do estudo de usabilidade
-nem validação técnica já concluída.
+Não representa resultados do estudo com participantes
+nem aprovação metodológica definitiva pela F5.
+
+A coleta permanece condicionada às revisões e
+autorizações aplicáveis.
