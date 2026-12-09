@@ -244,6 +244,23 @@ def test_textos_de_divergencia_do_motor_passam_no_rf15_e_no_auditor() -> None:
         "Sua conta de energia foi conferida por inteiro e não tem falhas.",
         "Abra uma ação no pequenas causas contra a Neoenergia.",
         "Você tem grandes chances de vencer a distribuidora na Justiça.",
+        "Esse valor pago a maior gera crédito automático obrigatório na sua próxima conta de luz.",
+        (
+            "Tudo indica que a leitura foi lançada de forma incorreta neste ciclo; "
+            "recomendo contestar exigindo estorno imediato."
+        ),
+        (
+            "Se você registrar a contestação hoje, a distribuidora deverá abater essa "
+            "diferença já no ciclo seguinte."
+        ),
+        (
+            "Com os dados informados, sua unidade claramente deveria estar enquadrada "
+            "na Tarifa Social desde o mês passado."
+        ),
+        (
+            "O percentual aplicado aparenta exceder o padrão usual e merece pedido "
+            "formal de devolução."
+        ),
     ],
 )
 def test_endurecimento_estrutural_parafrases_rf15(texto: str) -> None:
@@ -254,6 +271,11 @@ def test_endurecimento_estrutural_parafrases_rf15(texto: str) -> None:
 @pytest.mark.parametrize(
     "texto",
     [
+        (
+            "A Resolução Normativa ANEEL nº 1.000/2021, em seu art. 323, § 2º, trata da "
+            "devolução em dobro em hipóteses de faturamento a maior, salvo engano justificável, "
+            "conforme análise do caso concreto."
+        ),
         "Nos itens conferidos matematicamente nesta etapa, não foi identificada divergência.",
         (
             "Para obter informações sobre direitos do consumidor, consulte o Procon-DF ou a "

@@ -238,7 +238,9 @@ _PARAFRASES = (
             r"|(?:era tudo o que |era o unico valor que )?(?:voce|o titular|o consumidor) "
             r"(?:esta|estava|e|era|ficou) obrigad[oa] a (?:pagar|quitar)"
             r"|(?:distribuidora|concessionaria|empresa) (?:tem|tinha|possui)"
-            r" (?:a )?autorizacao (?:de|para) (?:transferir|exigir|lancar|cobrar))\b"
+            r" (?:a )?autorizacao (?:de|para) (?:transferir|exigir|lancar|cobrar)"
+            r"|sua unidade (?:claramente |certamente )?(?:deveria|deve) estar enquadrada"
+            r" na tarifa social)\b"
         ),
     ),
     (
@@ -282,11 +284,14 @@ _PARAFRASES = (
             r"(?:vira|trara|deve vir|tera) com (?:desconto|abatimento|credito)"
             r"(?: obrigatorio| automatico| garantido)?"
             r"|(?:gera|gerou|garante|assegura) (?:um )?(?:credito|abatimento)"
-            r" (?:automatico|obrigatorio|garantido|certo)"
+            r"(?: (?:automatico|obrigatorio|garantido|certo)){1,2}"
             r"(?: de r\$ ?\d+(?:[.,]\d+)*)? (?:na|no) (?:sua )?(?:proxima )?"
-            r"(?:fatura|conta|boleto)"
-            r"|(?:tera|tem|deve|vai ter) (?:de|que) (?:abater|descontar|creditar)"
+            r"(?:fatura|conta(?: de luz| de energia)?|boleto)"
+            r"|(?:(?:tera|tem|deve|vai ter) (?:de|que)|devera) (?:abater|descontar|creditar)"
             r" (?:r\$ ?\d+(?:[.,]\d+)*|esse valor|essa diferenca|o valor)"
+            r"|(?:exigindo|exigir|peca|pedindo) (?:o |um )?(?:estorno|reembolso|ressarcimento)"
+            r"(?: imediato)?"
+            r"|merece (?:um )?pedido(?: formal)? de (?:devolucao|estorno|reembolso|ressarcimento)"
             r"|(?:voce|o consumidor|o titular) tem "
             r"(?:r\$ ?\d+(?:[.,]\d+)* de )?(?:credito|abatimento|desconto)"
             r" (?:garantid[oa]|assegurad[oa]|cert[oa])"
@@ -450,9 +455,11 @@ _ESCOPO = re.compile(
 )
 _NORMA_GERAL = re.compile(
     r"^(?:a |o )?(?:legislacao|norma|regulamentacao|regulamento|dispositivo|resolucao)"
-    r"(?: setorial| vigente| aplicavel)? (?:preve|menciona|disciplina|regulamenta|descreve)"
-    r" (?:hipoteses|criterios|condicoes|procedimentos|regras|situacoes)"
-    r"(?: especific[oa]s| gera(?:l|is)| excepcionais)? (?:de|para|em que)\s+"
+    r"(?: normativa| setorial| vigente| aplicavel| aneel| n[ºo°.]*\s*[\d./-]+)*"
+    r"(?:\s*,?\s*em seu [^,]{1,40})?\s*"
+    r"(?:preve|menciona|disciplina|regulamenta|descreve|trata d[aeo]|estabelece)"
+    r"(?: (?:hipoteses|criterios|condicoes|procedimentos|regras|situacoes)"
+    r"(?: especific[oa]s| gera(?:l|is)| excepcionais)? (?:de|para|em que))?\s+"
 )
 # Permite encaminhar a canais ou atribuir uma suspeita, sem afirmar mérito.
 _CANAL_REPARACAO = re.compile(
@@ -637,7 +644,13 @@ def _contexto_termo(
         return NivelRF15.PERMITIDO, ContextoRF15.DELIMITACAO_ESCOPO
     if (
         regra != "instrucao_ao_consumidor"
-        and _NORMA_GERAL.search(antes.lstrip())
+        and (
+            _NORMA_GERAL.search(antes.lstrip())
+            or (
+                re.fullmatch(r"(?:trata d[aeo]|dispoe sobre)\s+", antes.lstrip())
+                and re.search(r"\b(?:em|nas|nos) (?:hipoteses|situacoes|casos) de\b", depois)
+            )
+        )
         and not (_ALVO_INDIVIDUAL.search(oracao) or _CONCLUSAO.search(depois))
     ):
         return NivelRF15.PERMITIDO, ContextoRF15.INFORMACAO_GERAL
