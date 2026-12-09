@@ -564,3 +564,47 @@ def test_responder_sobre_fatura_abstem_quando_faltam_leituras() -> None:
     assert r.abstencao and r.motivo_abstencao == "dados_insuficientes"
     assert "leitura_anterior" in r.resposta.texto
     assert not verificar_linguagem(r.resposta.texto)
+
+
+def test_responder_sobre_fatura_abstem_em_pergunta_fora_de_escopo_309() -> None:
+    """Issue #309: pergunta fora de escopo com fatura confirmada também se abstém."""
+    fatura = Fatura(
+        distribuidora="Neoenergia Brasília",
+        mes_referencia=date(2026, 6, 1),
+        leitura_anterior=Decimal("100.000"),
+        leitura_atual=Decimal("230.000"),
+        consumo_kwh=Decimal("120.00"),
+        itens=[ItemFatura(descricao="Energia", valor=Decimal("100.00"))],
+        total=Decimal("100.00"),
+    )
+    achado_consumo = Achado(
+        item="Consumo medido",
+        nivel=Nivel.A,
+        descricao=(
+            "O consumo calculado pelas leituras e constantes difere do valor informado. "
+            "Confira se o documento informa troca de medidor ou outro critério de faturamento."
+        ),
+        valor_esperado=Decimal("130.0000000"),
+        valor_cobrado=Decimal("120.00"),
+    )
+    orq = Orquestrador(IndiceHibrido.do_corpus(), ClienteFalso())
+
+    fora = orq.responder_sobre_fatura(
+        "Posso trocar de distribuidora de energia?",
+        fatura,
+        achados_motor=[achado_consumo],
+    )
+    assert fora.abstencao is True
+    assert fora.origem == Origem.ABSTENCAO
+    assert fora.resposta.citacoes == ()
+    assert fora.achados_motor == (achado_consumo,)
+
+    consumo = orq.responder_sobre_fatura(
+        "O consumo informado confere com as leituras do medidor?",
+        fatura,
+        achados_motor=[achado_consumo],
+    )
+    assert not consumo.abstencao
+    assert all("PRODIST" not in c.ato for c in consumo.resposta.citacoes)
+    assert "130.0000000" not in consumo.resposta.texto
+    assert "(calculado: 130.00; informado: 120.00)" in consumo.resposta.texto
