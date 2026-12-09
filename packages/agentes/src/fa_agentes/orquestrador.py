@@ -164,6 +164,24 @@ _TEMAS_ITEM: dict[str, tuple[str, ...]] = {
     "Linha": ("linha", "linhas", "item", "itens", "duplicada", "duplicado", "cobrada"),
 }
 _TEMAS_CONSUMO = frozenset(_TEMAS_ITEM["Consumo medido"]) - {"kwh"}
+_TERMOS_CONFERENCIA_GERAL = frozenset(
+    {
+        "confere",
+        "conferem",
+        "erro",
+        "erros",
+        "diverge",
+        "divergem",
+        "divergencia",
+        "divergencias",
+        "certa",
+        "certo",
+        "correta",
+        "correto",
+        "calculo",
+        "calculado",
+    }
+)
 
 
 def _sem_acento(texto: str) -> str:
@@ -177,6 +195,20 @@ def _palavras(texto: str) -> set[str]:
 
 def _brl(valor: object) -> str:
     return f"{valor:,.2f}".replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+def _decimal_limpo(valor: object) -> str:
+    """Formata Decimal removendo zeros artificiais além da segunda casa decimal."""
+    texto = f"{valor:f}" if hasattr(valor, "as_tuple") else str(valor)
+    if "." not in texto:
+        return texto
+    inteiro, frac = texto.split(".", 1)
+    if len(frac) <= 2:
+        return texto
+    enxuto = frac.rstrip("0")
+    if len(enxuto) < 2:
+        enxuto = frac[:2]
+    return f"{inteiro}.{enxuto}" if enxuto else inteiro
 
 
 def _campos_da_fatura(fatura: Fatura) -> dict[str, str]:
@@ -495,6 +527,11 @@ class Orquestrador:
         campos = _campos_da_fatura(fatura)
         palavras = _palavras(pergunta)
         itens_tarifarios = _itens_tarifarios(pergunta, palavras)
+        tem_tema_fatura = (
+            bool(itens_tarifarios)
+            or any(palavras & set(termos) for termos in _TEMAS_ITEM.values())
+            or bool(palavras & _TERMOS_CONFERENCIA_GERAL)
+        )
         if itens_tarifarios:
             relevantes = [a for a in nivel_b if a.item in itens_tarifarios]
         else:
@@ -519,7 +556,7 @@ class Orquestrador:
                 for nome in ("leitura_anterior", "leitura_atual")
                 if getattr(fatura, nome) is None
             ]
-        sem_dados = bool(faltam) or all(a.abstencao for a in relevantes)
+        sem_dados = tem_tema_fatura and (bool(faltam) or all(a.abstencao for a in relevantes))
         if sem_dados:
             detalhes = [f"{a.item}: {a.descricao}" for a in relevantes if a.abstencao]
             if faltam:
@@ -545,14 +582,34 @@ class Orquestrador:
                 motivo, msg, tuple(rastro.passos),
             )  # fmt: skip
 
-        principal = next((a for a in relevantes if divergente(a)), relevantes[0])
+        if tem_tema_fatura:
+            principal = next((a for a in relevantes if divergente(a)), relevantes[0])
+            consulta_norma = f"{pergunta}. {consulta_do_achado(principal)}"
+            achado_consulta: Achado | None = principal
+        else:
+            consulta_norma = pergunta
+            achado_consulta = None
+
         norma, origem, _, _, ev = self._resolver(
-            f"{pergunta}. {consulta_do_achado(principal)}",
+            consulta_norma,
             fatura.mes_referencia,
             rastro,
-            achado=principal,
+            achado=achado_consulta,
             pergunta_fatura=pergunta,
         )
+        if not tem_tema_fatura and norma.abstencao:
+            rastro.passos.append(Passo("Orquestrador", "abstencao", ev.motivo_abstencao, 0.0))
+            msg = Mensagem(
+                persona,
+                norma.texto,
+                (),
+                adaptada=False,
+                motivo=ev.motivo_abstencao,
+            )
+            return RespostaFaturaPergunta(
+                pergunta, norma, Origem.ABSTENCAO, achados, (), campos,
+                ev.motivo_abstencao, msg, tuple(rastro.passos),
+            )  # fmt: skip
         eco = (
             pergunta
             if not verificar_linguagem(pergunta)
@@ -561,14 +618,16 @@ class Orquestrador:
         linhas = [
             f"Pergunta recebida: “{eco}”",
             "Dados da fatura confirmada: "
-            f"mês {campos['mes_referencia']}, consumo {campos['consumo_kwh']} kWh, "
+            f"mês {campos['mes_referencia']}, consumo {_decimal_limpo(fatura.consumo_kwh)} kWh, "
             f"total R$ {_brl(fatura.total)}.",
             "Conferência do motor determinístico:",
         ]
         for a in relevantes:
             extra = ""
             if a.valor_esperado is not None and a.valor_cobrado is not None:
-                extra = f" (calculado: {a.valor_esperado:f}; informado: {a.valor_cobrado:f})"
+                esp = _decimal_limpo(a.valor_esperado)
+                cob = _decimal_limpo(a.valor_cobrado)
+                extra = f" (calculado: {esp}; informado: {cob})"
             linhas.append(f"- {a.item}: {a.descricao}{extra}")
         abstem_norma = norma.abstencao
         if abstem_norma:

@@ -27,9 +27,12 @@ class Resposta:
     ids_fontes: tuple[str, ...] = ()
 
 
-def _trecho(texto: str, limite: int = 420) -> str:
+def _trecho(texto: str, limite: int = 2000) -> str:
     plano = " ".join(texto.split())
-    return plano if len(plano) <= limite else plano[: limite - 1].rstrip() + "…"
+    if len(plano) <= limite:
+        return plano
+    corte = plano[: limite - 1].rsplit(" ", 1)[0] or plano[: limite - 1]
+    return corte.rstrip(" ,;:-") + "…"
 
 
 def responder(
