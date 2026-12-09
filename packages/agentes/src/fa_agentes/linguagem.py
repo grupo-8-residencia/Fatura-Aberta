@@ -352,6 +352,8 @@ _PARAFRASES = (
             r"|(?:de|dar) entrada em (?:uma )?acao (?:judicial|contra)"
             r"|(?:va|ir) (?:direto |diretamente )?(?:ao juizado|a justica)"
             r" e (?:de|dar) entrada em (?:uma )?acao"
+            r"|va (?:direto |diretamente )?(?:ao juizado|a justica)"
+            r" para anular (?:a |esta |essa |sua |a sua )?(?:cobranca|fatura)"
             r"|(?:vai|ira|certamente vai) (?:ganhar|vencer) (?:na justica|o processo|a acao))\b"
         ),
     ),
@@ -360,7 +362,7 @@ _PARAFRASES = (
         re.compile(
             r"\b(?:(?:a |esta |essa |sua |a sua )(?:conta|fatura|cobranca) "
             r"(?:inteir[oa] )?(?:esta|ta|e) (?:totalmente |integralmente |100\s*%\s*)?"
-            r"(?:cert[ao]|corret[ao]|regular)"
+            r"(?:cert[ao]|corret[ao]|regular|de acordo com a lei)"
             r"|(?:toda|o total de) (?:a |sua )?(?:conta|fatura)"
             r" (?:esta correta|confere|foi validada)"
             r"|(?:esta|ficou) tudo em ordem (?:com|n[aeo]) (?:a |ess[ea] |est[ea] |sua )?"
