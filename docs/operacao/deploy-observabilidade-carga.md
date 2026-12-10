@@ -221,6 +221,15 @@ fornecido pelo Render. Em um workspace sem meio de pagamento, exceder as cotas
 gratuitas pode suspender temporariamente o serviço ou os novos builds. A
 instância também hiberna após inatividade.
 
+Para atualizar o serviço existente, confira em **Settings** qual branch está
+vinculada e, em **Events**, se o merge já iniciou um deploy da revisão desejada.
+Se o deploy já estiver em curso, aguarde **Live**. Se for manual e a revisão
+validada estiver no topo da branch vinculada, autentique a CLI com `render login`
+e execute `render deploys create srv-dc86lcs0916s73aqr43g --wait --confirm`.
+Se a branch apontar para outro commit, use `--commit` com o SHA completo
+validado. O painel mostra o histórico de deploys e a revisão ativa.
+[Opções de deploy do Render](https://render.com/docs/deploys)
+
 Para testar com os mesmos limites de CPU e memória:
 
 ```bash
