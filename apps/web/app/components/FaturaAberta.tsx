@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, useSyncExternalStore } from "react";
 import { useOnboarding, useOnline, useTema } from "../estado/preferencias";
 import { useConferencia } from "../estado/useConferencia";
 import { baixarRelatorio, imprimirRelatorio, textoRelatorio } from "../lib/relatorio";
@@ -17,7 +17,7 @@ import { RelatorioImpressao } from "./conferencia/RelatorioImpressao";
 import { FaixaResumo } from "./conferencia/ResumoDaFatura";
 import { FormularioConfirmacao } from "./fatura/FormularioConfirmacao";
 import { ColunaResumo } from "./telas/ColunaResumo";
-import type { Destino } from "./telas/destinos";
+import { destinoAtual, navegar, observarDestino } from "./telas/destinos";
 import { TelaConferencia } from "./telas/TelaConferencia";
 import { TelaAjuda, TelaHistorico } from "./telas/TelasSimples";
 
@@ -27,7 +27,6 @@ export default function FaturaAberta() {
   const [onboardingPendente, concluirOnboarding] = useOnboarding();
   const online = useOnline();
   const c = useConferencia(online);
-  const [destino, setDestino] = useState<Destino>("fatura");
   const [visao, setVisao] = useState<Visao>("detalhada");
   const [guiaAberto, setGuiaAberto] = useState(false);
   const [modalLimpar, setModalLimpar] = useState(false);
@@ -38,6 +37,18 @@ export default function FaturaAberta() {
   const fecharPedido = useCallback(() => despachar({ tipo: "fecharPedido" }), [despachar]);
   const fecharModal = useCallback(() => setModalLimpar(false), []);
 
+  // Fechar os diálogos e anunciar o conteúdo também ao usar Voltar/Avançar do navegador.
+  const observarNavegacao = useCallback((atualizar: () => void) => observarDestino(() => {
+    atualizar();
+    fecharGuia();
+    fecharPedido();
+    fecharModal();
+    window.requestAnimationFrame(() => {
+      if (document.querySelector('[aria-modal="true"]')) return;
+      (tituloConferenciaRef.current ?? document.getElementById("conteudo"))?.focus();
+    });
+  }), [fecharGuia, fecharPedido, fecharModal]);
+  const destino = useSyncExternalStore(observarNavegacao, destinoAtual, () => "fatura" as const);
 
   function focarConteudo() {
     window.requestAnimationFrame(() => document.getElementById("conteudo")?.focus());
@@ -49,15 +60,12 @@ export default function FaturaAberta() {
   }
 
   function conferir() {
-    void c.conferir(() => {
-      setDestino("conferencia");
-      window.requestAnimationFrame(() => tituloConferenciaRef.current?.focus());
-    });
+    void c.conferir(() => navegar("conferencia"));
   }
 
   function limpar() {
     c.despachar({ tipo: "limpar" });
-    setDestino("fatura");
+    navegar("fatura");
     setModalLimpar(false);
     focarConteudo();
   }
@@ -74,7 +82,7 @@ export default function FaturaAberta() {
     <div className="app-shell">
       <Cabecalho
         destino={destino}
-        aoNavegar={setDestino}
+        aoNavegar={navegar}
         online={online}
         tema={tema}
         aoMudarTema={setTema}
@@ -170,7 +178,7 @@ export default function FaturaAberta() {
                 visao={visao}
                 aoMudarVisao={setVisao}
                 tituloRef={tituloConferenciaRef}
-                aoEditar={() => setDestino("fatura")}
+                aoEditar={() => navegar("fatura")}
                 aoConferir={conferir}
                 aoPedirLimpar={() => setModalLimpar(true)}
                 aoBaixar={() => baixarRelatorio(relatorio(), c.conferidos.mesReferencia)}

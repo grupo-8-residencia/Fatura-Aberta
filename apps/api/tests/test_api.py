@@ -20,6 +20,14 @@ def test_saude_responde_ok() -> None:
     assert resposta.json()["status"] == "ok"
 
 
+def test_saude_identifica_apenas_revisao_git_valida(monkeypatch: pytest.MonkeyPatch) -> None:
+    cliente = TestClient(app)
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "a" * 40)
+    assert cliente.get("/saude").json()["revisao"] == "a" * 40
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "indefinida")
+    assert "revisao" not in cliente.get("/saude").json()
+
+
 def test_origens_publicas_configuradas_sem_coringa(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FA_CORS_ORIGINS", " https://fatura.example/ , https://outra.example ")
     assert api_main.origens_permitidas() == [
@@ -57,7 +65,7 @@ def test_analisar_devolve_achados_nivel_a_sem_cache() -> None:
     resposta = TestClient(app).post(
         "/analisar",
         json={
-            "distribuidora": "Distribuidora Sintética",
+            "distribuidora": "Neoenergia Brasília",
             "mes_referencia": "2026-03-01",
             "leitura_anterior": "100",
             "leitura_atual": "150",
@@ -77,7 +85,7 @@ def test_falha_dos_agentes_preserva_analise_deterministica() -> None:
         raise RuntimeError("serviço indisponível")
 
     fatura = Fatura(
-        distribuidora="Distribuidora Sintética",
+        distribuidora="Neoenergia Brasília",
         mes_referencia=date(2026, 3, 1),
         leitura_anterior=Decimal("100"),
         leitura_atual=Decimal("150"),
@@ -102,7 +110,7 @@ def test_timeout_dos_agentes_preserva_analise_deterministica(
 
     monkeypatch.setattr(api_main, "TEMPO_MAXIMO_AGENTES_SEGUNDOS", 0.001)
     fatura = Fatura(
-        distribuidora="Distribuidora Sintética",
+        distribuidora="Neoenergia Brasília",
         mes_referencia=date(2026, 3, 1),
         consumo_kwh=Decimal("50"),
         total=Decimal("40"),
@@ -155,7 +163,7 @@ def test_analisar_explica_item_divergente_sem_mudar_o_nivel_a() -> None:
         .post(
             "/analisar",
             json={
-                "distribuidora": "Distribuidora Sintética",
+                "distribuidora": "Neoenergia Brasília",
                 "mes_referencia": "2026-03-01",
                 "leitura_anterior": "100",
                 "leitura_atual": "150",
@@ -174,7 +182,7 @@ def test_analisar_explica_item_divergente_sem_mudar_o_nivel_a() -> None:
 
 def _fatura_json() -> dict[str, str | list[dict[str, str]]]:
     return {
-        "distribuidora": "Distribuidora Sintética",
+        "distribuidora": "Neoenergia Brasília",
         "mes_referencia": "2026-03-01",
         "leitura_anterior": "100",
         "leitura_atual": "150",

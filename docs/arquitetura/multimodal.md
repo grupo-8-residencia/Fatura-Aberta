@@ -8,7 +8,7 @@ O usuário pode confirmar uma fatura digitada ou lida de um documento e fazer um
 |---|---|---|
 | **Texto** | Campo "Sua pergunta" na tela (ou `pergunta` no JSON) | `apps/api/src/fa_api/main.py` (`PedidoPergunta`) |
 | **PDF digital** (com texto selecionável) | Botão "Enviar o PDF da fatura" (envia `pdf_base64` para `POST /extrair`) | `main.py` (`/extrair`, `_extrair_fatura`), `packages/extracao/src/fa_extracao/` |
-| **PDF digitalizado** | Mesmo envio de PDF. Com `FA_OCR_PDF=1`, o Poppler renderiza a primeira página e a API a encaminha ao leitor de imagens | `apps/api/src/fa_api/documentos.py`, `main.py` |
+| **PDF digitalizado** | Mesmo envio de PDF. Com `FA_OCR_PDF=1`, o Poppler renderiza uma página por vez até encontrar uma fatura completa. A API também tenta ler a imagem quando o texto do PDF contém apenas um rodapé | `apps/api/src/fa_api/documentos.py`, `main.py` |
 | **Foto da fatura** (JPG, PNG ou WEBP, até 10 MiB) | Envio da foto na tela (envia `imagem_base64` para `POST /extrair-foto`) | `main.py` (`/extrair-foto`), `fa_extracao/vlm.py` e `candidata.py` |
 | **Dados digitados** | Formulário de confirmação | `apps/web/app/components/FaturaAberta.tsx` |
 
@@ -39,7 +39,7 @@ flowchart LR
     EX --> V[Valida: base64, 5 MB, %PDF-]
     V --> L[pypdf: senha, 5 páginas, texto]
     L -->|com texto| P[parse_texto: Fatura]
-    L -->|sem texto e OCR ativo| PG[Poppler: primeira página]
+    L -->|imagem com texto insuficiente e OCR ativo| PG[Poppler: uma página por vez]
     PG --> M
     P --> C[Tela de confirmação<br/>usuário corrige]
     U -->|foto| EF[POST /extrair-foto]
@@ -70,7 +70,7 @@ flowchart LR
 
 ## O que não é suportado
 
-- **Páginas posteriores em PDFs digitalizados.** A leitura de imagem usa a primeira página. A pessoa pode recortar a página com a fatura e reenviar.
+- **Somar campos de páginas digitalizadas diferentes.** Cada página é lida separadamente. Se os dados estiverem divididos, a pessoa pode completar a leitura parcial na confirmação.
 - **HEIC direto na API e GIF.** A API recebe JPG, PNG ou WEBP. A interface também aceita HEIC quando o navegador consegue abrir a imagem e convertê-la em JPEG antes do envio.
 - **PDF protegido por senha:** não é aberto (`pdf_protegido`). PDF que abre sem senha e só
   restringe cópia ou impressão (senha de dono) é lido normalmente, se a criptografia for RC4;

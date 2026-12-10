@@ -175,7 +175,7 @@ def test_pdf_sem_texto_passa_a_imagem_para_o_leitor_quando_configurado(
 ) -> None:
     extrator = _instalar(monkeypatch, ExtratorFalso())
     monkeypatch.setattr(api_main, "OCR_PDF", True)
-    monkeypatch.setattr(api_main, "primeira_pagina", lambda _dados, _prazo: PNG)
+    monkeypatch.setattr(api_main, "renderizar_pagina", lambda _dados, _pagina, _prazo: PNG)
     pdf = BytesIO()
     leitor = PdfWriter()
     leitor.add_blank_page(width=200, height=200)

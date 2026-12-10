@@ -10,7 +10,7 @@ from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 
 CORPO = {
-    "distribuidora": "Distribuidora Sintética",
+    "distribuidora": "Neoenergia Brasília",
     "mes_referencia": "2026-03-01",
     "leitura_anterior": "100",
     "leitura_atual": "150",

@@ -15,7 +15,7 @@ from fa_contratos import Fatura
 from fa_rag import EmbedderHash, ErroPersistenciaIndice, IndiceHibrido
 
 ID = "55b2898f-0748-48db-8531-42aa2f6bb7fd"
-MARCADOR_DISTRIBUIDORA = "Distribuidora de teste 188"
+MARCADOR_DISTRIBUIDORA = "Neoenergia Distribuição Brasília S.A."
 MARCADOR_ITEM = "Item sintético privado 188"
 FATURA = {
     "distribuidora": MARCADOR_DISTRIBUIDORA,

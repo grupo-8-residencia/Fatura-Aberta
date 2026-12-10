@@ -20,7 +20,7 @@ ambas as respostas.
 
 ### Leitor de imagens e PDF digitalizado
 
-O Compose usa Tesseract em português para fotos e Poppler para renderizar a primeira página dos PDFs digitalizados. Esse perfil funciona localmente, inclusive sem o serviço Ollama. Para exigir o leitor na prontidão, configure `FA_PRONTIDAO_EXIGE_VISAO=1` no `.env`. Execute `docker compose up --build --wait` e confira `foto: true` e `pdf_digitalizado: true` em `/api/ready`. A escolha do leitor é independente do gerador de texto configurado por `FA_LLM_PROVEDOR`.
+O Compose usa Tesseract em português para fotos e Poppler para ler as páginas digitalizadas de um PDF em sequência, até o limite configurado. Esse perfil funciona localmente, inclusive sem o serviço Ollama. Para exigir o leitor na prontidão, configure `FA_PRONTIDAO_EXIGE_VISAO=1` no `.env`. Execute `docker compose up --build --wait` e confira `foto: true` e `pdf_digitalizado: true` em `/api/ready`. A escolha do leitor é independente do gerador de texto configurado por `FA_LLM_PROVEDOR`.
 
 Para usar um modelo de visão no lugar do OCR, defina `FA_LEITOR_IMAGEM=ollama` na API. No host, instale o modelo com
 `ollama pull qwen2.5vl:3b`. O Compose usa `host.docker.internal:11434` como destino.
@@ -41,9 +41,10 @@ FA_LEITOR_IMAGEM=ollama FA_VLM_URL=http://ollama:11434 FA_PRONTIDAO_EXIGE_VISAO=
 foto e do PDF digitalizado. `FA_PRONTIDAO_EXIGE_VISAO=1` torna a leitura de foto
 obrigatória para a prontidão. Registre o identificador do modelo efetivamente
 instalado e valide com arquivos sintéticos. A imagem padrão contém `pdftoppm` para
-renderizar a primeira página de um PDF digitalizado em memória. Divida o arquivo
-no aparelho quando os dados principais estiverem em outra página. Campos ausentes
-podem ser corrigidos na tela antes da conferência. A leitura precisa de até 300 s
+renderizar uma página de cada vez em memória. A leitura procura a primeira página
+com os campos completos, inclusive em PDFs com rodapé textual sobre a imagem.
+Se a leitura for parcial, a tela apresenta os campos de uma única página para revisão.
+O limite padrão é de cinco páginas por PDF e todas compartilham o prazo do leitor. A leitura precisa de até 300 s
 e a primeira chamada pode carregar o modelo. O parser de PDFs com texto e a
 digitação também funcionam quando os modelos estão indisponíveis.
 
@@ -97,7 +98,10 @@ determinístico T5 dentro do prazo da execução.
 
 ## Observabilidade mínima
 
-- `GET /saude` confirma que o processo responde. `GET /ready` devolve HTTP 503
+- `GET /saude` confirma que o processo responde. No Render, o campo `revisao`
+  identifica o commit em execução. Compare o valor de `/api/saude` com o SHA
+  validado no GitHub antes de considerar a publicação concluída.
+  `GET /ready` devolve HTTP 503
   quando o corpus ou a tabela de tarifas estão indisponíveis. O corpo indica quais
   capacidades estão prontas.
 - `GET /metricas` expõe contagem e duração média das análises, além do número de

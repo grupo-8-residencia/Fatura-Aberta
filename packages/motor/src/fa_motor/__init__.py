@@ -110,18 +110,10 @@ FONTES_CONSTANTES_MOTOR: dict[str, dict[str, str]] = {
     },
     "VALORES_BANDEIRA_ANEEL_KWH": {
         "valor": "verde=0.00000, amarela=0.01885, vermelha_1=0.04463, vermelha_2=0.07877",
-        "classificacao": "parametro_do_projeto",
-        "fonte": (
-            "Resolução Homologatória ANEEL nº 3.316, de 26 de março de 2024 "
-            "(R$ 18,85/MWh, R$ 44,63/MWh e R$ 78,77/MWh, convertidos para R$/kWh)"
-        ),
-        "data_fonte": "2024-03-26 (vigência 2024-04-01)",
-        "observacao": (
-            "Marcada como parâmetro de referência do projeto porque a planilha exportada "
-            "em dados/tarifas/aneel_neoenergia_brasilia_b1_2026.xlsx não traz coluna de "
-            "bandeira tarifária (ver dados/tarifas/README.md) e a REH 3.316/2024 segue "
-            "como 'A verificar' em dados/normas/README.md."
-        ),
+        "classificacao": "norma_oficial",
+        "fonte": "Resolução Homologatória ANEEL nº 3.306/2024, art. 2º",
+        "data_fonte": "2024-03-05 (vigência 2024-04-01)",
+        "observacao": "A API usa o adicional do mês no histórico de acionamentos da ANEEL.",
     },
 }
 

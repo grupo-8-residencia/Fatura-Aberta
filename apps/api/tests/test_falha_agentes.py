@@ -26,7 +26,7 @@ PII = "CPF 123.456.789-00 de Maria Fictícia"
 ID_VALIDO = "55b2898f-0748-48db-8531-42aa2f6bb7fd"
 
 FATURA = {
-    "distribuidora": "Distribuidora Sintética",
+    "distribuidora": "Neoenergia Brasília",
     "mes_referencia": "2026-03-01",
     "leitura_anterior": "100",
     "leitura_atual": "150",
@@ -77,7 +77,7 @@ def test_eventos_da_pergunta_correlacionam_fatura_rag_agentes_e_provedor(
         e["evento"] == "resposta" and e["origem"] == "pesquisador_extrativo" for e in eventos
     )
     assert eventos[-1]["evento"] == "requisicao" and eventos[-1]["status_http"] == 200
-    assert pergunta not in caplog.text and "Distribuidora Sintética" not in caplog.text
+    assert pergunta not in caplog.text and "Neoenergia Brasília" not in caplog.text
 
 
 @pytest.mark.parametrize(

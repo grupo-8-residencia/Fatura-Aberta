@@ -115,7 +115,7 @@ def info_maquina() -> dict[str, Any]:
         mem = _comando_curto("sysctl", "-n", "hw.memsize")
         if mem.isdigit():
             ram_gb = round(int(mem) / (1024**3), 1)
-    elif sistema == "Linux":
+    elif sys.platform == "linux":
         try:
             ram_gb = round(
                 (os.sysconf("SC_PHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")) / (1024**3), 1

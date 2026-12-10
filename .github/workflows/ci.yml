@@ -336,14 +336,15 @@ jobs:
           - gitleaks
           - docker-api
           - docker-web
+          - docker-render
           - docs
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
 
-      - name: Configura uv (para validate e docs)
-        if: matrix.check == 'validate' || matrix.check == 'docs'
+      - name: Configura uv para validação, documentação e imagem do Render
+        if: matrix.check == 'validate' || matrix.check == 'docs' || matrix.check == 'docker-render'
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.UV_VERSION }}
@@ -421,6 +422,22 @@ jobs:
             --tag fatura-aberta-web:ci \
             apps/web
           docker images fatura-aberta-web:ci
+
+      - name: Valida a jornada na imagem combinada do Render
+        if: matrix.check == 'docker-render'
+        env:
+          FA_API_BASE_URL: http://127.0.0.1:10000/api
+        run: |
+          docker build -f infra/Dockerfile.render -t fatura-aberta-render:ci .
+          app=$(docker run -d -p 127.0.0.1:10000:10000 \
+            -e RENDER_GIT_COMMIT="$GITHUB_SHA" fatura-aberta-render:ci)
+          trap 'docker stop "$app" >/dev/null' EXIT
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 2 --max-time 20 \
+            --output "$RUNNER_TEMP/render-ready.json" "$FA_API_BASE_URL/ready"
+          jq -e '.status == "ok" and (.capacidades | all)' "$RUNNER_TEMP/render-ready.json"
+          curl -fsS "$FA_API_BASE_URL/saude" | jq -e --arg sha "$GITHUB_SHA" '.revisao == $sha'
+          curl -fsS http://127.0.0.1:10000/ | grep -F 'Fatura Aberta' >/dev/null
+          uv run --locked python scripts/smoke_api_container.py --ocr
 
       - name: Build estrito da documentação (MkDocs)
         if: matrix.check == 'docs'
