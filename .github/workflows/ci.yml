@@ -432,8 +432,9 @@ jobs:
           app=$(docker run -d -p 127.0.0.1:10000:10000 \
             -e RENDER_GIT_COMMIT="$GITHUB_SHA" fatura-aberta-render:ci)
           trap 'docker stop "$app" >/dev/null' EXIT
-          curl -fsS --retry 20 --retry-connrefused --retry-delay 2 --max-time 20 \
-            "$FA_API_BASE_URL/ready" | jq -e '.status == "ok" and (.capacidades | all)'
+          curl -fsS --retry 20 --retry-all-errors --retry-delay 2 --max-time 20 \
+            --output "$RUNNER_TEMP/render-ready.json" "$FA_API_BASE_URL/ready"
+          jq -e '.status == "ok" and (.capacidades | all)' "$RUNNER_TEMP/render-ready.json"
           curl -fsS "$FA_API_BASE_URL/saude" | jq -e --arg sha "$GITHUB_SHA" '.revisao == $sha'
           curl -fsS http://127.0.0.1:10000/ | grep -F 'Fatura Aberta' >/dev/null
           uv run --locked python scripts/smoke_api_container.py --ocr
