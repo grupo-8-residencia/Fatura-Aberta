@@ -557,7 +557,11 @@ async def _erro_de_validacao(_: Request, erro: RequestValidationError) -> JSONRe
 
 @app.get("/saude")
 def saude() -> dict[str, str]:
-    return {"status": "ok", "versao": __version__}
+    resposta = {"status": "ok", "versao": __version__}
+    revisao = os.getenv("RENDER_GIT_COMMIT", "")
+    if re.fullmatch(r"[0-9a-f]{40}", revisao):
+        resposta["revisao"] = revisao
+    return resposta
 
 
 def _capacidades() -> dict[str, bool]:

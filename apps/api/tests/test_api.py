@@ -20,6 +20,14 @@ def test_saude_responde_ok() -> None:
     assert resposta.json()["status"] == "ok"
 
 
+def test_saude_identifica_apenas_revisao_git_valida(monkeypatch: pytest.MonkeyPatch) -> None:
+    cliente = TestClient(app)
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "a" * 40)
+    assert cliente.get("/saude").json()["revisao"] == "a" * 40
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "indefinida")
+    assert "revisao" not in cliente.get("/saude").json()
+
+
 def test_origens_publicas_configuradas_sem_coringa(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("FA_CORS_ORIGINS", " https://fatura.example/ , https://outra.example ")
     assert api_main.origens_permitidas() == [

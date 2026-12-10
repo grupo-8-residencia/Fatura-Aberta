@@ -98,7 +98,10 @@ determinístico T5 dentro do prazo da execução.
 
 ## Observabilidade mínima
 
-- `GET /saude` confirma que o processo responde. `GET /ready` devolve HTTP 503
+- `GET /saude` confirma que o processo responde. No Render, o campo `revisao`
+  identifica o commit em execução. Compare o valor de `/api/saude` com o SHA
+  validado no GitHub antes de considerar a publicação concluída.
+  `GET /ready` devolve HTTP 503
   quando o corpus ou a tabela de tarifas estão indisponíveis. O corpo indica quais
   capacidades estão prontas.
 - `GET /metricas` expõe contagem e duração média das análises, além do número de
