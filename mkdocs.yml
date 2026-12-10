@@ -17,9 +17,7 @@ exclude_docs: |
 theme:
   name: material
   language: pt-BR
-  font:
-    text: Inter
-    code: JetBrains Mono
+  font: false
   icon:
     logo: material/clipboard-check-outline
     repo: fontawesome/brands/github
@@ -56,7 +54,6 @@ extra_css:
 plugins:
   - search:
       lang: pt
-  # Baixa as fontes no build e as serve do próprio site: sem requisições do visitante ao Google.
   - privacy
 
 markdown_extensions:
