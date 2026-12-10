@@ -23,8 +23,6 @@ _REGRAS_NIVEL_A: tuple[tuple[str, str], ...] = (
 _LIMITACOES_NIVEL_A = ["Checagem feita só com os valores impressos na fatura informada"]
 _LIMITACOES_NIVEL_B = [
     "Tarifa provisória da REH 3.614/2026 segue na tabela",
-    "Sem rateio de bandeira por ciclo de consumo",
-    "Valor de bandeira não validado pela tabela oficial",
 ]
 
 
@@ -89,7 +87,7 @@ def anotar_nivel_b(achados: list[Achado], *, data_tabela: date) -> list[Achado]:
         if achado.item == "Tarifa TUSD+TE":
             regra = "B1: TUSD+TE contra a Tarifa de Aplicação da tabela ANEEL"
         else:
-            regra = "B: bandeira tarifária (conferência não realizada nesta versão)"
+            regra = "B: preço unitário sem tributos contra o acionamento mensal da ANEEL"
         anotados.append(
             achado.model_copy(
                 update={
@@ -97,7 +95,11 @@ def anotar_nivel_b(achados: list[Achado], *, data_tabela: date) -> list[Achado]:
                         regra_aplicada=regra,
                         calculo=_calculo(achado),
                         data_consulta=data_tabela,
-                        limitacoes=list(_LIMITACOES_NIVEL_B),
+                        limitacoes=(
+                            list(_LIMITACOES_NIVEL_B)
+                            if achado.item == "Tarifa TUSD+TE"
+                            else ["O preço unitário não verifica o total nem o rateio do ciclo."]
+                        ),
                     )
                 }
             )

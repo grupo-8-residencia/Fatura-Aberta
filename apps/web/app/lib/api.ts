@@ -158,8 +158,8 @@ export function formatarConsumo(valor: string): string {
 
 /** Mantém os valores distintos visíveis quando o arredondamento os igualaria. */
 export function formatarValoresComparados(esperado: string, cobrado: string, item = ""): [string, string] {
-  // O motor usa "Tarifa TUSD+TE" para o valor em R$/kWh. "Linha: ..." é um subtotal em reais.
-  const casas = item === "Tarifa TUSD+TE" ? 5 : 2;
+  // Tarifas unitárias usam mais casas decimais que os subtotais em reais.
+  const casas = item === "Tarifa TUSD+TE" || item === "Bandeira tarifária" ? 5 : 2;
   const calculado = formatarValorCartao(esperado, casas);
   const informado = formatarValorCartao(cobrado, casas);
   if (calculado !== informado) return [calculado, informado];
