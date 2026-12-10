@@ -72,7 +72,7 @@ def _hardware() -> dict[str, object]:
             }
             for gpu in dados.get("SPDisplaysDataType", [])
         ]
-    elif sistema == "Linux":
+    elif sys.platform == "linux":
         cpuinfo = Path("/proc/cpuinfo").read_text(encoding="utf-8")
         modelo = re.search(r"^model name\s*:\s*(.+)$", cpuinfo, re.MULTILINE)
         cpu = modelo[1] if modelo else cpu
