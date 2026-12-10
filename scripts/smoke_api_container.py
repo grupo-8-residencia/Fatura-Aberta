@@ -29,15 +29,27 @@ def enviar(caminho: str, dados: dict[str, Any], timeout: int = 30) -> dict[str, 
 
 def conferir_ocr() -> None:
     from PIL import Image
+    from reportlab.pdfgen.canvas import Canvas
 
     foto = RAIZ / "dados/benchmark/sinteticas/fotos/foto-01.jpg"
     # PDF sem camada de texto, para percorrer também a rasterização no contêiner.
     pdf = BytesIO()
     with Image.open(foto) as imagem:
         imagem.convert("RGB").save(pdf, format="PDF", resolution=150)
+    # Capa sem dados e fatura na segunda página; o rodapé do scanner é texto selecionável.
+    hibrido = BytesIO()
+    with Image.open(foto) as imagem:
+        largura, altura = imagem.size
+    canvas = Canvas(hibrido, pagesize=(largura, altura + 36))
+    canvas.drawString(20, 15, "Capa de digitalização")
+    canvas.showPage()
+    canvas.drawImage(str(foto), 0, 36, width=largura, height=altura)
+    canvas.drawString(20, 15, "Documento digitalizado")
+    canvas.save()
     for rota, campo, arquivo in (
         ("/extrair-foto", "imagem_base64", foto.read_bytes()),
         ("/extrair", "pdf_base64", pdf.getvalue()),
+        ("/extrair", "pdf_base64", hibrido.getvalue()),
     ):
         leitura = enviar(rota, {campo: base64.b64encode(arquivo).decode()}, timeout=300)
         fatura = leitura["fatura"]

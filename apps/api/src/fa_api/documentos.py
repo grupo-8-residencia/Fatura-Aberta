@@ -34,14 +34,25 @@ def validar_foto(dados: bytes, *, max_pixels: int = MAX_PIXELS) -> None:
         raise ErroExtracao("O arquivo não contém uma imagem legível.") from erro
 
 
-def primeira_pagina(dados: bytes, prazo: float) -> bytes:
-    """Renderiza a primeira página pelo Poppler, com resolução e tempo limitados."""
+def renderizar_pagina(dados: bytes, numero: int, prazo: float) -> bytes:
+    """Renderiza uma página pelo Poppler, com resolução e tempo limitados."""
     executavel = shutil.which("pdftoppm")
     if executavel is None:
         raise VlmIndisponivel("Renderizador de PDF indisponível.")
     try:
         resultado = subprocess.run(  # noqa: S603
-            [executavel, "-f", "1", "-l", "1", "-singlefile", "-scale-to", "1900", "-png", "-"],
+            [
+                executavel,
+                "-f",
+                str(numero),
+                "-l",
+                str(numero),
+                "-singlefile",
+                "-scale-to",
+                "1900",
+                "-png",
+                "-",
+            ],
             input=dados,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,

@@ -5,15 +5,19 @@ import shutil
 import subprocess
 from io import BytesIO
 from typing import Any
+from urllib.error import URLError
 
 import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 from pypdf import PdfWriter
+from reportlab.lib.utils import ImageReader
+from reportlab.pdfgen.canvas import Canvas
 
 import fa_api.documentos as documentos
 import fa_api.main as api_main
 from fa_extracao import VlmIndisponivel
+from fa_extracao.ocr import SemCamposOCR, campos_lidos_por_ocr
 
 _TEXTO = """
 NEOENERGIA DISTRIBUIÇÃO BRASÍLIA S.A.
@@ -119,7 +123,7 @@ def test_perfil_ocr_ler_foto_e_pdf_digitalizado(
     configurar: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _configurar_leitura(monkeypatch, _TEXTO)
-    monkeypatch.setattr(api_main, "primeira_pagina", lambda _dados, _prazo: _imagem())
+    monkeypatch.setattr(api_main, "renderizar_pagina", lambda _dados, _pagina, _prazo: _imagem())
     cliente = TestClient(api_main.app)
     prontidao = cliente.get("/ready")
     assert prontidao.status_code == 200
@@ -241,3 +245,106 @@ def test_ocr_leve_rejeita_foto_acima_de_12_megapixels_antes_de_decodificar(
     )
     assert resposta.status_code == 200
     assert resposta.json()["motivo"] == "imagem_invalida"
+
+
+def _pdf_digitalizado(paginas: int, rodape: str = "") -> str:
+    pdf = BytesIO()
+    canvas = Canvas(pdf, pagesize=(200, 300))
+    for _ in range(paginas):
+        canvas.drawImage(ImageReader(BytesIO(_imagem())), 0, 40, width=200, height=260)
+        if rodape:
+            canvas.drawString(10, 10, rodape)
+        canvas.showPage()
+    canvas.save()
+    return base64.b64encode(pdf.getvalue()).decode()
+
+
+@pytest.mark.parametrize(("numero", "rodape"), [(2, ""), (5, ""), (2, "Documento digitalizado")])
+def test_digitalizado_acha_fatura_em_outra_pagina_com_um_prazo(
+    configurar: None, monkeypatch: pytest.MonkeyPatch, numero: int, rodape: str
+) -> None:
+    lidas: list[int] = []
+    prazos: list[float] = []
+
+    def renderizar(_pdf: bytes, n: int, prazo: float) -> bytes:
+        assert 0 < prazo <= 30
+        lidas.append(n)
+        return _imagem()
+
+    def extrair(leitor: documentos.ExtratorTesseract, _imagem: bytes) -> dict[str, Any]:
+        prazos.append(leitor.prazo)
+        if lidas[-1] != numero:
+            raise SemCamposOCR("Página sem campos.")
+        return dict(campos_lidos_por_ocr(_TEXTO))
+
+    monkeypatch.setattr(api_main, "renderizar_pagina", renderizar)
+    monkeypatch.setattr(documentos.ExtratorTesseract, "extrair", extrair)
+    r = TestClient(api_main.app).post("/extrair", json={"pdf_base64": _pdf_digitalizado(5, rodape)})
+    assert r.status_code == 200
+    assert r.json()["fatura"]["total"] == "83.40"
+    assert lidas == list(range(1, numero + 1))
+    assert 0 < prazos[-1] < prazos[0] <= api_main.TEMPO_MAXIMO_FOTO_SEGUNDOS
+
+
+def test_pdf_preserva_uma_unica_candidata_quando_paginas_sao_parciais(
+    configurar: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    respostas = iter(
+        [
+            {
+                "distribuidora": "Neoenergia Brasília",
+                "grupo_tarifario": "B1",
+                "mes_referencia": "03/2026",
+            },
+            {"consumo_kwh": "84", "total": "83,40"},
+        ]
+    )
+    monkeypatch.setattr(documentos.ExtratorTesseract, "extrair", lambda *_: next(respostas))
+    monkeypatch.setattr(api_main, "renderizar_pagina", lambda *_: _imagem())
+    corpo = (
+        TestClient(api_main.app).post("/extrair", json={"pdf_base64": _pdf_digitalizado(2)}).json()
+    )
+    assert corpo["fatura"] is None and corpo["motivo"] == "campos_pendentes"
+    assert corpo["candidata"]["mes_referencia"] == "03/2026"
+    assert corpo["candidata"]["total"] is None and corpo["candidata"]["consumo_kwh"] is None
+
+
+def test_pdf_com_grupo_explicito_fora_do_escopo_nao_tenta_ocr(
+    configurar: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pdf = BytesIO()
+    canvas = Canvas(pdf)
+    canvas.drawImage(ImageReader(BytesIO(_imagem())), 0, 40, width=200, height=260)
+    for y, texto in enumerate(("REF: MES/ANO 03/2026", "Neoenergia Brasília", "CLASSIFICACAO: B3")):
+        canvas.drawString(20, 400 + y * 14, texto)
+    canvas.save()
+    monkeypatch.setattr(api_main, "renderizar_pagina", lambda *_: pytest.fail("OCR fora de escopo"))
+    r = TestClient(api_main.app).post(
+        "/extrair", json={"pdf_base64": base64.b64encode(pdf.getvalue()).decode()}
+    )
+    assert r.status_code == 200
+    assert r.json()["fatura"] is None and r.json()["motivo"] == "extracao_falhou"
+
+
+@pytest.mark.parametrize("erro", [TimeoutError(), URLError(TimeoutError())])
+def test_prazo_do_vlm_no_pdf_interrompe_antes_da_pagina_seguinte(
+    monkeypatch: pytest.MonkeyPatch, erro: Exception
+) -> None:
+    monkeypatch.setattr(api_main, "OCR_PDF", True)
+    monkeypatch.setattr(api_main, "LEITOR_IMAGEM", "ollama")
+    monkeypatch.setenv("FA_VLM_TIMEOUT_S", "600")
+    monkeypatch.setattr(api_main, "TEMPO_MAXIMO_FOTO_SEGUNDOS", 10.0)
+    paginas: list[int] = []
+
+    def renderizar(_pdf: bytes, numero: int, _prazo: float) -> bytes:
+        paginas.append(numero)
+        return _imagem()
+
+    def expirar(_url: str, _corpo: object, prazo: float) -> None:
+        assert 0 < prazo <= 10
+        raise erro
+
+    monkeypatch.setattr(api_main, "renderizar_pagina", renderizar)
+    monkeypatch.setattr("fa_extracao.vlm._post_json", expirar)
+    r = TestClient(api_main.app).post("/extrair", json={"pdf_base64": _pdf_digitalizado(3)})
+    assert r.status_code == 504 and paginas == [1]
