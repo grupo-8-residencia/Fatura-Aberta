@@ -268,7 +268,7 @@ Demonstrar os sete cartões de decisão esperados no cenário testado.
 
 Destacar que a identificação de uma divergência não equivale à confirmação de cobrança indevida.
 
-Explicar que a bandeira tarifária apresenta dados insuficientes devido às limitações informadas pela aplicação.
+Neste PDF, a linha de bandeira informa o valor cobrado e omite o preço unitário sem tributos. Mostre a referência mensal no cartão e explique por que a pessoa precisa conferir esse preço na fatura original.
 
 ### Etapa 5 — Demonstrar a fundamentação normativa
 
