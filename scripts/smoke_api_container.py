@@ -65,7 +65,7 @@ def conferir_api() -> None:
     analise = enviar(
         "/analisar",
         {
-            "distribuidora": "Distribuidora Sintética",
+            "distribuidora": "Neoenergia Brasília",
             "mes_referencia": "2026-03-01",
             "leitura_anterior": "100",
             "leitura_atual": "150",
@@ -94,7 +94,7 @@ def conferir_api() -> None:
             "pergunta": "O consumo informado confere com as leituras?",
             "persona": "marcia",
             "fatura": {
-                "distribuidora": "Distribuidora Sintética",
+                "distribuidora": "Neoenergia Brasília",
                 "mes_referencia": "2026-03-01",
                 "leitura_anterior": "100",
                 "leitura_atual": "150",

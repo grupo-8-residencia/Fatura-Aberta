@@ -49,7 +49,7 @@ from fa_api.documentos import (
     validar_foto,
 )
 from fa_api.limites import LimitesDeEntrada
-from fa_contratos import Achado, Citacao, Fatura
+from fa_contratos import Achado, Citacao, Fatura, distribuidora_brasilia
 from fa_extracao import ErroExtracao, FaturaCandidata, ForaDoEscopo, VlmIndisponivel
 from fa_extracao.ocr import SemCamposOCR
 from fa_motor import analisar_nivel_a, analisar_nivel_b_api
@@ -660,7 +660,7 @@ async def _executar_agentes(
 @app.post("/analisar", response_model=RespostaAnalise)
 async def analisar(fatura: Fatura, response: Response) -> RespostaAnalise:
     """Preserva o nível A quando agentes falham ou excedem o tempo máximo."""
-    _validar_quantidade_itens(fatura)
+    _validar_fatura_para_conferencia(fatura)
     inicio = perf_counter()
     response.headers["Cache-Control"] = "no-store"
     with metricas.medir_etapa("motor"):
@@ -1015,7 +1015,7 @@ def _fatura_hostil(fatura: Fatura) -> bool:
 async def perguntar(pedido: PedidoPergunta, response: Response) -> RespostaPerguntaAPI:
     """Pergunta regulatória respondida pelos 4 agentes, opcionalmente com fatura confirmada."""
     if pedido.fatura is not None:
-        _validar_quantidade_itens(pedido.fatura)
+        _validar_fatura_para_conferencia(pedido.fatura)
     response.headers["Cache-Control"] = "no-store"
     resultado = await _processar_pergunta(pedido)
     registrar_evento(
@@ -1028,11 +1028,20 @@ async def perguntar(pedido: PedidoPergunta, response: Response) -> RespostaPergu
     return resultado
 
 
-def _validar_quantidade_itens(fatura: Fatura) -> None:
+def _validar_fatura_para_conferencia(fatura: Fatura) -> None:
     if len(fatura.itens) > ITENS_MAXIMOS_FATURA:
         raise HTTPException(
             status_code=422,
             detail=f"A fatura excede o limite de {ITENS_MAXIMOS_FATURA} itens.",
+        )
+
+    if (
+        not distribuidora_brasilia(fatura.distribuidora)
+        or fatura.grupo_tarifario.strip().upper() != "B1"
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Esta conferência atende às faturas da Neoenergia Brasília do grupo B1.",
         )
 
 

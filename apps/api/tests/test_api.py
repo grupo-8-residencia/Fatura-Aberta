@@ -65,7 +65,7 @@ def test_analisar_devolve_achados_nivel_a_sem_cache() -> None:
     resposta = TestClient(app).post(
         "/analisar",
         json={
-            "distribuidora": "Distribuidora Sintética",
+            "distribuidora": "Neoenergia Brasília",
             "mes_referencia": "2026-03-01",
             "leitura_anterior": "100",
             "leitura_atual": "150",
@@ -85,7 +85,7 @@ def test_falha_dos_agentes_preserva_analise_deterministica() -> None:
         raise RuntimeError("serviço indisponível")
 
     fatura = Fatura(
-        distribuidora="Distribuidora Sintética",
+        distribuidora="Neoenergia Brasília",
         mes_referencia=date(2026, 3, 1),
         leitura_anterior=Decimal("100"),
         leitura_atual=Decimal("150"),
@@ -110,7 +110,7 @@ def test_timeout_dos_agentes_preserva_analise_deterministica(
 
     monkeypatch.setattr(api_main, "TEMPO_MAXIMO_AGENTES_SEGUNDOS", 0.001)
     fatura = Fatura(
-        distribuidora="Distribuidora Sintética",
+        distribuidora="Neoenergia Brasília",
         mes_referencia=date(2026, 3, 1),
         consumo_kwh=Decimal("50"),
         total=Decimal("40"),
@@ -163,7 +163,7 @@ def test_analisar_explica_item_divergente_sem_mudar_o_nivel_a() -> None:
         .post(
             "/analisar",
             json={
-                "distribuidora": "Distribuidora Sintética",
+                "distribuidora": "Neoenergia Brasília",
                 "mes_referencia": "2026-03-01",
                 "leitura_anterior": "100",
                 "leitura_atual": "150",
@@ -182,7 +182,7 @@ def test_analisar_explica_item_divergente_sem_mudar_o_nivel_a() -> None:
 
 def _fatura_json() -> dict[str, str | list[dict[str, str]]]:
     return {
-        "distribuidora": "Distribuidora Sintética",
+        "distribuidora": "Neoenergia Brasília",
         "mes_referencia": "2026-03-01",
         "leitura_anterior": "100",
         "leitura_atual": "150",
