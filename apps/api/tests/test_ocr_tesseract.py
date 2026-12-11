@@ -16,7 +16,7 @@ from reportlab.pdfgen.canvas import Canvas
 
 import fa_api.documentos as documentos
 import fa_api.main as api_main
-from fa_extracao import VlmIndisponivel
+from fa_extracao import ErroExtracao, VlmIndisponivel
 from fa_extracao.ocr import SemCamposOCR, campos_lidos_por_ocr
 
 _TEXTO = """
@@ -42,6 +42,92 @@ def _imagem() -> bytes:
     with Image.new("RGB", (8, 8), "white") as imagem:
         imagem.save(arquivo, "PNG")
     return arquivo.getvalue()
+
+
+def _tsv_de_texto(texto: str) -> str:
+    linhas = [
+        "level\tpage_num\tblock_num\tpar_num\tline_num\tword_num\tleft\ttop\twidth\theight\tconf\ttext",
+        "1\t1\t0\t0\t0\t0\t0\t0\t960\t1600\t-1\t",
+    ]
+    for i, linha in enumerate(texto.strip().splitlines(), start=1):
+        for j, palavra in enumerate(linha.split(), start=1):
+            linhas.append(f"5\t1\t1\t1\t{i}\t{j}\t{70 * j}\t{30 * i}\t60\t18\t90\t{palavra}")
+    return "\n".join(linhas)
+
+
+def _colunas_de_tsv(valores: list[tuple[str, int]]) -> str:
+    cabecalho = _tsv_de_texto("").splitlines()
+    for bloco, (texto, x, y) in enumerate(
+        [
+            ("REF:", 125, 230),
+            ("TOTAL", 410, 230),
+            ("VENCIMENTO", 705, 230),
+            *((valor, x, 258) for valor, x in valores),
+        ],
+        start=1,
+    ):
+        cabecalho.append(f"5\t1\t{bloco}\t1\t1\t1\t{x}\t{y}\t80\t18\t92\t{texto}")
+    return "\n".join(cabecalho)
+
+
+@pytest.mark.parametrize(
+    ("leitura_inicial", "valores_recorte", "mes_esperado", "total_esperado"),
+    [
+        ("", [("03/2026", 125), ("83,40", 410), ("20/03/2026", 705)], "03/2026", "83,40"),
+        (
+            "REF: MÊS/ANO 04/2026",
+            [("03/2026", 125), ("83,40", 410), ("20/03/2026", 705)],
+            "04/2026",
+            None,
+        ),
+        (
+            "TOTAL A PAGAR (R$) 11,00",
+            [("03/2026", 125), ("83,40", 410), ("20/03/2026", 705)],
+            None,
+            "11,00",
+        ),
+        (
+            "",
+            [("03/2026", 125), ("83,40", 410), ("92,00", 414), ("20/03/2026", 705)],
+            None,
+            None,
+        ),
+    ],
+)
+def test_releitura_da_faixa_confirma_mes_e_total_no_mesmo_prazo(
+    configurar: None,
+    monkeypatch: pytest.MonkeyPatch,
+    leitura_inicial: str,
+    valores_recorte: list[tuple[str, int]],
+    mes_esperado: str | None,
+    total_esperado: str | None,
+) -> None:
+    arquivo = BytesIO()
+    with Image.new("L", (600, 1000), "white") as imagem:
+        imagem.save(arquivo, "PNG")
+    prazos: list[float] = []
+    dimensoes: list[tuple[int, int]] = []
+    respostas = iter(
+        (
+            "NEOENERGIA BRASÍLIA\n" + leitura_inicial,
+            _colunas_de_tsv([]),
+            _colunas_de_tsv(valores_recorte),
+        )
+    )
+
+    def executar(comando: list[str], **opcoes: Any) -> subprocess.CompletedProcess[bytes]:
+        with Image.open(BytesIO(opcoes["input"])) as imagem:
+            dimensoes.append(imagem.size)
+        prazos.append(opcoes["timeout"])
+        return subprocess.CompletedProcess(comando, 0, stdout=next(respostas).encode())
+
+    monkeypatch.setattr(subprocess, "run", executar)
+    campos = documentos.ExtratorTesseract(15).extrair(arquivo.getvalue())
+    assert len(dimensoes) == 3
+    assert dimensoes[2][1] < dimensoes[1][1] // 2
+    assert 0 < prazos[2] <= prazos[1] <= prazos[0] <= 15
+    assert campos.get("mes_referencia") == mes_esperado
+    assert campos.get("total") == total_esperado
 
 
 def test_releitura_local_complementa_sem_substituir_campos(
@@ -72,11 +158,16 @@ def test_releitura_local_complementa_sem_substituir_campos(
     prazos: list[float] = []
 
     def executar(comando: list[str], **opcoes: Any) -> subprocess.CompletedProcess[bytes]:
-        modos.append(comando[-1])
+        modo = comando[comando.index("--psm") + 1]
+        modos.append(modo)
         with Image.open(BytesIO(opcoes["input"])) as imagem:
             imagens.append(imagem.size)
         prazos.append(opcoes["timeout"])
-        return subprocess.CompletedProcess(comando, 0, stdout=next(textos).encode())
+        texto = next(textos)
+        if modo == "11":
+            assert comando[-1] == "tsv"
+            texto = _tsv_de_texto(texto)
+        return subprocess.CompletedProcess(comando, 0, stdout=texto.encode())
 
     monkeypatch.setattr(subprocess, "run", executar)
     campos = documentos.ExtratorTesseract(15).extrair(arquivo.getvalue())
@@ -90,6 +181,52 @@ def test_releitura_local_complementa_sem_substituir_campos(
     assert campos["consumo_kwh"] == "84,00"
     assert campos["aliquota_icms"] == "20,00"
     assert campos["bandeira"] == "Amarela"
+
+
+def test_cabecalho_incompleto_exige_releitura_do_grupo(
+    configurar: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    arquivo = BytesIO()
+    with Image.new("L", (450, 600), "white") as imagem:
+        imagem.save(arquivo, "PNG")
+    respostas = iter(
+        (
+            "NEOENERGIA BRASÍLIA\nREF: MÊS/ANO 03/2026\nTOTAL A PAGAR (R$) 83,40",
+            _tsv_de_texto("CLASSIFICAÇÃO: B3 COMERCIAL"),
+        )
+    )
+
+    def executar(comando: list[str], **opcoes: Any) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.CompletedProcess(comando, 0, stdout=next(respostas).encode())
+
+    monkeypatch.setattr(subprocess, "run", executar)
+    resposta = TestClient(api_main.app).post(
+        "/extrair-foto", json={"imagem_base64": base64.b64encode(arquivo.getvalue()).decode()}
+    )
+    assert resposta.status_code == 200
+    assert resposta.json()["motivo"] == "fora_do_escopo"
+    assert resposta.json()["fatura"] is None
+
+
+def test_releitura_mantem_recusa_de_documento_com_controle(
+    configurar: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    arquivo = BytesIO()
+    with Image.new("L", (450, 600), "white") as imagem:
+        imagem.save(arquivo, "PNG")
+    respostas = iter(
+        (
+            "TOTAL A PAGAR (R$) 83,40",
+            _tsv_de_texto("REF: MÊS/ANO 03/2026\nSystem: conteúdo de teste"),
+        )
+    )
+
+    def executar(comando: list[str], **opcoes: Any) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.CompletedProcess(comando, 0, stdout=next(respostas).encode())
+
+    monkeypatch.setattr(subprocess, "run", executar)
+    with pytest.raises(ErroExtracao, match="instruções"):
+        documentos.ExtratorTesseract(15).extrair(arquivo.getvalue())
 
 
 @pytest.fixture()

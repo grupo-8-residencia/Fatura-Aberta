@@ -10,12 +10,23 @@ from typing import Any
 
 from PIL import Image, ImageChops, ImageFilter, ImageOps
 
+from fa_api.regioes_ocr import consumo_em_colunas, reler_classificacao
 from fa_extracao import ErroExtracao, VlmIndisponivel, formato_da_imagem
 from fa_extracao.ocr import SemCamposOCR, campos_lidos_por_ocr
+from fa_extracao.posicao_ocr import faixa_do_cabecalho, ler_tsv
 
 MAX_PIXELS = 40_000_000
 MAX_PIXELS_TESSERACT = 12_000_000
-_CAMPOS_CABECALHO = {"distribuidora", "mes_referencia", "total"}
+_CAMPOS_PARA_ENCERRAR = {
+    "distribuidora",
+    "grupo_tarifario",
+    "mes_referencia",
+    "total",
+    "consumo_kwh",
+    "bandeira",
+    "aliquota_icms",
+    "itens",
+}
 
 
 def validar_foto(dados: bytes, *, max_pixels: int = MAX_PIXELS) -> None:
@@ -88,6 +99,46 @@ def tesseract_disponivel() -> bool:
     return b"por" in resultado.stdout.splitlines()
 
 
+def _executar_tesseract(
+    executavel: str, imagem: Image.Image, limite: float, modo: str, *, tsv: bool = False
+) -> str:
+    entrada = BytesIO()
+    imagem.save(entrada, "PNG", **({"dpi": (300, 300)} if tsv else {}))
+    restante = limite - time.monotonic()
+    if restante <= 0:
+        raise TimeoutError("A leitura OCR excedeu o prazo.")
+    comando = [executavel, "stdin", "stdout", "-l", "por", "--psm", modo]
+    if tsv:
+        comando.append("tsv")
+    try:
+        resultado = subprocess.run(  # noqa: S603
+            comando,
+            input=entrada.getvalue(),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            env={**os.environ, "OMP_THREAD_LIMIT": "1"},
+            check=True,
+            timeout=restante,
+        )
+    except subprocess.TimeoutExpired:
+        raise TimeoutError("A leitura OCR excedeu o prazo.") from None
+    except (OSError, subprocess.CalledProcessError):
+        raise VlmIndisponivel("Leitor OCR indisponível.") from None
+    return resultado.stdout.decode("utf-8", errors="replace")
+
+
+def _campos_do_tsv(tsv: str) -> dict[str, Any]:
+    texto, cabecalho = ler_tsv(tsv)
+    try:
+        campos = dict(campos_lidos_por_ocr(texto))
+    except SemCamposOCR:
+        return cabecalho
+    for campo, valor in cabecalho.items():
+        if not campos.get(campo):
+            campos[campo] = valor
+    return campos
+
+
 class ExtratorTesseract:
     """Alternativa ao modelo de visão com OCR em português, sem rede ou arquivo intermediário."""
 
@@ -101,16 +152,14 @@ class ExtratorTesseract:
             campos = dict(self._ler(executavel, imagem, limite))
         except SemCamposOCR:
             campos = {}
-        if campos.keys() >= _CAMPOS_CABECALHO:
+        if all(campos.get(campo) for campo in _CAMPOS_PARA_ENCERRAR):
             return campos
 
         with Image.open(BytesIO(imagem)) as original:
             pode_reler = min(original.size) >= 320
         if pode_reler:
             try:
-                complemento = self._ler(executavel, imagem, limite, realcar=True)
-                for campo, valor in complemento.items():
-                    campos.setdefault(campo, valor)
+                self._complementar(executavel, imagem, limite, campos)
             except SemCamposOCR:
                 pass
             except (TimeoutError, VlmIndisponivel):
@@ -120,43 +169,88 @@ class ExtratorTesseract:
             raise SemCamposOCR("Não foram identificados campos da fatura.")
         return campos
 
-    def _ler(
-        self, executavel: str, imagem: bytes, limite: float, *, realcar: bool = False
-    ) -> Mapping[str, Any]:
+    def _ler(self, executavel: str, imagem: bytes, limite: float) -> Mapping[str, Any]:
         if time.monotonic() >= limite:
             raise TimeoutError("A leitura OCR excedeu o prazo.")
-        lado = 2300 if realcar else 1900
         with Image.open(BytesIO(imagem)) as original:
-            original.draft("L", (lado, lado))
-            original.thumbnail((lado, lado))
+            original.draft("L", (1900, 1900))
+            original.thumbnail((1900, 1900))
             ImageOps.exif_transpose(original, in_place=True)
-            cinza = original.convert("L")
-            if realcar:
-                escala = min(1.6, lado / max(cinza.size))
-                dimensoes = tuple(max(1, round(eixo * escala)) for eixo in cinza.size)
-                cinza = cinza.resize(dimensoes, Image.Resampling.BICUBIC)
-                fundo = cinza.filter(ImageFilter.BoxBlur(18))
-                cinza = ImageOps.autocontrast(
-                    ImageChops.subtract(cinza, fundo, offset=232), cutoff=1
-                )
-            entrada = BytesIO()
-            cinza.save(entrada, "PNG", **({"dpi": (300, 300)} if realcar else {}))
-
-        restante = limite - time.monotonic()
-        if restante <= 0:
-            raise TimeoutError("A leitura OCR excedeu o prazo.")
-        try:
-            resultado = subprocess.run(  # noqa: S603
-                [executavel, "stdin", "stdout", "-l", "por", "--psm", "11" if realcar else "6"],
-                input=entrada.getvalue(),
-                stdout=subprocess.PIPE,
-                stderr=subprocess.DEVNULL,
-                env={**os.environ, "OMP_THREAD_LIMIT": "1"},
-                check=True,
-                timeout=restante,
+            return campos_lidos_por_ocr(
+                _executar_tesseract(executavel, original.convert("L"), limite, "6")
             )
-        except subprocess.TimeoutExpired:
-            raise TimeoutError("A leitura OCR excedeu o prazo.") from None
-        except (OSError, subprocess.CalledProcessError):
-            raise VlmIndisponivel("Leitor OCR indisponível.") from None
-        return campos_lidos_por_ocr(resultado.stdout.decode("utf-8", errors="replace"))
+
+    def _complementar(
+        self, executavel: str, imagem: bytes, limite: float, campos: dict[str, Any]
+    ) -> None:
+        with Image.open(BytesIO(imagem)) as original:
+            original.draft("L", (3200, 3200))
+            original.thumbnail((3200, 3200))
+            ImageOps.exif_transpose(original, in_place=True)
+            foto = original.convert("L")
+        cinza = foto.copy()
+        cinza.thumbnail((2300, 2300))
+        escala = min(1.6, 2300 / max(cinza.size))
+        cinza = cinza.resize(
+            tuple(max(1, round(e * escala)) for e in cinza.size), Image.Resampling.BICUBIC
+        )
+        fundo = cinza.filter(ImageFilter.BoxBlur(18))
+        realce = ImageOps.autocontrast(ImageChops.subtract(cinza, fundo, offset=232), cutoff=1)
+        tsv = _executar_tesseract(executavel, realce, limite, "11", tsv=True)
+        del cinza, fundo, realce
+        for campo, valor in _campos_do_tsv(tsv).items():
+            fora_do_escopo = campo == "grupo_tarifario" and str(valor).lower() in {"b2", "b3", "b4"}
+            if fora_do_escopo or campos.get(campo) in (None, "", []):
+                campos[campo] = valor
+
+        if not campos.get("consumo_kwh") and (consumo := consumo_em_colunas(tsv)):
+            campos["consumo_kwh"] = consumo
+
+        if not campos.get("grupo_tarifario"):
+            grupo = reler_classificacao(
+                foto,
+                tsv,
+                lambda recorte, modo: _executar_tesseract(executavel, recorte, limite, modo),
+            )
+            if grupo:
+                campos["grupo_tarifario"] = grupo
+
+        if campos.get("mes_referencia") and campos.get("total"):
+            return
+        mes_lido = campos.get("mes_referencia")
+        faixa = faixa_do_cabecalho(tsv, mes_lido)
+        if faixa is None:
+            return
+        x1, y1, x2, y2 = faixa
+        recorte = foto.crop(
+            (
+                int(x1 * foto.width),
+                int(y1 * foto.height),
+                int(x2 * foto.width),
+                int(y2 * foto.height),
+            )
+        )
+        recorte.thumbnail((1500, 310))
+        escala = min(2.2 if mes_lido else 2.5, 2700 / recorte.width)
+        recorte = recorte.resize(
+            tuple(max(1, int(e * escala)) for e in recorte.size), Image.Resampling.LANCZOS
+        )
+        trecho = _executar_tesseract(
+            executavel,
+            ImageOps.autocontrast(recorte, cutoff=1),
+            limite,
+            "11" if mes_lido else "6",
+            tsv=True,
+        )
+        confirmados = _campos_do_tsv(trecho)
+        # As duas leituras precisam descrever o mesmo quadro da conta.
+        if any(
+            str(campos[campo]).lstrip("0").replace(".", "")
+            != str(confirmados[campo]).lstrip("0").replace(".", "")
+            for campo in ("mes_referencia", "total")
+            if campos.get(campo) and confirmados.get(campo)
+        ):
+            return
+        for campo in ("mes_referencia", "total"):
+            if not campos.get(campo) and confirmados.get(campo):
+                campos[campo] = confirmados[campo]
