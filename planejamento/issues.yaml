@@ -1682,7 +1682,7 @@ issues:
     tarefas:
       - Escanear o histórico por segredos e por faturas reais
       - Conferir README, documentação e CONTRIBUTING
-      - "Definir a licença (TODO: decisão do time)"
+      - Conferir a licença definida e publicada
     criterios:
       - Varredura do histórico sem segredos nem faturas reais
       - README e documentação revisados
