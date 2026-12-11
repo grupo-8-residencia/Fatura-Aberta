@@ -1,7 +1,7 @@
 # Golden set (Dataset Card preliminar)
 
-Conjunto congelado das rodadas de avaliação da S3 (issue S3-01). Esta é uma versão **preliminar**: as
-perguntas ainda não passaram por revisão humana.
+Conjunto congelado das rodadas de avaliação da S3 (issue S3-01). A revisão humana posterior
+identificou quatro correções propostas nas 120 perguntas. As rodadas da S3 usam o gabarito original.
 
 ## Conteúdo
 
@@ -58,8 +58,11 @@ perguntas foi concluída (116 concordam, 4 com correção proposta, não aplicad
 
 ## Limitações
 
-- Seis pessoas anotando 30 itens cobrem 180 dos 320 itens; o restante fica com o gabarito de construção.
-  TODO: decidir sobre uma segunda rodada de anotação e sobre aplicar as 4 correções num gabarito v2.
+- Seis pessoas anotando 30 itens cobrem 180 dos 320 itens. Os demais mantêm o gabarito de construção.
+- Em 18/11/2026, Pedro Henrique registrou a proposta de dispensar uma segunda rodada de anotação,
+  aplicar as quatro correções em uma versão com novo hash e repetir as rodadas afetadas.
+  O relatório da S3 manteve a aplicação das correções pendente. Quem reproduzir os resultados
+  publicados deve usar os hashes do conjunto congelado. [Registro da proposta](https://github.com/grupo-8-residencia/Fatura-Aberta/commit/318758dadb955949dc58448d45fbeb8c58740168) · [Relatório da S3](relatorio-s3-final.md).
 - As perguntas dependem de um corpus de 28 dispositivos (REN 1.000/2021, CDC e Lei Distrital
   7.888/2026); PRODIST e a REH de tarifas estão pendentes.
 - As faturas não têm layout de PDF nem foto; servem às checagens do nível A, não à extração.

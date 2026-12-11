@@ -6,8 +6,8 @@
 - **Data de recebimento do relatório:** 18/11/2026
 - **Data do registro:** 25/11/2026
 - **Situação:** Consulta informal registrada, diretrizes de comunicação avaliadas e documento revisado por Talita; PR [#209](https://github.com/grupo-8-residencia/Fatura-Aberta/pull/209) integrado à `dev` em 26/11/2026 (commit `4a00b82`).
-- **Atualização documental:** 29/11/2026.
-- **Acompanhamento:** Entrega documental concluída; encerramento administrativo da issue #4 pendente.
+- **Atualização do acompanhamento:** 11/12/2026.
+- A F1 concluiu a entrega documental e a equipe encerrou a [issue #4](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/4) em 02/12/2026.
 
 ---
 
@@ -193,7 +193,7 @@ A Frente F1 registra as seguintes providências e respectivos estados de acompan
 
 1. **Registro da consulta:** Concluído. A identificação dos participantes, a modalidade da consulta, a data de recebimento do relatório e a avaliação das frases estão documentadas nas seções 1 a 4.
 2. **Revisão por pares:** Concluída. O documento foi revisado e aprovado por Talita (`@TalitaaNunes`) no PR [#209](https://github.com/grupo-8-residencia/Fatura-Aberta/pull/209), integrado à branch `dev` em 26/11/2026 (commit `4a00b82`).
-3. **Governança e implementação das recomendações:** Em acompanhamento nas issues #169 e #195, entre outras entregas relacionadas. A aprovação do registro documental não equivale à aprovação ou à implementação integral de todas as recomendações do relatório.
+3. A equipe acompanhou as categorias de achados e o controle de linguagem nas issues encerradas [#169](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/169) e [#195](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/195). A seção 5 distingue a avaliação documental da implementação de cada recomendação.
 4. **Atualização dos testes automatizados:** O catálogo de expressões e as regras de bloqueio do `RF-15` orientam a revisão contínua dos testes de conformidade textual em `packages/agentes/tests/`. A validação das alterações técnicas deve ser registrada nas respectivas entregas.
 5. **Minuta de esclarecimentos:** Concluída. A revisão documental da fronteira jurídica da minuta foi integrada à branch `dev` em 28/11/2026 no PR [#211](https://github.com/grupo-8-residencia/Fatura-Aberta/pull/211) (commit `9b384af`), com encerramento da issue #46.
 
@@ -201,6 +201,6 @@ A Frente F1 registra as seguintes providências e respectivos estados de acompan
 
 O registro documental da consulta informal e da avaliação das frases foi entregue por meio do PR #209. Em 29/11/2026, a F1 registrou na issue #4 a conclusão da sua entrega e a necessidade de alinhamento dos documentos de acompanhamento.
 
-O PR #209 contém a referência `Closes #4`, mas sua integração ocorreu na branch `dev`, que não é a branch padrão do repositório. A issue permanece aberta, aguardando o encerramento administrativo em alinhamento com a equipe.
+O PR #209 foi integrado à branch `dev` em 26/11/2026. O encerramento administrativo da [issue #4](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/4) ocorreu em 02/12/2026.
 
 Esta atualização documental não representa nova consulta jurídica, validação integral das recomendações técnicas ou auditoria do ambiente de execução. Permanecem aplicáveis as ressalvas do relatório e os limites de atuação registrados neste documento.
