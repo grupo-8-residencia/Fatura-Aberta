@@ -4,10 +4,12 @@ Estado do código: `dev`. As mudanças descritas aqui entraram pelo PR #214 (`84
 seguintes da sprint; este texto foi revisto em 30/11/2026 sobre `da3ba2e`. Este relatório separa o
 que foi **verificado** (testes executados, com resultado) do que é **suposição** ou **pendência**.
 
-!!! warning "Gate da S5: medido em fotos sintéticas, decisão pendente"
-    Os seis campos-chave passaram em 40 fotos sintéticas com os dois modelos
-    ([acurácia da foto](acuracia-fotos.md)). As fotos reais não foram medidas, e a decisão do time
-    segue pendente (ver [Sprint S5](../sprints/s5.md)).
+!!! warning "Homologação com 40 fotos reais ainda aberta"
+    A rodada original da S5 usou 40 fotos sintéticas. Em 11/12/2026, o reteste local
+    das nove fotos de desenvolvimento conferiu mês e total com o impresso. A equipe
+    ainda precisa avaliar uma amostra independente para decidir a homologação.
+    [Resultados das nove fotos](#reteste-local-das-nove-fotos-b1-em-11122026) ·
+    [Protocolo de homologação](acuracia-fotos.md#amostra-de-homologacao)
 
 ## 1. Modalidades suportadas
 
@@ -249,3 +251,50 @@ parte apenas com amostras sintéticas. A prontidão confirmou as quatro capacida
 e o endpoint retornou HTTP 200 com os valores esperados para PDF com texto,
 PDF digitalizado e foto. Os tempos observados foram 0,31 s, 8,41 s e 4,71 s,
 respectivamente, com uma requisição por modalidade e a aplicação ativa.
+
+### Reteste local das nove fotos B1 em 11/12/2026
+
+As mesmas nove fotos reais de desenvolvimento passaram pela rota HTTP local de leitura
+de fotos antes e depois da correção. **Uma foto passou a gerar uma fatura que a API
+aceitou para análise e os respectivos cartões de conferência. As outras oito devolveram
+campos parciais para revisão.** A API aceita uma fatura quando identifica os campos
+obrigatórios e valida o contrato. A alíquota de ICMS, a bandeira e as linhas de cobrança
+têm avaliação própria.
+
+| Indicador nas nove fotos | Antes | Depois |
+|---|---:|---:|
+| Faturas aceitas pela API para análise sem completar campos | 0 | 1 |
+| Meses de referência lidos corretamente, conferidos com o impresso | 1/9 | 7/9 |
+| Totais a pagar lidos corretamente, conferidos com o impresso | 0/9 | 7/9 |
+| Distribuidoras preenchidas | 2 | 7 |
+| Grupos tarifários preenchidos | 0 | 2 |
+| Consumos em kWh preenchidos | 0 | 1 |
+
+O gabarito visual cobriu o mês e o total das nove fotos, 18 valores de referência.
+Os sete meses e os sete totais preenchidos pelo OCR revisado coincidiram com o valor
+impresso. As demais leituras desses campos ficaram em branco. A releitura do código
+do grupo recuperou duas classificações B1 explícitas.
+Em uma foto, as linhas de TE e TUSD traziam a mesma quantidade em kWh, confirmada nas
+duas células. A versão revisada também preencheu a bandeira em quatro fotos. Nenhuma
+devolveu alíquota de ICMS ou linhas de cobrança estruturadas. As contagens de valores
+preenchidos medem cobertura. Para medir acurácia em todos os campos ainda é necessário
+um gabarito independente.
+
+O OCR anterior perdia a relação entre rótulos e valores quando o Tesseract retornava
+as colunas do mês, total e vencimento em blocos diferentes. A correção usa a posição dos
+blocos e relê recortes quando há rótulos reconhecíveis. Nas linhas de consumo, testa
+se a quantidade impressa nas duas cobranças coincide antes de aproveitá-la. A amostra
+orientou esses ajustes e continua reservada para desenvolvimento.
+[Protocolo de homologação das 40 fotos](acuracia-fotos.md#amostra-de-homologacao)
+
+Os dois PDFs do lote também passaram pela rota HTTP local. O PDF com texto devolveu
+seis campos-chave e cinco itens de cobrança. O PDF digitalizado de uma página voltou
+sem campos na primeira leitura a 1.900 pixels. A segunda leitura a 3.200 pixels
+recuperou o mês de referência e abriu o formulário com os campos restantes pendentes.
+
+No teste da preparação feita pelo Chromium, foram usados oito JPEGs originais e a
+conversão local da nona foto, que veio em HEIC. Com o JPEG de qualidade 0,92 usado
+pelo site, a API recuperou sete meses e sete totais e aceitou uma fatura para análise.
+Ao enviar os mesmos pixels como PNG, recuperou quatro meses e três totais e nenhuma
+fatura passou direto à análise. A versão publicada conserva a preparação em JPEG.
+Os resultados descrevem estas nove imagens de desenvolvimento.

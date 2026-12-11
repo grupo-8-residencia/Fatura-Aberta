@@ -50,8 +50,17 @@ from fa_extracao.vlm import ESQUEMA, PEDIDO, SISTEMA, criar_extrator
 EXTENSOES = {".jpg", ".jpeg", ".png", ".webp"}
 
 
+def _validar_ids(ids: list[str]) -> None:
+    if len(ids) != len(set(ids)):
+        raise ValueError(
+            "IDs de foto repetidos. Use um nome sem extensão único e anônimo para cada foto."
+        )
+
+
 def listar_fotos(pasta: Path) -> list[Path]:
-    return sorted(p for p in pasta.iterdir() if p.is_file() and p.suffix.lower() in EXTENSOES)
+    fotos = sorted(p for p in pasta.iterdir() if p.is_file() and p.suffix.lower() in EXTENSOES)
+    _validar_ids([foto.stem for foto in fotos])
+    return fotos
 
 
 def _percentil(valores: list[float], p: float) -> float:
@@ -64,6 +73,7 @@ def extrair_todas(
     fotos: list[Path], extrator: ExtratorDeFoto, *, max_pixels: int | None = None
 ) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
     """Extrai cada foto. Falha vira `{}` (conta como erro em todos os campos na acurácia)."""
+    _validar_ids([foto.stem for foto in fotos])
     previsto: dict[str, dict[str, Any]] = {}
     duracoes: list[float] = []
     falhas: dict[str, int] = {}
@@ -98,6 +108,7 @@ def extrair_todas(
 
 
 def gabarito_modelo(ids: list[str]) -> dict[str, dict[str, Any]]:
+    _validar_ids(ids)
     vazio_item = {campo: None for campo in CAMPOS_ITEM}
     vazio_medidor = {campo: None for campo in CAMPOS_MEDIDOR}
     return {
@@ -138,7 +149,12 @@ def main(argv: list[str]) -> int:
     )
     args = parser.parse_args(argv)
 
-    if not args.pasta.is_dir() or not (fotos := listar_fotos(args.pasta)):
+    try:
+        fotos = listar_fotos(args.pasta) if args.pasta.is_dir() else []
+    except ValueError as erro:
+        print(erro, file=sys.stderr)
+        return 2
+    if not fotos:
         print(f"Nenhuma foto (JPEG, PNG ou WEBP) em {args.pasta}/.", file=sys.stderr)
         return 2
     args.saida.mkdir(parents=True, exist_ok=True)
