@@ -73,8 +73,9 @@ export const SecaoMedidores = forwardRef<HTMLDetailsElement, PropsSecao>(
 );
 
 /** Uma linha por item cobrado na fatura, com a soma conferida ao vivo. */
-export const SecaoItens = forwardRef<HTMLDetailsElement, PropsSecao>(
-  function SecaoItens({ dados, erros, mudar, aoSair }, ref) {
+export const SecaoItens = forwardRef<HTMLDetailsElement, PropsSecao & { fotoSemItens?: boolean }>(
+  function SecaoItens({ dados, erros, mudar, aoSair, fotoSemItens }, ref) {
+    const orientarPreenchimento = fotoSemItens && dados.itens.length === 0;
     const mudarItem = (id: number, campo: CampoItem, valor: string) =>
       mudar((atual) => ({
         ...atual,
@@ -85,9 +86,10 @@ export const SecaoItens = forwardRef<HTMLDetailsElement, PropsSecao>(
         <summary>Itens cobrados ({dados.itens.length})</summary>
         <fieldset className="items-fieldset">
           <legend>Itens cobrados</legend>
-          <p className="field-hint">
-            Copie cada linha da fatura. Com quantidade e tarifa, a conferência também refaz a conta
-            de cada linha.
+          <p className="field-hint" id="orientacao-itens">
+            {orientarPreenchimento
+              ? "A leitura da foto não identificou as cobranças. Para conferir a soma, use “Adicionar item” e copie a descrição e o valor de cada linha da fatura."
+              : "Copie cada linha da fatura. Com quantidade e tarifa, a conferência também refaz a conta de cada linha."}
           </p>
           {dados.itens.map((item, i) => (
             <div className="item-row" key={item.id}>
@@ -119,7 +121,8 @@ export const SecaoItens = forwardRef<HTMLDetailsElement, PropsSecao>(
             </div>
           ))}
           <div className="items-footer">
-            <Botao variante="secondary" onClick={() => mudar((atual) => ({
+            <Botao variante="secondary" aria-describedby={orientarPreenchimento ? "orientacao-itens" : undefined}
+              onClick={() => mudar((atual) => ({
               ...atual,
               itens: [...atual.itens, { ...ITEM_VAZIO, id: Math.max(0, ...atual.itens.map((x) => x.id)) + 1 }],
             }))}>

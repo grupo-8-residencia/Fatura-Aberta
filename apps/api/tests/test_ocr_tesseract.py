@@ -599,3 +599,58 @@ def test_prazo_do_vlm_no_pdf_interrompe_antes_da_pagina_seguinte(
     monkeypatch.setattr("fa_extracao.vlm._post_json", expirar)
     r = TestClient(api_main.app).post("/extrair", json={"pdf_base64": _pdf_digitalizado(3)})
     assert r.status_code == 504 and paginas == [1]
+
+
+@pytest.mark.parametrize("com_tabela", [False, True])
+def test_fatura_completa_rele_tributos_apenas_quando_o_quadro_esta_impresso(
+    configurar: None, monkeypatch: pytest.MonkeyPatch, com_tabela: bool
+) -> None:
+    imagem = BytesIO()
+    Image.new("L", (500, 600), 255).save(imagem, "PNG")
+    texto = _TEXTO + ("\nTRIBUTO BASE ALÍQUOTA VALOR\nPIS\nCOFINS\nICMS" if com_tabela else "")
+    pagina = _tsv_de_texto("TRIBUTO BASE ALÍQUOTA VALOR\nPIS\nCOFINS\nICMS")
+    chamadas: list[str] = []
+
+    def executar(
+        _exe: str, _foto: Image.Image, _limite: float, modo: str, *, tsv: bool = False
+    ) -> str:
+        chamadas.append(modo)
+        return texto if not tsv else pagina
+
+    monkeypatch.setattr(documentos, "_executar_tesseract", executar)
+    monkeypatch.setattr(
+        documentos, "reler_tributos", lambda *_: {"base_icms": "80,00", "valor_icms": "16,00"}
+    )
+    campos = documentos.ExtratorTesseract(15).extrair(imagem.getvalue())
+    assert chamadas == (["6", "11"] if com_tabela else ["6"])
+    assert (campos.get("base_icms") == "80,00") == com_tabela
+    assert (campos.get("valor_icms") == "16,00") == com_tabela
+
+
+@pytest.mark.parametrize("fonte", ["inicial", "regional"])
+def test_foto_com_cabecalho_fiscal_invertido_nao_publica_campos_trocados(
+    configurar: None, monkeypatch: pytest.MonkeyPatch, fonte: str
+) -> None:
+    imagem = BytesIO()
+    Image.new("L", (500, 600), 255).save(imagem, "PNG")
+    base = "NEOENERGIA DISTRIBUIÇÃO BRASÍLIA S.A.\nREF: MÊS/ANO 03/2026\nTOTAL A PAGAR (R$) 12,00"
+    invertida = (
+        "\nTRIBUTO ALÍQUOTA BASE VALOR\nPIS 1,00 80,00 0,80\n"
+        "COFINS 3,00 80,00 2,40\nICMS 15,00 80,00 12,00"
+    )
+    texto = base + (invertida if fonte == "inicial" else "")
+    tabela = _tsv_de_texto(base + (invertida if fonte == "regional" else ""))
+
+    def executar(
+        _exe: str, _foto: Image.Image, _limite: float, _modo: str, *, tsv: bool = False
+    ) -> str:
+        return tabela if tsv else texto
+
+    monkeypatch.setattr(documentos, "_executar_tesseract", executar)
+    resposta = TestClient(api_main.app).post(
+        "/extrair-foto", json={"imagem_base64": base64.b64encode(imagem.getvalue()).decode()}
+    )
+    assert resposta.status_code == 200
+    candidata = resposta.json()["candidata"]
+    assert all(candidata[c] is None for c in ("base_icms", "aliquota_icms", "valor_icms"))
+    assert candidata["total"] == "12,00"

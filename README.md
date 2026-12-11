@@ -5,7 +5,7 @@
 
 Verificador **aberto e auditável** de faturas de energia elétrica residencial (grupo B1) da Neoenergia Brasília (DF). A pessoa envia um PDF ou uma foto, ou digita os dados da fatura. Depois de confirmar os campos, recebe os cartões de decisão com os cálculos e pode fazer uma pergunta sobre a cobrança. A resposta mostra o dispositivo da norma vigente quando há fundamentação.
 
-📖 **Documentação:** <https://grupo-8-residencia.github.io/Fatura-Aberta/>
+[Abrir o Fatura Aberta](https://fatura-aberta.onrender.com/) · [Documentação](https://grupo-8-residencia.github.io/Fatura-Aberta/) · [Resultados e pendências da Sprint 7](docs/sprints/s7.md)
 
 ## Níveis de evidência
 
