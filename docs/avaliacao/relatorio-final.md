@@ -241,12 +241,19 @@ Notas de leitura da tabela:
   ([acurácia da leitura de foto](acuracia-fotos.md)). Como as fotos são sintéticas e mais limpas que
   fotos de celular, 100% não comprova desempenho em fotos reais. Os 40 de 40 são da medição de 27/11; a remedição de
   09/12 com o prompt atual da `dev` está registrada na [#294](https://github.com/grupo-8-residencia/Fatura-Aberta/pull/294) e na [#41](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/41) e pode divergir em campos como o ICMS.
-- **Foto real e decisão do gate (#40, #41, #294):** o ensaio exploratório com até 9 fotos reais
+- **Foto real na rodada de 02/12 e decisão do gate (#40, #41, #294):** o ensaio exploratório com até 9 fotos reais
   candidatas ficou abaixo do mínimo de 40 fotos exigido pelo gate — o Tesseract não obteve leitura
   completa em nenhuma das 9 fotos e o `qwen2.5vl:3b` acertou o mês em 5/7 e o total em 4/7 (mediana
   42,25 s). A [ADR-004](../arquitetura/decisoes/adr-004-leitura-de-foto.md) registrou **No-Go para
   homologação** da leitura de foto por amostra insuficiente, mantendo no serviço público o OCR Tesseract
   com confirmação humana obrigatória e preservando o `qwen2.5vl:3b` como opção local.
+
+Na S7, o reteste das mesmas nove fotos recuperou sete meses e sete totais corretos.
+O consumo foi preenchido em três fotos, e outras tantas forneceram a linha completa do
+ICMS. Os dois novos consumos e os nove valores tributários foram conferidos com o impresso.
+Uma fatura seguiu à análise e oito devolveram campos parciais. A meta de produção depende
+de um lote independente de 40 fotos com gabarito.
+[Reteste do OCR na S7](relatorio-s5.md#rodada-s7-nas-mesmas-nove-fotos) · [Critérios de homologação](acuracia-fotos.md#amostra-de-homologacao)
 
 ### 5.8 Linguagem (RF-15)
 

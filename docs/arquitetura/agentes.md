@@ -189,6 +189,15 @@ uv run python scripts/demonstrar_multiagentes.py --persona celina   # uma person
 FA_LLM_PROVEDOR=ollama uv run python scripts/demonstrar_multiagentes.py --llm ollama
 ```
 
+Para inspecionar a decisão do Auditor antes de o Orquestrador escolher a resposta final,
+execute `uv run python scripts/demonstrar_agentes.py`. Nos quatro cenários de pergunta, o
+comando mostra as fontes do rascunho, o motivo de cada rejeição e a decisão do Auditor.
+No segundo cenário, o Auditor se abstém após rejeitar um número sem suporte. Na demonstração
+completa, o Orquestrador então recorre ao trecho recuperado pelo Pesquisador. O modo padrão
+usa o Analista simulado e informa quantas vezes ele foi chamado. Para usar os modelos locais
+configurados, execute o mesmo comando com `--llm ollama` e, para incluir o juiz, `--com-juiz`.
+Essa demonstração retoma o recorte desenvolvido por Pedro Henrique na [branch histórica da S4](https://github.com/grupo-8-residencia/Fatura-Aberta/tree/960d1b8685c0efa636ea14e60339bd61fb14cf3d).
+
 Pela API (com `uv run uvicorn fa_api.main:app`):
 
 ```bash

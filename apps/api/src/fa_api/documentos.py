@@ -12,6 +12,8 @@ from PIL import Image, ImageChops, ImageFilter, ImageOps
 
 from fa_api.celulas_ocr import reler_celulas
 from fa_api.regioes_ocr import consumo_em_colunas, reler_classificacao
+from fa_api.tabela_foto import consumo_confirmado_na_tabela
+from fa_api.tributos_foto import CAMPOS_ICMS, ordem_fiscal_incompativel, reler_tributos
 from fa_extracao import ErroExtracao, VlmIndisponivel, formato_da_imagem
 from fa_extracao.ocr import SemCamposOCR, campos_lidos_por_ocr
 from fa_extracao.posicao_ocr import faixa_do_cabecalho, ler_tsv
@@ -130,8 +132,7 @@ def _executar_tesseract(
     return resultado.stdout.decode("utf-8", errors="replace")
 
 
-def _campos_do_tsv(tsv: str) -> dict[str, Any]:
-    texto, cabecalho = ler_tsv(tsv)
+def _campos_da_pagina(texto: str, cabecalho: dict[str, str]) -> dict[str, Any]:
     try:
         campos = dict(campos_lidos_por_ocr(texto))
     except SemCamposOCR:
@@ -151,18 +152,28 @@ class ExtratorTesseract:
     def extrair(self, imagem: bytes) -> Mapping[str, Any]:
         executavel = _executavel_tesseract()
         limite = time.monotonic() + self.prazo
+        texto = self._ler_texto(executavel, imagem, limite)
+        ordem_incompativel = ordem_fiscal_incompativel(texto)
         try:
-            campos = dict(self._ler(executavel, imagem, limite))
+            campos = dict(campos_lidos_por_ocr(texto))
         except SemCamposOCR:
             campos = {}
-        if all(campos.get(campo) for campo in _CAMPOS_PARA_ENCERRAR):
+        if ordem_incompativel:
+            for nome in CAMPOS_ICMS:
+                campos.pop(nome, None)
+        tabela_incompleta = (
+            "cofins" in texto.casefold()
+            and "icms" in texto.casefold()
+            and not all(campos.get(c) for c in CAMPOS_ICMS)
+        )
+        if all(campos.get(campo) for campo in _CAMPOS_PARA_ENCERRAR) and not tabela_incompleta:
             return campos
 
         with Image.open(BytesIO(imagem)) as original:
             pode_reler = min(original.size) >= 320
         if pode_reler:
             try:
-                self._complementar(executavel, imagem, limite, campos)
+                self._complementar(executavel, imagem, limite, campos, ordem_incompativel)
             except SemCamposOCR:
                 pass
             except (TimeoutError, VlmIndisponivel):
@@ -172,19 +183,22 @@ class ExtratorTesseract:
             raise SemCamposOCR("Não foram identificados campos da fatura.")
         return campos
 
-    def _ler(self, executavel: str, imagem: bytes, limite: float) -> Mapping[str, Any]:
+    def _ler_texto(self, executavel: str, imagem: bytes, limite: float) -> str:
         if time.monotonic() >= limite:
             raise TimeoutError("A leitura OCR excedeu o prazo.")
         with Image.open(BytesIO(imagem)) as original:
             original.draft("L", (1900, 1900))
             original.thumbnail((1900, 1900))
             ImageOps.exif_transpose(original, in_place=True)
-            return campos_lidos_por_ocr(
-                _executar_tesseract(executavel, original.convert("L"), limite, "6")
-            )
+            return _executar_tesseract(executavel, original.convert("L"), limite, "6")
 
     def _complementar(
-        self, executavel: str, imagem: bytes, limite: float, campos: dict[str, Any]
+        self,
+        executavel: str,
+        imagem: bytes,
+        limite: float,
+        campos: dict[str, Any],
+        ordem_incompativel: bool,
     ) -> None:
         with Image.open(BytesIO(imagem)) as original:
             original.draft("L", (3200, 3200))
@@ -201,13 +215,20 @@ class ExtratorTesseract:
         realce = ImageOps.autocontrast(ImageChops.subtract(cinza, fundo, offset=232), cutoff=1)
         tsv = _executar_tesseract(executavel, realce, limite, "11", tsv=True)
         del cinza, fundo, realce
-        for campo, valor in _campos_do_tsv(tsv).items():
+        texto, cabecalho = ler_tsv(tsv)
+        ordem_incompativel = ordem_incompativel or ordem_fiscal_incompativel(texto)
+        for campo, valor in _campos_da_pagina(texto, cabecalho).items():
             fora_do_escopo = campo == "grupo_tarifario" and str(valor).lower() in {"b2", "b3", "b4"}
             if fora_do_escopo or campos.get(campo) in (None, "", []):
                 campos[campo] = valor
+        if ordem_incompativel:
+            for nome in CAMPOS_ICMS:
+                campos.pop(nome, None)
 
-        if not campos.get("consumo_kwh") and (consumo := consumo_em_colunas(tsv)):
-            campos["consumo_kwh"] = consumo
+        if not campos.get("consumo_kwh"):
+            consumo = consumo_em_colunas(tsv) or consumo_confirmado_na_tabela(tsv)
+            if consumo:
+                campos["consumo_kwh"] = consumo
 
         if not campos.get("grupo_tarifario"):
             grupo = reler_classificacao(
@@ -218,8 +239,23 @@ class ExtratorTesseract:
             if grupo:
                 campos["grupo_tarifario"] = grupo
 
-        if campos.get("mes_referencia") and campos.get("total"):
+        if not (campos.get("mes_referencia") and campos.get("total")):
+            self._reler_cabecalho(executavel, foto, tsv, limite, campos)
+
+        if ordem_incompativel:
             return
+        campos.update(
+            reler_tributos(
+                foto,
+                tsv,
+                lambda recorte: _executar_tesseract(executavel, recorte, limite, "6", tsv=True),
+                campos,
+            )
+        )
+
+    def _reler_cabecalho(
+        self, executavel: str, foto: Image.Image, tsv: str, limite: float, campos: dict[str, Any]
+    ) -> None:
         mes_lido = campos.get("mes_referencia")
         faixa = faixa_do_cabecalho(tsv, mes_lido)
         if faixa is None:
@@ -255,7 +291,7 @@ class ExtratorTesseract:
             "11" if mes_lido else "6",
             tsv=True,
         )
-        confirmados = _campos_do_tsv(trecho)
+        confirmados = _campos_da_pagina(*ler_tsv(trecho))
         self._completar_cabecalho(campos, confirmados)
 
     @staticmethod
