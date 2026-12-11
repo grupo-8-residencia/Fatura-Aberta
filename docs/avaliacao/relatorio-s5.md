@@ -4,10 +4,12 @@ Estado do código: `dev`. As mudanças descritas aqui entraram pelo PR #214 (`84
 seguintes da sprint; este texto foi revisto em 30/11/2026 sobre `da3ba2e`. Este relatório separa o
 que foi **verificado** (testes executados, com resultado) do que é **suposição** ou **pendência**.
 
-!!! warning "Gate da S5: medido em fotos sintéticas, decisão pendente"
-    Os seis campos-chave passaram em 40 fotos sintéticas com os dois modelos
-    ([acurácia da foto](acuracia-fotos.md)). As fotos reais não foram medidas, e a decisão do time
-    segue pendente (ver [Sprint S5](../sprints/s5.md)).
+!!! warning "Homologação com 40 fotos reais ainda aberta"
+    A rodada original da S5 usou 40 fotos sintéticas. Em 11/12/2026, o reteste local
+    das nove fotos de desenvolvimento conferiu mês e total com o impresso. A equipe
+    ainda precisa avaliar uma amostra independente para decidir a homologação.
+    [Resultados das nove fotos](#reteste-local-das-nove-fotos-b1-em-11122026) ·
+    [Protocolo de homologação](acuracia-fotos.md#amostra-de-homologacao)
 
 ## 1. Modalidades suportadas
 
@@ -284,3 +286,15 @@ blocos e relê recortes quando há rótulos reconhecíveis. Nas linhas de consum
 se a quantidade impressa nas duas cobranças coincide antes de aproveitá-la. A amostra
 orientou esses ajustes e continua reservada para desenvolvimento.
 [Protocolo de homologação das 40 fotos](acuracia-fotos.md#amostra-de-homologacao)
+
+Os dois PDFs do lote também passaram pela rota HTTP local. O PDF com texto devolveu
+seis campos-chave e cinco itens de cobrança. O PDF digitalizado de uma página voltou
+sem campos na primeira leitura a 1.900 pixels. A segunda leitura a 3.200 pixels
+recuperou o mês de referência e abriu o formulário com os campos restantes pendentes.
+
+No teste da preparação feita pelo Chromium, foram usados oito JPEGs originais e a
+conversão local da nona foto, que veio em HEIC. Com o JPEG de qualidade 0,92 usado
+pelo site, a API recuperou sete meses e sete totais e aceitou uma fatura para análise.
+Ao enviar os mesmos pixels como PNG, recuperou quatro meses e três totais e nenhuma
+fatura passou direto à análise. A versão publicada conserva a preparação em JPEG.
+Os resultados descrevem estas nove imagens de desenvolvimento.
