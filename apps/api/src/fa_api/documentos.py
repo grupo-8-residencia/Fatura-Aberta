@@ -46,7 +46,9 @@ def validar_foto(dados: bytes, *, max_pixels: int = MAX_PIXELS) -> None:
         raise ErroExtracao("O arquivo não contém uma imagem legível.") from erro
 
 
-def renderizar_pagina(dados: bytes, numero: int, prazo: float) -> bytes:
+def renderizar_pagina(
+    dados: bytes, numero: int, prazo: float, *, alta_resolucao: bool = False
+) -> bytes:
     """Renderiza uma página pelo Poppler, com resolução e tempo limitados."""
     executavel = shutil.which("pdftoppm")
     if executavel is None:
@@ -61,7 +63,7 @@ def renderizar_pagina(dados: bytes, numero: int, prazo: float) -> bytes:
                 str(numero),
                 "-singlefile",
                 "-scale-to",
-                "1900",
+                "3200" if alta_resolucao else "1900",
                 "-png",
                 "-",
             ],

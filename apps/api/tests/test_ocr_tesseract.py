@@ -396,6 +396,120 @@ def _pdf_digitalizado(paginas: int, rodape: str = "") -> str:
     return base64.b64encode(pdf.getvalue()).decode()
 
 
+@pytest.mark.parametrize("mes_recuperado", [True, False])
+def test_pdf_sem_campos_rele_pagina_unica_em_3200_no_prazo_original(
+    configurar: None, monkeypatch: pytest.MonkeyPatch, mes_recuperado: bool
+) -> None:
+    agora = 0.0
+    renderizacoes: list[tuple[str, float]] = []
+    prazos_ocr: list[float] = []
+
+    def renderizar(comando: list[str], **kw: Any) -> subprocess.CompletedProcess[bytes]:
+        nonlocal agora
+        assert comando[0] == "/bin/pdftoppm"
+        assert comando[1:5] == ["-f", "1", "-l", "1"]
+        renderizacoes.append((comando[comando.index("-scale-to") + 1], kw["timeout"]))
+        agora += 2
+        return subprocess.CompletedProcess(comando, 0, stdout=_imagem())
+
+    def extrair(leitor: documentos.ExtratorTesseract, _imagem: bytes) -> dict[str, str]:
+        nonlocal agora
+        prazos_ocr.append(leitor.prazo)
+        agora += 10
+        if len(prazos_ocr) == 2 and mes_recuperado:
+            return {"mes_referencia": "03/2026"}
+        raise SemCamposOCR("Página sem campos.")
+
+    monkeypatch.setattr(api_main, "TEMPO_MAXIMO_FOTO_SEGUNDOS", 35.0)
+    monkeypatch.setattr(api_main, "perf_counter", lambda: agora)
+    monkeypatch.setattr(subprocess, "run", renderizar)
+    monkeypatch.setattr(documentos.ExtratorTesseract, "extrair", extrair)
+    resposta = TestClient(api_main.app).post("/extrair", json={"pdf_base64": _pdf_digitalizado(1)})
+    assert renderizacoes == [("1900", 30.0), ("3200", 23.0)]
+    assert prazos_ocr == [33.0, 21.0]
+    assert resposta.status_code == 200
+    corpo = resposta.json()
+    assert corpo["fatura"] is None
+    if mes_recuperado:
+        assert corpo["motivo"] == "campos_pendentes"
+        assert corpo["candidata"]["mes_referencia"] == "03/2026"
+        assert corpo["candidata"]["total"] is None
+    else:
+        assert corpo["motivo"] == "extracao_falhou" and corpo["candidata"] is None
+
+
+@pytest.mark.parametrize(
+    ("campos", "motivo"),
+    [
+        ({"mes_referencia": "03/2026"}, "campos_pendentes"),
+        ({"grupo_tarifario": "B3"}, "fora_do_escopo"),
+    ],
+)
+def test_pdf_parcial_ou_fora_do_escopo_encerra_na_primeira_leitura(
+    configurar: None, monkeypatch: pytest.MonkeyPatch, campos: dict[str, str], motivo: str
+) -> None:
+    chamadas = []
+
+    def renderizar(_dados: bytes, numero: int, _prazo: float) -> bytes:
+        chamadas.append(numero)
+        return _imagem()
+
+    monkeypatch.setattr(api_main, "renderizar_pagina", renderizar)
+    monkeypatch.setattr(documentos.ExtratorTesseract, "extrair", lambda *_: campos)
+    r = TestClient(api_main.app).post("/extrair", json={"pdf_base64": _pdf_digitalizado(1)})
+    assert r.status_code == 200 and r.json()["motivo"] == motivo
+    assert chamadas == [1]
+
+
+def test_pdf_sem_campos_e_sem_tempo_nao_renderiza_novamente(
+    configurar: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    agora = 0.0
+    chamadas = []
+
+    def renderizar(_dados: bytes, numero: int, _prazo: float) -> bytes:
+        chamadas.append(numero)
+        return _imagem()
+
+    def extrair(leitor: documentos.ExtratorTesseract, _imagem: bytes) -> dict[str, str]:
+        nonlocal agora
+        agora += leitor.prazo
+        raise SemCamposOCR("Página sem campos.")
+
+    monkeypatch.setattr(api_main, "perf_counter", lambda: agora)
+    monkeypatch.setattr(api_main, "renderizar_pagina", renderizar)
+    monkeypatch.setattr(documentos.ExtratorTesseract, "extrair", extrair)
+    r = TestClient(api_main.app).post("/extrair", json={"pdf_base64": _pdf_digitalizado(1)})
+    assert r.status_code == 504 and chamadas == [1]
+
+
+def test_pdf_de_duas_paginas_com_uma_imagem_nao_rele_em_alta_resolucao(
+    configurar: None, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pdf = BytesIO()
+    canvas = Canvas(pdf)
+    canvas.drawImage(ImageReader(BytesIO(_imagem())), 10, 10, width=100, height=100)
+    canvas.showPage()
+    canvas.drawString(10, 10, "Documento digitalizado")
+    canvas.save()
+    chamadas = []
+
+    def renderizar(_dados: bytes, numero: int, _prazo: float) -> bytes:
+        chamadas.append(numero)
+        return _imagem()
+
+    def sem_campos(*_: object) -> dict[str, str]:
+        raise SemCamposOCR("Página sem campos.")
+
+    monkeypatch.setattr(api_main, "renderizar_pagina", renderizar)
+    monkeypatch.setattr(documentos.ExtratorTesseract, "extrair", sem_campos)
+    r = TestClient(api_main.app).post(
+        "/extrair", json={"pdf_base64": base64.b64encode(pdf.getvalue()).decode()}
+    )
+    assert r.status_code == 200 and r.json()["motivo"] == "extracao_falhou"
+    assert chamadas == [1]
+
+
 @pytest.mark.parametrize(("numero", "rodape"), [(2, ""), (5, ""), (2, "Documento digitalizado")])
 def test_digitalizado_acha_fatura_em_outra_pagina_com_um_prazo(
     configurar: None, monkeypatch: pytest.MonkeyPatch, numero: int, rodape: str
