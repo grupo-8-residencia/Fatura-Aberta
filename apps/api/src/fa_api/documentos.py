@@ -10,6 +10,7 @@ from typing import Any
 
 from PIL import Image, ImageChops, ImageFilter, ImageOps
 
+from fa_api.celulas_ocr import reler_celulas
 from fa_api.regioes_ocr import consumo_em_colunas, reler_classificacao
 from fa_extracao import ErroExtracao, VlmIndisponivel, formato_da_imagem
 from fa_extracao.ocr import SemCamposOCR, campos_lidos_por_ocr
@@ -220,6 +221,16 @@ class ExtratorTesseract:
         mes_lido = campos.get("mes_referencia")
         faixa = faixa_do_cabecalho(tsv, mes_lido)
         if faixa is None:
+            # Com uma única âncora, exige dois rótulos na releitura antes de usar suas células.
+            confirmados = reler_celulas(
+                foto,
+                tsv,
+                {"mes_referencia", "total"},
+                lambda recorte, modo, tabular: _executar_tesseract(
+                    executavel, recorte, limite, modo, tsv=tabular
+                ),
+            )
+            self._completar_cabecalho(campos, confirmados)
             return
         x1, y1, x2, y2 = faixa
         recorte = foto.crop(
@@ -243,6 +254,10 @@ class ExtratorTesseract:
             tsv=True,
         )
         confirmados = _campos_do_tsv(trecho)
+        self._completar_cabecalho(campos, confirmados)
+
+    @staticmethod
+    def _completar_cabecalho(campos: dict[str, Any], confirmados: Mapping[str, Any]) -> None:
         # As duas leituras precisam descrever o mesmo quadro da conta.
         if any(
             str(campos[campo]).lstrip("0").replace(".", "")
