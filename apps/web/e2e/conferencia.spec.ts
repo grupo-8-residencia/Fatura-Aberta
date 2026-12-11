@@ -18,7 +18,9 @@ test("acessa as checagens e opera os filtros recolhidos pelo teclado no celular"
   await filtros.press("Enter");
   await filtros.press("Tab");
   await expect(busca).toBeFocused();
-  await busca.fill("ICMS");
+  const titulo = page.locator(".decision-card h3").first();
+  const termo = await titulo.innerText();
+  await busca.fill(termo);
   const ativos = page.getByRole("button", { name: "Busca e filtros ativos" });
   await ativos.press("Space");
   await expect(busca).toBeHidden();
@@ -31,7 +33,6 @@ test("acessa as checagens e opera os filtros recolhidos pelo teclado no celular"
   await atalho.press("Enter");
   await expect(page.locator("#decisoes-titulo")).toBeFocused();
   await expect(page.locator(".decisions-section > .aviso-conformidade")).toBeInViewport({ ratio: 1 });
-  const titulo = page.locator(".decision-card h3").first();
   await expect(titulo).toBeInViewport({ ratio: 1 });
   expect(await titulo.evaluate((elemento) => {
     const caixa = elemento.getBoundingClientRect();
@@ -40,7 +41,7 @@ test("acessa as checagens e opera os filtros recolhidos pelo teclado no celular"
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(atalho).toBeHidden();
   await expect(busca).toBeVisible();
-  await expect(busca).toHaveValue("ICMS");
+  await expect(busca).toHaveValue(termo);
   await expect(page.locator(".level-legend")).toBeVisible();
 });
 
