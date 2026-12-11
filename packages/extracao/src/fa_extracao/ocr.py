@@ -45,6 +45,7 @@ _CONSUMO_ITEM = re.compile(
     rf"(?m)^[ \t|]*consumo[ \t]*[-–][ \t]*(tusd|te)[ \t|]+kwh[ \t.|]+({_NUMERO})"
     r"[ \t|]+\d+[,.]\d{3,}"
 )
+_ITEM_CONSUMO_NF3E = re.compile(r"consumo[ \t]*[-–][ \t]*(?:tusd|te)", re.I)
 _ICMS_EM_COLUNAS = re.compile(
     rf"(?m)\bicms[ \t|]+({_MOEDA})[ \t|]+(\d{{1,2}},\d{{2}})"
     rf"[ \t|]+({_MOEDA})[ \t|]*$"
@@ -160,16 +161,27 @@ def _completar_layout(texto: str, parcial: dict[str, Any]) -> None:
         parcial.setdefault("valor_icms", tributos[0][3])
 
     medidores = list(layout.medidor.finditer(texto))
-    if not medidores:
-        return
-    parcial["medidores"] = [
-        {"leitura_anterior": m[1], "leitura_atual": m[2], "constante": m[3]} for m in medidores
-    ]
-    parcial.setdefault(
-        "consumo_kwh", _br(sum((_decimal(m[4]) for m in medidores), start=Decimal(0)))
-    )
+    if medidores:
+        parcial["medidores"] = [
+            {"leitura_anterior": m[1], "leitura_atual": m[2], "constante": m[3]} for m in medidores
+        ]
+        parcial.setdefault(
+            "consumo_kwh", _br(sum((_decimal(m[4]) for m in medidores), start=Decimal(0)))
+        )
     if "itens" not in parcial:
-        parcial["itens"] = [_item(item) for item in _itens(texto)]
+        itens = _itens(texto)
+        if not medidores:
+            # Sem a tabela do medidor, reconhece apenas as linhas NF3e com rótulo,
+            # unidade e oito colunas numéricas. Uma leitura isolada não identifica uma cobrança.
+            itens = [
+                item
+                for item in itens
+                if _ITEM_CONSUMO_NF3E.fullmatch(item.descricao)
+                and item.unidade == "kWh"
+                and item.tarifa_sem_tributos is not None
+            ]
+        if itens:
+            parcial["itens"] = [_item(item) for item in itens]
 
 
 def _completar_campos_da_foto(texto: str, parcial: dict[str, Any]) -> None:
