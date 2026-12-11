@@ -39,6 +39,29 @@ def test_lista_so_imagens_em_ordem(tmp_path: Path) -> None:
     assert [f.name for f in _fotos(tmp_path)] == ["foto-01.jpg", "foto-02.PNG"]
 
 
+def test_rejeita_ids_repetidos_antes_de_ler_ou_sobrescrever_arquivos(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    fotos = [tmp_path / "id-ficticio.jpg", tmp_path / "id-ficticio.png"]
+    with pytest.raises(ValueError, match="IDs de foto repetidos"):
+        ef.extrair_todas(fotos, _Extrator())
+    with pytest.raises(ValueError, match="IDs de foto repetidos"):
+        ef.gabarito_modelo([foto.stem for foto in fotos])
+
+    for foto in fotos:
+        foto.touch()
+    saida = tmp_path / "avaliacao"
+    saida.mkdir()
+    gabarito = saida / "gabarito-modelo.json"
+    gabarito.write_text("preservar", encoding="utf-8")
+    assert ef.main([str(tmp_path), "--saida", str(saida), "--gabarito-modelo"]) == 2
+    erro = capsys.readouterr().err
+    assert "IDs de foto repetidos" in erro
+    assert "id-ficticio" not in erro
+    assert gabarito.read_text(encoding="utf-8") == "preservar"
+    assert not (saida / "previsto.json").exists()
+
+
 def test_extrai_todas_e_falha_conta_como_vazia(tmp_path: Path) -> None:
     previsto, meta = ef.extrair_todas(_fotos(tmp_path), _Extrator())
 
