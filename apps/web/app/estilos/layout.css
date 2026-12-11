@@ -693,6 +693,19 @@
 }
 
 @media (max-width: 899px) {
+  .site-header[data-destino="conferencia"] .header-content {
+    gap: 0 12px;
+    padding-block: 4px;
+  }
+
+  .site-header[data-destino="conferencia"] .header-actions {
+    gap: 4px;
+  }
+
+  .site-header[data-destino="conferencia"] .button--ghost {
+    padding-inline: 8px;
+  }
+
   .primary-navigation {
     padding-left: var(--area-esquerda);
     padding-right: var(--area-direita);

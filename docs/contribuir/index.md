@@ -17,8 +17,8 @@ gitGraph
 
 | Branch | Para quê | Sai de | Volta por PR para |
 |---|---|---|---|
-| `main` | Estável e publicado (o site de documentação sai daqui) | | só recebe `dev` ou `hotfix/*` |
-| `dev` | Integração do trabalho da sprint. **Branch padrão do repositório** | | `main` (release) |
+| `main` | Branch padrão e origem da publicação do site de documentação | | só recebe `dev` ou `hotfix/*` |
+| `dev` | Integração do trabalho da sprint | | `main` (release) |
 | `tipo/numero-da-issue-descricao` | Uma issue (ex.: `feat/12-motor-icms`) | `dev` | `dev` (squash) |
 | `hotfix/numero-da-issue-descricao` | Correção urgente em algo já na `main` | `main` | `main` e depois `main` → `dev` |
 
@@ -27,7 +27,7 @@ gitGraph
 1. Pegue uma **issue** do board (ou abra uma com o template `tarefa`, `experimento` ou `bug`).
 2. Crie a branch **a partir da `dev`**: `git switch dev && git pull && git switch -c feat/12-motor-icms`.
 3. Faça commits pequenos no padrão [Conventional Commits em português](convencoes.md).
-4. Abra um **PR pequeno para a `dev`** que fecha a issue (`Closes #12`, que funciona porque a `dev` é a branch padrão).
+4. Abra um **PR pequeno para a `dev`** e inclua `Refs #12` na descrição. Quando os critérios de aceite forem atendidos, inclua `Closes #12` no PR de release para a `main` para que o GitHub encerre a issue ao integrar a release.
 5. O **par de revisão** da frente revisa. Um code owner precisa aprovar e o CI precisa estar verde.
 6. Mudou `packages/contratos/`? Use a label `contrato` para classificação: o status check obrigatório `contratos-aprovacoes` exige **2 aprovações humanas distintas no `HEAD` atual**.
 7. Merge com **squash** na `dev`. Nunca há push direto na `dev` nem na `main`.

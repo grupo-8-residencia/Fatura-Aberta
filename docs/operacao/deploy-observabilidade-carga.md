@@ -221,6 +221,15 @@ fornecido pelo Render. Em um workspace sem meio de pagamento, exceder as cotas
 gratuitas pode suspender temporariamente o serviço ou os novos builds. A
 instância também hiberna após inatividade.
 
+Para atualizar o serviço existente, confira em **Settings** qual branch está
+vinculada e, em **Events**, se o merge já iniciou um deploy da revisão desejada.
+Se o deploy já estiver em curso, aguarde **Live**. Se for manual e a revisão
+validada estiver no topo da branch vinculada, autentique a CLI com `render login`
+e execute `render deploys create srv-dc86lcs0916s73aqr43g --wait --confirm`.
+Se a branch apontar para outro commit, use `--commit` com o SHA completo
+validado. O painel mostra o histórico de deploys e a revisão ativa.
+[Opções de deploy do Render](https://render.com/docs/deploys)
+
 Para testar com os mesmos limites de CPU e memória:
 
 ```bash
@@ -229,8 +238,20 @@ docker run --rm --name fatura-aberta-render \
   --cpus=0.1 --memory=512m -p 127.0.0.1:3415:10000 fatura-aberta-render:local
 ```
 
-Com o serviço ativo, confira `/api/ready` e teste foto, PDF digitalizado, PDF
-com texto e conferência com dados sintéticos. Avalie a precisão da extração no
+Depois que o serviço estiver ativo, execute os comandos em Bash com Git, curl, jq e uv na raiz do checkout validado.
+O primeiro compara o commit em execução com o local. O segundo confere se todas as capacidades
+estão disponíveis. O último testa a API com dados sintéticos, incluindo o PDF híbrido com capa.
+
+```bash
+set -euo pipefail
+base=https://fatura-aberta.onrender.com/api
+curl -fsS --max-time 120 "$base/saude" | jq -e --arg sha "$(git rev-parse HEAD)" '.revisao == $sha'
+curl -fsS --max-time 120 "$base/ready" | jq -e '.status == "ok" and ([.capacidades.tarifas, .capacidades.corpus, .capacidades.foto, .capacidades.pdf_digitalizado] | all(. == true))'
+FA_API_BASE_URL="$base" uv run --locked python scripts/smoke_api_container.py --ocr
+```
+
+Na interface, abra **Fatura**, siga para **Ajuda** e confira se os controles **Voltar** e
+**Avançar** do navegador restauram essas telas. Avalie a precisão da extração no
 ambiente real conforme o [protocolo de acurácia](../avaliacao/acuracia-fotos.md)
 antes de declarar concluída a homologação com faturas reais.
 
@@ -388,10 +409,10 @@ usou três perguntas sintéticas e mede o funcionamento do caminho autenticado.
    formulário. Confira o manifesto, o service worker e o fallback offline.
    Depois execute o teste de carga e a revisão de logs acima.
 
-Na demonstração pública, use apenas dados sintéticos. Os valores digitados
-são enviados à API no Render. Câmera e PDF digitalizado exigem um Ollama
-privado e capacidade compatível de processamento. Confirme essa capacidade
-antes de ativar a prontidão estrita.
+Na demonstração com dois serviços, os valores digitados eram enviados à API no
+Render. A leitura de imagens via Ollama dependia de um servidor privado com o
+modelo de visão instalado. No serviço único atual, o Tesseract processa fotos e
+PDFs digitalizados dentro do contêiner. Use dados sintéticos na demonstração.
 Configure segredos somente no painel do provedor, nunca em `NEXT_PUBLIC_*`
 nem no Git.
 

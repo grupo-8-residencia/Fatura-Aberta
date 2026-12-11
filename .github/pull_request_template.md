@@ -4,7 +4,8 @@
 
 <!-- Uma ou duas frases. -->
 
-Closes #
+<!-- Na integração para dev, referencie a issue. Na release ou no hotfix para main, use Closes #N para encerrar uma issue com os critérios de aceite atendidos. -->
+Refs #
 
 ## Checklist
 
