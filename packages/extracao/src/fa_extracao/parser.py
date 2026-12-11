@@ -58,7 +58,8 @@ def _itens(texto: str) -> list[ItemFatura]:
     itens = []
     for achado in _LINHA_ITEM.finditer(anonimizar(texto)):
         descricao = " ".join(achado["desc"].split())
-        if descricao.lower() in _NAO_ITENS or MARCA in descricao:
+        rotulo = re.sub(r"[ \t]*\(?r\$\)?[ \t]*:?[ \t]*$", "", descricao.casefold()).rstrip(": ")
+        if rotulo in _NAO_ITENS or MARCA in descricao:
             continue
         numeros = re.findall(_NUMERO, achado["nums"])
         if achado["unid"] and len(numeros) >= 3:

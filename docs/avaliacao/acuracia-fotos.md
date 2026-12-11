@@ -1,11 +1,14 @@
 # Acurácia por campo da leitura de foto (S5, #41)
 
-Gate da S5: **acerto ≥ 90% em cada campo-chave, em 40 fotos**. Se algum campo-chave ficar abaixo,
-o plano de contingência é OCR mais formulário de confirmação.
+**A homologação com fotos reais está aberta.** A equipe precisa de pelo menos **40 fotos
+avaliáveis reservadas para validação**, com **90% de acerto em cada um dos seis campos-chave**.
+O serviço usa Tesseract e apresenta a leitura para conferência antes da análise.
 
-> **Situação:** medição feita em 27/11/2026 com **40 fotos sintéticas** (não reais) e dois modelos
-> de visão locais. Os seis campos-chave passaram nos dois modelos. A decisão do time segue pendente
-> (ver abaixo). As 7 fotos reais continuam fora do repositório e não entraram nesta medição.
+Em 27/11/2026, a avaliação de dois modelos de visão usou 40 fotos sintéticas. A coleta
+inicial da S2 registrou sete fotos reais. O lote privado de 16 arquivos, triado depois
+para o ensaio com até nove fotos candidatas, foi reservado para desenvolvimento e
+contribui com **zero fotos** para a homologação independente.
+[Reteste local das nove fotos B1](relatorio-s5.md#reteste-local-das-nove-fotos-b1-em-11122026)
 
 ## O que é medido
 
@@ -35,15 +38,32 @@ A F4 mantém metas internas mais estritas para referência futura. [Métricas da
 "bandeira em vigor" de `INFORMAÇÕES IMPORTANTES`, que em várias fotos diverge (ver o mapa do layout
 em [F4](../frentes/f4.md)). O prompt do modelo pede a mesma coisa.
 
-## Amostra
+## Amostra de homologação
 
-- **Meta:** 40 fotos de faturas Neoenergia Brasília B1, com termo de consentimento (F1).
-- **Hoje:** 7 fotos recebidas na coleta da S2.
-- **Como completar:** pedir mais fotos à F1. Se não houver faturas novas a tempo, completar com
-  novas fotos das mesmas faturas variando luz, ângulo, distância e papel dobrado. Nesse caso o
-  relatório declara quantas faturas distintas há, porque fotos da mesma fatura não são
-  independentes, e mostra o acerto também por fatura.
-- Fotos fora do escopo (outra distribuidora, outro grupo, captura de tela) não entram.
+1. **Selecione o lote com a F1.** Reúna pelo menos 40 fotos da primeira página de faturas
+   residenciais B1 da Neoenergia Brasília, no leiaute vigente desde maio de 2026.
+   Reserve faturas que ficaram fora dos ajustes do OCR. Prefira uma foto por fatura e varie
+   iluminação, enquadramento e aparelho. Se a mesma fatura da amostra for fotografada mais de
+   uma vez, registre quantas faturas distintas há e apresente também os resultados por fatura.
+   Recortes, reenvios e conversões do mesmo arquivo contam uma única vez.
+2. **Registre a origem em ambiente privado.** A F1 vincula cada foto à respectiva autorização
+   de uso e atribui um identificador neutro, único mesmo quando muda a extensão do arquivo.
+   Separe PDFs, capturas de tela e contas de outros grupos ou distribuidoras. Mantenha uma
+   cópia original para conferência e a relação privada entre foto, fatura e autorização.
+3. **Confira o gabarito antes de consultar as previsões.** Transcreva distribuidora, mês
+   de referência, consumo em kWh, total a pagar, bandeira efetivamente cobrada e alíquota do
+   ICMS em porcentagem. Anote também os itens que serão avaliados separadamente. Marque
+   `null` se o valor estiver ausente ou ilegível e registre o motivo no controle privado.
+4. **Congele a revisão do OCR e o gabarito.** Registre o commit do programa e a versão do
+   Tesseract. Execute os comandos abaixo e compare a saída antes de qualquer correção pelo
+   formulário. Uma foto usada para ajustar o leitor passa a integrar o lote de desenvolvimento.
+
+Para cada campo, divida o número de acertos pelo número de fotos em que o gabarito traz
+um valor verificável. Quando esse valor existe, a previsão ausente ou incorreta conta como
+erro. Um campo ausente em todo o gabarito fica sem evidência e impede a aprovação.
+**36 acertos em 40** atendem aos 90% para um campo avaliável nas 40 fotos. Se a bandeira
+estiver legível em somente 30, por exemplo, o critério desse campo será **27/30**.
+Registre os seis denominadores e a quantidade de fotos com pelo menos um campo avaliável.
 
 ## Como rodar (local, fora do Git)
 

@@ -249,3 +249,16 @@ def test_endereco_com_numero_decimal_nao_vira_linha(linhas_fatura: LinhasFatura)
     fatura = parse_texto("\n".join(linhas))
     assert all("QUADRA" not in i.descricao for i in fatura.itens)
     assert sum(i.valor for i in fatura.itens) == Decimal("130.40")
+
+
+@pytest.mark.parametrize(
+    "rotulo", ["TOTAL A PAGAR (R$)", "TOTAL A PAGAR R$:", "TOTAL DA FATURA (R$)"]
+)
+def test_total_impresso_com_unidade_nao_duplica_cobrancas(
+    linhas_fatura: LinhasFatura, rotulo: str
+) -> None:
+    linhas = linhas_fatura("06/2026")
+    linhas.append(f"{rotulo} 130,40")
+    itens = parse_texto("\n".join(linhas)).itens
+    assert sum(item.valor for item in itens) == Decimal("130.40")
+    assert all(not item.descricao.lower().startswith("total") for item in itens)

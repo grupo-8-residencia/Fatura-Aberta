@@ -753,11 +753,19 @@ def _falha(
 
 
 class _FalhaExtracao(Exception):
-    def __init__(self, mensagem: str, motivo: str, paginas_ocr: tuple[int, ...] = ()) -> None:
+    def __init__(
+        self,
+        mensagem: str,
+        motivo: str,
+        paginas_ocr: tuple[int, ...] = (),
+        *,
+        pagina_unica: bool = False,
+    ) -> None:
         super().__init__(motivo)
         self.mensagem = mensagem
         self.motivo = motivo
         self.paginas_ocr = paginas_ocr
+        self.pagina_unica = pagina_unica
 
 
 def _extrair_fatura(dados: bytes) -> Fatura:
@@ -790,7 +798,12 @@ def _extrair_fatura(dados: bytes) -> Fatura:
         if contem_instrucao_controle(texto):
             raise _FalhaExtracao(MSG_ENTRADA_BLOQUEADA, "instrucao_controle")
         if not texto.strip():
-            raise _FalhaExtracao(MSG_PDF_SEM_TEXTO, "pdf_sem_texto", tuple(range(1, paginas + 1)))
+            raise _FalhaExtracao(
+                MSG_PDF_SEM_TEXTO,
+                "pdf_sem_texto",
+                tuple(range(1, paginas + 1)),
+                pagina_unica=paginas == 1,
+            )
         # Cabeçalhos independentes podem pertencer a contas diferentes (até no mesmo mês).
         if (
             sum(
@@ -811,7 +824,9 @@ def _extrair_fatura(dados: bytes) -> Fatura:
                 if OCR_PDF
                 else ()
             )
-            raise _FalhaExtracao(MSG_EXTRACAO_FALHOU, "extracao_falhou", imagens) from erro
+            raise _FalhaExtracao(
+                MSG_EXTRACAO_FALHOU, "extracao_falhou", imagens, pagina_unica=paginas == 1
+            ) from erro
     except (
         PyPdfError,
         ValueError,
@@ -864,7 +879,9 @@ async def extrair(pedido: PedidoExtracao, response: Response) -> RespostaExtraca
             )
         except _FalhaExtracao as erro:
             if OCR_PDF and erro.paginas_ocr:
-                return await _ler_por_visao(dados, paginas=erro.paginas_ocr)
+                return await _ler_por_visao(
+                    dados, paginas=erro.paginas_ocr, pagina_unica=erro.pagina_unica
+                )
             if erro.motivo == "pdf_muitas_paginas":
                 response.status_code = 422
             return RespostaExtracao(erro=erro.mensagem, motivo=erro.motivo)
@@ -938,7 +955,9 @@ def _prazo_restante(limite: float) -> float:
     return restante
 
 
-def _ler_imagem(dados: bytes, paginas: tuple[int, ...], limite: float) -> RespostaExtracao:
+def _ler_imagem(
+    dados: bytes, paginas: tuple[int, ...], limite: float, *, pagina_unica: bool = False
+) -> RespostaExtracao:
     if not paginas:
         try:
             max_pixels = MAX_PIXELS_TESSERACT if LEITOR_IMAGEM == "tesseract" else MAX_PIXELS
@@ -964,14 +983,23 @@ def _ler_imagem(dados: bytes, paginas: tuple[int, ...], limite: float) -> Respos
             )
         ):
             parcial = pagina
+    if parcial is None and pagina_unica and LEITOR_IMAGEM == "tesseract":
+        imagem = renderizar_pagina(
+            dados, 1, min(_prazo_restante(limite), 30.0), alta_resolucao=True
+        )
+        return _resposta_da_foto(imagem, _prazo_restante(limite))
     return parcial or RespostaExtracao(erro=MSG_EXTRACAO_FALHOU, motivo="extracao_falhou")
 
 
-async def _ler_por_visao(dados: bytes, *, paginas: tuple[int, ...] = ()) -> RespostaExtracao:
+async def _ler_por_visao(
+    dados: bytes, *, paginas: tuple[int, ...] = (), pagina_unica: bool = False
+) -> RespostaExtracao:
     limite = perf_counter() + TEMPO_MAXIMO_FOTO_SEGUNDOS
     try:
         return await _com_vaga_documento(
-            lambda: asyncio.to_thread(_ler_imagem, dados, paginas, limite),
+            lambda: asyncio.to_thread(
+                _ler_imagem, dados, paginas, limite, pagina_unica=pagina_unica
+            ),
             TEMPO_MAXIMO_FOTO_SEGUNDOS,
             _VAGAS_FOTO,
         )
