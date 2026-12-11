@@ -27,18 +27,18 @@ O diagrama do fluxo está em <https://grupo-8-residencia.github.io/Fatura-Aberta
 
 | Branch | Para quê | Sai de | Volta por PR para |
 |---|---|---|---|
-| `main` | Estável e publicado (o site de documentação sai daqui) | | só recebe `dev` ou `hotfix/*` |
-| `dev` | Integração do trabalho da sprint. **Branch padrão do repositório** | | `main` (release) |
+| `main` | Branch padrão e origem da publicação do site de documentação | | só recebe `dev` ou `hotfix/*` |
+| `dev` | Integração do trabalho da sprint | | `main` (release) |
 | `tipo/numero-da-issue-descricao` | Uma issue (ex.: `feat/12-motor-icms`) | `dev` | `dev` (squash) |
 | `hotfix/numero-da-issue-descricao` | Correção urgente em algo já na `main` | `main` | `main` e depois `main` → `dev` |
 
 - **Release:** no fim de cada sprint, depois do gate, um PR `dev` → `main` com o título `release: S2`, **merge commit** (sem squash) e, depois do merge, a tag `sprint-2`.
-- **`Closes #12`** fecha a issue quando o PR entra na `dev`, porque ela é a branch padrão.
+- Referencie a issue no PR para a `dev` com `Refs #12`. Para o fechamento automático, inclua `Closes #12` no PR de release para a `main` quando os critérios de aceite estiverem atendidos.
 - **Nunca há push direto** em `main` nem em `dev`. O CI recusa PR para a `main` que não venha da `dev` ou de `hotfix/*`.
 
 ## Pull requests
 
-- Pequenos, focados, e que fecham a issue: `Closes #12`.
+- Mantenha cada PR pequeno e vinculado à issue correspondente.
 - O **par de revisão** da frente revisa; um **code owner** precisa aprovar (ver `.github/CODEOWNERS` e a tabela em `docs/frentes/`).
 - O CI precisa estar verde: lint, `mypy`, bloqueio de PDF e imagens, testes por pasta, gitleaks e, quando `docs/` muda, `mkdocs build --strict`.
 - PR que altera `packages/contratos/` exige o status check `contratos-aprovacoes`, que verifica duas aprovações humanas distintas no commit `HEAD` atual.

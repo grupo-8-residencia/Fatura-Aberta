@@ -5,7 +5,7 @@ Mudanças neste pacote exigem 2 aprovações (ver CONTRIBUTING.md) e a label `co
 
 from fa_contratos.achado import Achado, Categoria, Nivel, categoria_derivada
 from fa_contratos.citacao import Citacao
-from fa_contratos.fatura import Fatura, ItemFatura, Medidor, distribuidora_brasilia
+from fa_contratos.fatura import ConsumoMensal, Fatura, ItemFatura, Medidor, distribuidora_brasilia
 from fa_contratos.registro import RegistroAuditavel
 
 __version__ = "1.1.0"
@@ -16,6 +16,7 @@ __all__ = [
     "Achado",
     "Categoria",
     "Citacao",
+    "ConsumoMensal",
     "Fatura",
     "ItemFatura",
     "Medidor",

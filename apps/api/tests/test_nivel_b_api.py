@@ -64,7 +64,7 @@ def test_tusd_te_divergente_gera_nivel_b_com_citacao() -> None:
     assert tusd["citacoes"], "nível B sem abstenção exige citação da tabela"
 
 
-def test_bandeira_sempre_abstem_no_nivel_b() -> None:
+def test_sem_linha_de_bandeira_informa_referencia_mensal_e_abstem() -> None:
     corpo = (
         TestClient(app)
         .post("/analisar", json=_fatura(date(2026, 6, 1), "0.42392", "0.40280"))
@@ -72,11 +72,8 @@ def test_bandeira_sempre_abstem_no_nivel_b() -> None:
     )
     bandeira = next(a for a in _b(corpo["achados"]) if a["item"] == "Bandeira tarifária")
     assert bandeira["abstencao"] is True
-    assert "não é conferida nesta versão" in bandeira["descricao"]
-    assert (
-        "não foi possível confirmar sua compatibilidade nem identificar divergência"
-        in bandeira["descricao"]
-    )
+    assert "amarela para 06/2026" in bandeira["descricao"]
+    assert "rateio do ciclo" in bandeira["descricao"]
 
 
 def test_outubro_de_2026_abstem_no_tusd() -> None:
@@ -141,7 +138,7 @@ def test_perguntar_com_fatura_devolve_o_nivel_b_em_achados_motor() -> None:
         (
             "Qual o valor da tarifa de bandeira?",
             "Bandeira tarifária",
-            "não é conferida nesta versão",
+            "amarela para 06/2026",
             True,
         ),
     ],
@@ -195,3 +192,106 @@ def test_analisar_devolve_categoria_e_registro_nos_achados() -> None:
     tusd = next(a for a in _b(corpo["achados"]) if a["item"] == "Tarifa TUSD+TE")
     assert tusd["registro"]["regra_aplicada"].startswith("B1")
     assert tusd["registro"]["data_consulta"] is not None
+
+
+@pytest.mark.parametrize(
+    ("rota", "distribuidora", "grupo"),
+    [
+        (rota, nome, grupo)
+        for rota in ["/analisar", "/perguntar"]
+        for nome, grupo in [("Neoenergia Pernambuco", "B1"), ("Neoenergia Brasília", "B3")]
+    ],
+)
+def test_api_recusa_fatura_fora_da_area_suportada(
+    rota: str, distribuidora: str, grupo: str
+) -> None:
+    dados = _fatura(date(2026, 6, 1), "0.42", "0.40")
+    dados.update(distribuidora=distribuidora, grupo_tarifario=grupo)
+    pedido = dados if rota == "/analisar" else {"pergunta": "A tarifa confere?", "fatura": dados}
+    r = TestClient(app).post(rota, json=pedido)
+    assert r.status_code == 422 and "Neoenergia Brasília do grupo B1" in r.json()["detail"]
+
+
+@pytest.mark.parametrize(
+    ("preco", "categoria"), [("0.01885", "compativel"), ("0.02885", "divergencia_identificada")]
+)
+def test_bandeira_com_patamar_impresso_so_confere_preco_unitario(
+    preco: str, categoria: str
+) -> None:
+    dados = _fatura(date(2026, 6, 1), "0.42392", "0.40280")
+    dados["bandeira"] = "Amarela"
+    dados["itens"].append(
+        {
+            "descricao": "Adicional Bandeira Amarela",
+            "unidade": "kWh",
+            "tarifa": "0.04",
+            "tarifa_sem_tributos": preco,
+            "valor": "4.00",
+        }
+    )
+    corpo = TestClient(app).post("/analisar", json=dados).json()
+    achado = next(a for a in _b(corpo["achados"]) if a["item"] == "Bandeira tarifária")
+    assert achado["categoria"] == categoria and not achado["abstencao"]
+    assert achado["valor_esperado"] == "0.01885"
+    assert achado["registro"]["data_consulta"] == "2026-12-10"
+    assert achado["citacoes"][0]["vigencia_fim"] == "2026-06-30"
+    assert "total e o rateio do ciclo" in achado["descricao"]
+
+
+@pytest.mark.parametrize(
+    ("mes", "descricao", "preco", "especial"),
+    [
+        ("2026-06-01", "Adicional Bandeira Amarela", None, False),
+        ("2026-06-01", "Adicional Bandeira Amarela", "0.02", False),
+        ("2026-06-01", "Adicional Bandeira Vermelha P1", "0.04463", False),
+        ("2026-06-01", "Adicional Bandeira Amarela", "0.01885", True),
+        ("2027-01-01", "Adicional Bandeira Verde", "0", False),
+    ],
+)
+def test_bandeira_com_dados_insuficientes_abstem(
+    mes: str, descricao: str, preco: str | None, especial: bool
+) -> None:
+    dados = _fatura(date.fromisoformat(mes), "0.42392", "0.40280")
+    dados["bandeira"] = None
+    dados["itens"].append(
+        {"descricao": descricao, "unidade": "kWh", "tarifa_sem_tributos": preco, "valor": "3.00"}
+    )
+    if especial:
+        dados["itens"].append({"descricao": "Desconto Tarifa Social", "valor": "-1.00"})
+    corpo = TestClient(app).post("/analisar", json=dados).json()
+    achado = next(a for a in _b(corpo["achados"]) if a["item"] == "Bandeira tarifária")
+    assert achado["abstencao"] and achado["valor_esperado"] is None
+
+
+def test_fim_de_vigencia_sem_tabela_seguinte_nao_aplica_tarifa_ao_mes_inteiro() -> None:
+    dados = _fatura(date(2027, 10, 1), "0.45347", "0.38082")
+    corpo = TestClient(app).post("/analisar", json=dados).json()
+    tarifa = next(a for a in _b(corpo["achados"]) if a["item"] == "Tarifa TUSD+TE")
+    assert tarifa["abstencao"] and tarifa["citacoes"][0]["vigencia_fim"] == "2027-10-21"
+
+
+def test_bandeira_do_comunicado_de_dezembro_traz_fonte_propria() -> None:
+    dados = _fatura(date(2026, 12, 1), "0.45347", "0.38082")
+    dados["itens"].append(
+        {"descricao": "Bandeira verde", "unidade": "kWh", "tarifa_sem_tributos": "0", "valor": "0"}
+    )
+    corpo = TestClient(app).post("/analisar", json=dados).json()
+    bandeira = next(a for a in _b(corpo["achados"]) if a["item"] == "Bandeira tarifária")
+    assert bandeira["categoria"] == "compativel"
+    assert "dezembro-tera-bandeira" in bandeira["citacoes"][0]["url"]
+
+
+def test_cabecalho_e_linha_com_bandeiras_distintas_preservam_abstencao() -> None:
+    dados = _fatura(date(2026, 6, 1), "0.42392", "0.40280")
+    dados["bandeira"] = "Vermelha P1"
+    dados["itens"].append(
+        {
+            "descricao": "Adicional Bandeira Amarela",
+            "unidade": "kWh",
+            "tarifa_sem_tributos": "0.01885",
+            "valor": "2",
+        }
+    )
+    corpo = TestClient(app).post("/analisar", json=dados).json()
+    bandeira = next(a for a in _b(corpo["achados"]) if a["item"] == "Bandeira tarifária")
+    assert bandeira["abstencao"] and bandeira["valor_cobrado"] is None

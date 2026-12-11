@@ -1,6 +1,11 @@
 /* Identidade visual do Fatura Aberta.
    Sóbria, institucional e legível. Primária azul-petróleo; âmbar só para chamar atenção. */
 
+:root {
+  --md-text-font: "Inter", system-ui;
+  --md-code-font: "JetBrains Mono", ui-monospace;
+}
+
 /* ------------------------------------------------------------------ Modo claro */
 :root,
 [data-md-color-scheme="default"] {

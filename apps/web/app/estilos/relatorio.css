@@ -1,0 +1,406 @@
+/* Relatório da conferência para impressão e "Salvar como PDF" (componente RelatorioImpressao).
+   Oculto na tela. Na impressão, substitui a página: some a navegação, os filtros e os botões.
+   As cores são fixas (papel é sempre claro) e seguem a identidade verde-escura e creme. */
+
+.relatorio-impressao {
+  display: none;
+}
+
+@page {
+  size: A4;
+  margin: 16mm 14mm 20mm;
+
+  @bottom-left {
+    content: "Esta conferência considera apenas os dados e as fontes indicados. A ausência de divergência identificada não significa que todos os componentes da fatura foram validados.";
+    color: #475569;
+    font: 7pt/1.35 "Inter", "DM Sans", "Atkinson Hyperlegible", system-ui, sans-serif;
+    vertical-align: top;
+  }
+
+  @bottom-right {
+    content: "Página " counter(page) " de " counter(pages);
+    color: #475569;
+    font: 7.5pt "Inter", "DM Sans", "Atkinson Hyperlegible", system-ui, sans-serif;
+    vertical-align: top;
+    width: 28mm;
+  }
+}
+
+@media print {
+  html,
+  body {
+    background: #ffffff !important;
+  }
+
+  /* Só o relatório aparece: some a aplicação e qualquer diálogo aberto. */
+  body:has(.relatorio-impressao) > :not(:has(.relatorio-impressao)),
+  .app-shell:has(> .relatorio-impressao) > :not(.relatorio-impressao) {
+    display: none !important;
+  }
+
+  .app-shell:has(> .relatorio-impressao) {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .relatorio-impressao {
+    --rel-verde: #0b5d4b;
+    --rel-verde-escuro: #0a2227;
+    --rel-creme: #fbf7ee;
+    --rel-texto: #10231f;
+    --rel-apoio: #475569;
+    --rel-linha: #d6dfdb;
+    --rel-meta: #f8fafc;
+
+    display: block;
+    color: var(--rel-texto);
+    font: 10pt/1.5 "Inter", "DM Sans", "Atkinson Hyperlegible", system-ui, sans-serif;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .relatorio-impressao p,
+  .relatorio-impressao h1,
+  .relatorio-impressao h2,
+  .relatorio-impressao h3 {
+    margin: 0;
+  }
+
+  .rel-num {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .rel-dir {
+    text-align: right;
+  }
+
+  .rel-apoio {
+    color: var(--rel-apoio);
+    font-size: 9pt;
+  }
+
+  /* Título e frase de abertura da seção não ficam sozinhos no pé da página. */
+  .rel-secao > h2 + .rel-apoio {
+    break-after: avoid;
+  }
+
+  /* Cabeçalho */
+  .rel-cabecalho {
+    padding-bottom: 10pt;
+    margin-bottom: 12pt;
+    border-bottom: 2pt solid var(--rel-verde);
+  }
+
+  .rel-marca {
+    color: var(--rel-verde);
+    font-size: 8.5pt;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .rel-cabecalho h1 {
+    margin-block: 2pt 4pt;
+    color: var(--rel-verde-escuro);
+    font-size: 17pt;
+    line-height: 1.2;
+  }
+
+  .rel-subtitulo {
+    color: var(--rel-apoio);
+    font-size: 9.5pt;
+  }
+
+  /* Resumo em três cartões */
+  .rel-resumo {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8pt;
+    margin-bottom: 14pt;
+    break-inside: avoid;
+  }
+
+  .rel-cartao-resumo {
+    padding: 9pt 10pt;
+    border: 1px solid var(--rel-linha);
+    border-radius: 6pt;
+    background: var(--rel-creme);
+  }
+
+  .rel-rotulo {
+    color: var(--rel-apoio);
+    font-size: 8.5pt;
+    font-weight: 600;
+  }
+
+  .rel-destaque {
+    color: var(--rel-verde-escuro);
+    font-size: 18pt;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+
+  .rel-selos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4pt;
+    margin-top: 3pt;
+  }
+
+  .rel-selo {
+    display: inline-block;
+    padding: 1.5pt 6pt;
+    border: 1px solid transparent;
+    border-radius: 10pt;
+    font-size: 8.5pt;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .rel-selo--ok { background: #e6f4ea; border-color: #a7d7b5; color: #14532d; }
+  .rel-selo--divergencia { background: #fdecea; border-color: #f2b8b5; color: #8a1c1c; }
+  .rel-selo--atencao { background: #fff4d6; border-color: #f0d28a; color: #7a4b00; }
+  .rel-selo--neutro { background: #eef2f7; border-color: #cbd5e1; color: #334155; }
+  .rel-selo--nivel { background: #ffffff; border-color: var(--rel-verde); color: var(--rel-verde); }
+
+  /* Seções e tabelas */
+  .rel-secao {
+    margin-bottom: 14pt;
+  }
+
+  .rel-secao > h2 {
+    margin-bottom: 6pt;
+    color: var(--rel-verde-escuro);
+    font-size: 12.5pt;
+    break-after: avoid;
+  }
+
+  .rel-tabelas {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: 10pt;
+    align-items: start;
+  }
+
+  .rel-tabela {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 9pt;
+    break-inside: avoid;
+  }
+
+  .rel-tabela caption {
+    padding-bottom: 4pt;
+    color: var(--rel-verde);
+    font-size: 9.5pt;
+    font-weight: 700;
+    text-align: left;
+  }
+
+  .rel-tabela th,
+  .rel-tabela td {
+    padding: 3.5pt 5pt;
+    border-bottom: 1px solid var(--rel-linha);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  .rel-tabela tbody th {
+    color: var(--rel-apoio);
+    font-weight: 600;
+  }
+
+  .rel-tabela thead th {
+    background: var(--rel-creme);
+    color: var(--rel-verde-escuro);
+    font-size: 8.5pt;
+  }
+
+  .rel-tabela .rel-dir {
+    text-align: right;
+  }
+
+  .rel-tabela--itens tbody th {
+    color: var(--rel-texto);
+    font-weight: 500;
+  }
+
+  .rel-tabela tfoot th,
+  .rel-tabela tfoot td {
+    border-top: 1.5pt solid var(--rel-verde);
+    border-bottom: 0;
+    background: var(--rel-creme);
+    color: var(--rel-verde-escuro);
+    font-size: 10.5pt;
+    font-weight: 700;
+  }
+
+  /* Pergunta */
+  .rel-bloco {
+    padding: 9pt 10pt;
+    border: 1px solid var(--rel-linha);
+    border-radius: 6pt;
+  }
+
+  .rel-resposta-secao {
+    margin-top: 5pt;
+    break-inside: avoid;
+  }
+
+  .rel-resposta-secao h3 {
+    font-size: 9.5pt;
+    color: var(--rel-verde);
+  }
+
+  .rel-resposta-secao ul {
+    margin: 2pt 0 0;
+    padding-left: 14pt;
+  }
+
+  .rel-pergunta {
+    margin-bottom: 4pt !important;
+    font-style: italic;
+  }
+
+  .rel-resposta {
+    white-space: pre-line;
+  }
+
+  /* Cartões de resultado */
+  .rel-achado {
+    margin-top: 8pt;
+    padding: 9pt 11pt;
+    border: 1px solid var(--rel-linha);
+    border-left: 4pt solid #94a3b8;
+    border-radius: 6pt;
+    break-inside: avoid;
+  }
+
+  .rel-achado--ok { border-left-color: #2f855a; }
+  .rel-achado--divergencia { border-left-color: #b42318; }
+  .rel-achado--atencao { border-left-color: #c27c0e; }
+
+  .rel-achado-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4pt 10pt;
+    margin-bottom: 6pt;
+  }
+
+  .rel-achado-topo h3 {
+    color: var(--rel-verde-escuro);
+    font-size: 11pt;
+  }
+
+  .rel-achado-topo .rel-selos {
+    margin: 0;
+  }
+
+  .rel-comparacao {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6pt;
+    margin: 0 0 6pt;
+  }
+
+  .rel-comparacao > div {
+    min-width: 30mm;
+    padding: 4pt 8pt;
+    border: 1px solid var(--rel-linha);
+    border-radius: 4pt;
+    background: var(--rel-creme);
+  }
+
+  .rel-comparacao dt {
+    color: var(--rel-apoio);
+    font-size: 8pt;
+  }
+
+  .rel-comparacao dd {
+    margin: 0;
+    color: var(--rel-verde-escuro);
+    font-size: 11.5pt;
+    font-weight: 700;
+  }
+
+  .rel-explicacao {
+    line-height: 1.5;
+  }
+
+  .rel-meta {
+    margin-top: 7pt;
+    padding: 5pt 8pt;
+    border-left: 2pt solid var(--rel-linha);
+    background: var(--rel-meta);
+    color: var(--rel-apoio);
+    font-size: 8.5pt;
+    line-height: 1.45;
+  }
+
+  .rel-meta p + p {
+    margin-top: 2pt;
+  }
+
+  .rel-meta strong {
+    color: var(--rel-texto);
+  }
+
+  /* Apêndice: texto das normas uma única vez */
+  .rel-apendice {
+    break-before: page;
+  }
+
+  .rel-nota {
+    margin-bottom: 8pt;
+    break-inside: avoid;
+  }
+
+  .rel-nota h3 {
+    margin-bottom: 3pt;
+    font-size: 9.5pt;
+  }
+
+  .rel-nota blockquote {
+    margin: 0;
+    padding: 4pt 0 4pt 9pt;
+    border-left: 2pt solid var(--rel-verde);
+    color: var(--rel-texto);
+    font-size: 8.5pt;
+    line-height: 1.45;
+    white-space: pre-line;
+  }
+
+  .rel-fontes {
+    margin: 8pt 0 0;
+    padding-left: 0;
+    list-style: none;
+    font-size: 8.5pt;
+    line-height: 1.45;
+  }
+
+  .rel-fontes li {
+    margin-bottom: 3pt;
+    break-inside: avoid;
+  }
+
+  .rel-url {
+    color: var(--rel-apoio);
+    overflow-wrap: anywhere;
+  }
+
+  .rel-rodape {
+    margin-top: 14pt;
+    padding-top: 6pt;
+    border-top: 1px solid var(--rel-linha);
+    color: var(--rel-apoio);
+    font-size: 8pt;
+    break-inside: avoid;
+  }
+}

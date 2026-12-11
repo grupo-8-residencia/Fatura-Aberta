@@ -169,7 +169,45 @@ atingido nas fotos sintéticas. Recomendação técnica: `qwen2.5vl:3b` tem os m
 campos-chave, leitura de itens melhor e é cerca de 3,4 vezes mais rápido nesta GPU. Hoje o código
 usa `qwen2.5vl:3b` como padrão (`packages/extracao/src/fa_extracao/vlm.py`), escolhido pela medição.
 
-**Decisão do time pendente.** O ensaio com fotos reais de 02/12/2026 teve no máximo 9 fotos candidatas,
-abaixo das 40 exigidas para homologação. A proposta de 07/12/2026 é registrar a medição como
-exploratória e manter OCR com confirmação no serviço público, com VLM como opção local.
+**No-Go para a homologação por amostra insuficiente, registrado em 09/12/2026.** O ensaio com
+fotos reais de 02/12/2026 teve no máximo 9 fotos candidatas, abaixo das 40 exigidas. A medição
+real é exploratória. O serviço público opera com OCR e confirmação, com VLM disponível no perfil
+local. A consulta à equipe sobre o encaminhamento segue aberta até a noite de 10/12/2026.
 [ADR-004](../arquitetura/decisoes/adr-004-leitura-de-foto.md)
+
+**Conferência de 09/12/2026.** Duas fotos sintéticas (`foto-01` e `foto-02`) foram enviadas ao
+`POST /extrair-foto` da `dev` (5cd789a), com `qwen2.5vl:3b` local. Nas duas, cinco dos seis
+campos-chave bateram com o gabarito e `aliquota_icms` veio vazio, então a pessoa precisa
+completar esse campo na confirmação. A tabela acima vale para o prompt de 27/11. Na
+`foto-01`, com o mesmo modelo e esquema de resposta, o prompt de 27/11 leu "20,00" e o prompt
+reescrito no #238 devolveu vazio. As duas versões já faziam referência à tabela TRIBUTO. A
+comparação testou as mudanças do prompt em conjunto e o efeito de cada mudança ainda precisa
+ser medido. A investigação do prompt e a nova rodada nas 40 fotos ficam em um PR separado.
+
+### Medição do PR #304 em 09/12/2026
+
+O commit `0c1ef4e` foi medido nas mesmas 40 fotos sintéticas com `qwen2.5vl:3b`
+(`fb90415cde1e`), usando `scripts/extrair_fotos.py` e `scripts/acuracia_por_campo.py`.
+O SHA-256 do esquema e prompt foi
+`c1ee5a1537dde405f4e855cbff46fa033f3edf04ca50ac87638bdbe2395f7ab7`.
+As 40 fotos foram extraídas sem falhas; a latência por foto foi p50 de 35,98 s e p95 de
+41,78 s nesta máquina.
+
+| Campo-chave | Acertos | Taxa |
+|---|---:|---:|
+| Distribuidora | 40/40 | 100% |
+| Mês de referência | 40/40 | 100% |
+| Consumo em kWh | 33/40 | 82% |
+| Total | 38/40 | 95% |
+| Bandeira | 39/40 | 98% |
+| Alíquota de ICMS | 22/40 | 55% |
+
+O critério de 90% por campo-chave **não foi atingido**: consumo e alíquota ficaram abaixo.
+As fotos deste conjunto não contêm tabela de histórico; nas 40 saídas, o modelo devolveu
+`historico_consumo` vazio e `historico_consumo_parcial` falso, sem inventar meses.
+
+A rodada de 27/11 usava outro prompt, anterior ao #238, e não permite atribuir a diferença
+ao #304. Uma tentativa de medir o commit base `f4f150e` nas mesmas condições foi
+interrompida após 48 minutos sem resultado agregado. Portanto, o efeito isolado do #304
+nos campos-chave ainda não está estabelecido. Esta medição é sintética e não substitui
+a homologação com 40 fotos reais.

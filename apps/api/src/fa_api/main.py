@@ -6,6 +6,7 @@ import binascii
 import contextlib
 import contextvars
 import functools
+import hmac
 import json
 import logging
 import os
@@ -14,7 +15,7 @@ import shutil
 import traceback
 import uuid
 from collections import deque
-from collections.abc import Awaitable, Callable, Iterable, Iterator, Mapping
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Iterator, Mapping
 from datetime import date
 from math import ceil, isfinite
 from threading import Lock
@@ -43,13 +44,14 @@ from fa_api.documentos import (
     MAX_PIXELS,
     MAX_PIXELS_TESSERACT,
     ExtratorTesseract,
-    primeira_pagina,
+    renderizar_pagina,
     tesseract_disponivel,
     validar_foto,
 )
 from fa_api.limites import LimitesDeEntrada
-from fa_contratos import Achado, Citacao, Fatura
-from fa_extracao import ErroExtracao, FaturaCandidata, VlmIndisponivel
+from fa_contratos import Achado, Citacao, Fatura, distribuidora_brasilia
+from fa_extracao import ErroExtracao, FaturaCandidata, ForaDoEscopo, VlmIndisponivel
+from fa_extracao.ocr import SemCamposOCR
 from fa_motor import analisar_nivel_a, analisar_nivel_b_api
 from fa_motor.nivel_b import carregar_tabela_tarifas_versionada
 from fa_rag import ErroPersistenciaIndice, carregar_corpus
@@ -429,12 +431,28 @@ def origens_permitidas() -> list[str]:
     return [*locais, *publicas]
 
 
+@contextlib.asynccontextmanager
+async def _ciclo_de_vida(_: FastAPI) -> AsyncIterator[None]:
+    """Pré-aquece tabela tarifária e índice vetorial em produção para reduzir cold start."""
+    if AMBIENTE_PRODUCAO:
+        for nome, tarefa in (
+            ("tarifas", carregar_tabela_tarifas_versionada),
+            ("orquestrador", obter_orquestrador),
+        ):
+            try:
+                await asyncio.to_thread(tarefa)
+            except Exception as erro:
+                _registrar_falha(f"aquecimento de {nome} indisponível", erro, logging.WARNING)
+    yield
+
+
 app = FastAPI(
     title="Fatura Aberta - API",
     version=__version__,
     docs_url=None if AMBIENTE_PRODUCAO else "/docs",
     redoc_url=None if AMBIENTE_PRODUCAO else "/redoc",
     openapi_url=None if AMBIENTE_PRODUCAO else "/openapi.json",
+    lifespan=_ciclo_de_vida,
 )
 metricas = MetricasAnalise()
 
@@ -493,6 +511,10 @@ async def _com_request_id(
         ouvinte.reset(observacao)
         _REQUEST_ID.reset(token)
     resposta.headers["X-Request-ID"] = rid
+    if AMBIENTE_PRODUCAO:
+        resposta.headers.setdefault("Strict-Transport-Security", "max-age=31536000")
+        resposta.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resposta.headers.setdefault("Referrer-Policy", "no-referrer")
     return resposta
 
 
@@ -535,7 +557,11 @@ async def _erro_de_validacao(_: Request, erro: RequestValidationError) -> JSONRe
 
 @app.get("/saude")
 def saude() -> dict[str, str]:
-    return {"status": "ok", "versao": __version__}
+    resposta = {"status": "ok", "versao": __version__}
+    revisao = os.getenv("RENDER_GIT_COMMIT", "")
+    if re.fullmatch(r"[0-9a-f]{40}", revisao):
+        resposta["revisao"] = revisao
+    return resposta
 
 
 def _capacidades() -> dict[str, bool]:
@@ -578,14 +604,42 @@ def prontidao(response: Response) -> dict[str, str | dict[str, bool]]:
     return {"status": "ok" if pronta else "indisponivel", "capacidades": capacidades}
 
 
+def _autorizar_metricas(request: Request) -> None:
+    """Restringe métricas em produção (fail-closed) ou quando FA_METRICAS_TOKEN está ativo."""
+    token_esperado = os.getenv("FA_METRICAS_TOKEN", "").strip()
+    if token_esperado:
+        cabecalho = request.headers.get("authorization", "")
+        prefixo = "bearer "
+        recebido = (
+            cabecalho[len(prefixo) :].strip() if cabecalho.lower().startswith(prefixo) else ""
+        )
+        if not recebido or not hmac.compare_digest(recebido, token_esperado):
+            raise HTTPException(
+                status_code=401,
+                detail="Autenticação necessária para consultar métricas.",
+                headers={"WWW-Authenticate": "Bearer", "Cache-Control": "no-store"},
+            )
+        return
+    if AMBIENTE_PRODUCAO and os.getenv("FA_METRICAS_PUBLICAS", "0").strip() != "1":
+        raise HTTPException(
+            status_code=403,
+            detail="Métricas operacionais restritas em produção.",
+            headers={"Cache-Control": "no-store"},
+        )
+
+
 @app.get("/metricas")
-def obter_metricas() -> dict[str, float | int]:
+def obter_metricas(request: Request, response: Response) -> dict[str, float | int]:
     """Expõe métricas operacionais sem registrar conteúdo de faturas."""
+    _autorizar_metricas(request)
+    response.headers["Cache-Control"] = "no-store"
     return metricas.resumo()
 
 
 @app.get("/metricas/processamento")
-def obter_metricas_de_processamento() -> dict[str, float | int]:
+def obter_metricas_de_processamento(request: Request, response: Response) -> dict[str, float | int]:
+    _autorizar_metricas(request)
+    response.headers["Cache-Control"] = "no-store"
     return metricas.processamento()
 
 
@@ -606,7 +660,7 @@ async def _executar_agentes(
 @app.post("/analisar", response_model=RespostaAnalise)
 async def analisar(fatura: Fatura, response: Response) -> RespostaAnalise:
     """Preserva o nível A quando agentes falham ou excedem o tempo máximo."""
-    _validar_quantidade_itens(fatura)
+    _validar_fatura_para_conferencia(fatura)
     inicio = perf_counter()
     response.headers["Cache-Control"] = "no-store"
     with metricas.medir_etapa("motor"):
@@ -699,10 +753,11 @@ def _falha(
 
 
 class _FalhaExtracao(Exception):
-    def __init__(self, mensagem: str, motivo: str) -> None:
+    def __init__(self, mensagem: str, motivo: str, paginas_ocr: tuple[int, ...] = ()) -> None:
         super().__init__(motivo)
         self.mensagem = mensagem
         self.motivo = motivo
+        self.paginas_ocr = paginas_ocr
 
 
 def _extrair_fatura(dados: bytes) -> Fatura:
@@ -715,7 +770,7 @@ def _extrair_fatura(dados: bytes) -> Fatura:
     # fa_extracao vem antes do primeiro PdfReader: o import silencia o log do pypdf, cujos avisos
     # repetem trechos crus do arquivo.
     from fa_extracao import ErroExtracao, contem_instrucao_controle, parse_texto
-    from fa_extracao.pdf import extrair_texto
+    from fa_extracao.layouts import LAYOUT_NEOENERGIA_B1, MES_REFERENCIA
 
     try:
         leitor = PdfReader(BytesIO(dados))
@@ -730,6 +785,33 @@ def _extrair_fatura(dados: bytes) -> Fatura:
             raise _FalhaExtracao(
                 MSG_PDF_MUITAS_PAGINAS.format(limite=PDF_PAGINAS_MAXIMAS), "pdf_muitas_paginas"
             )
+        textos = [pagina.extract_text() for pagina in leitor.pages]
+        texto = "\n".join(textos)
+        if contem_instrucao_controle(texto):
+            raise _FalhaExtracao(MSG_ENTRADA_BLOQUEADA, "instrucao_controle")
+        if not texto.strip():
+            raise _FalhaExtracao(MSG_PDF_SEM_TEXTO, "pdf_sem_texto", tuple(range(1, paginas + 1)))
+        # Cabeçalhos independentes podem pertencer a contas diferentes (até no mesmo mês).
+        if (
+            sum(
+                bool(MES_REFERENCIA.search(t) and LAYOUT_NEOENERGIA_B1.total.search(t))
+                for t in textos
+            )
+            > 1
+        ):
+            raise _FalhaExtracao("Envie um PDF com uma única fatura.", "multiplas_faturas")
+        try:
+            return parse_texto(texto)
+        except ForaDoEscopo as erro:
+            raise _FalhaExtracao(MSG_EXTRACAO_FALHOU, "extracao_falhou") from erro
+        except ErroExtracao as erro:
+            # Um rodapé de scanner é texto válido, embora os campos existam só na imagem.
+            imagens = (
+                tuple(i for i, pagina in enumerate(leitor.pages, 1) if pagina.images)
+                if OCR_PDF
+                else ()
+            )
+            raise _FalhaExtracao(MSG_EXTRACAO_FALHOU, "extracao_falhou", imagens) from erro
     except (
         PyPdfError,
         ValueError,
@@ -740,18 +822,6 @@ def _extrair_fatura(dados: bytes) -> Fatura:
         NotImplementedError,
     ) as erro:
         raise _FalhaExtracao(MSG_PDF_INVALIDO, "pdf_invalido") from erro
-    try:
-        texto = extrair_texto(dados)
-    except ErroExtracao as erro:
-        raise _FalhaExtracao(MSG_PDF_INVALIDO, "pdf_invalido") from erro
-    if not texto.strip():
-        raise _FalhaExtracao(MSG_PDF_SEM_TEXTO, "pdf_sem_texto")
-    if contem_instrucao_controle(texto):
-        raise _FalhaExtracao(MSG_ENTRADA_BLOQUEADA, "instrucao_controle")
-    try:
-        return parse_texto(texto)
-    except ErroExtracao as erro:
-        raise _FalhaExtracao(MSG_EXTRACAO_FALHOU, "extracao_falhou") from erro
 
 
 def _resposta_da_fatura(
@@ -793,8 +863,8 @@ async def extrair(pedido: PedidoExtracao, response: Response) -> RespostaExtraca
                 _VAGAS_PDF,
             )
         except _FalhaExtracao as erro:
-            if erro.motivo == "pdf_sem_texto" and OCR_PDF:
-                return await _ler_por_visao(dados, digitalizado=True)
+            if OCR_PDF and erro.paginas_ocr:
+                return await _ler_por_visao(dados, paginas=erro.paginas_ocr)
             if erro.motivo == "pdf_muitas_paginas":
                 response.status_code = 422
             return RespostaExtracao(erro=erro.mensagem, motivo=erro.motivo)
@@ -821,7 +891,7 @@ class PedidoFoto(BaseModel):
         return self
 
 
-def _resposta_da_foto(dados: bytes) -> RespostaExtracao:
+def _resposta_da_foto(dados: bytes, prazo: float) -> RespostaExtracao:
     """Foto -> candidata -> `Fatura` para o usuário conferir na tela. Não roda motor nem agentes."""
     from fa_extracao import (
         Confirmacao,
@@ -834,9 +904,9 @@ def _resposta_da_foto(dados: bytes) -> RespostaExtracao:
     )
 
     extrator = (
-        ExtratorTesseract(TEMPO_MAXIMO_FOTO_SEGUNDOS)
+        ExtratorTesseract(prazo)
         if LEITOR_IMAGEM == "tesseract"
-        else criar_extrator()
+        else criar_extrator(prazo_restante=prazo)
     )
     candidata = extrair_candidata(dados, extrator)
     try:
@@ -861,34 +931,59 @@ def _resposta_da_foto(dados: bytes) -> RespostaExtracao:
     return RespostaExtracao(fatura=fatura)
 
 
-def _ler_imagem(dados: bytes, *, digitalizado: bool) -> RespostaExtracao:
-    if digitalizado:
-        dados = primeira_pagina(dados, min(TEMPO_MAXIMO_FOTO_SEGUNDOS, 30.0))
-    else:
+def _prazo_restante(limite: float) -> float:
+    restante = limite - perf_counter()
+    if restante <= 0:
+        raise TimeoutError("A leitura da imagem excedeu o prazo.")
+    return restante
+
+
+def _ler_imagem(dados: bytes, paginas: tuple[int, ...], limite: float) -> RespostaExtracao:
+    if not paginas:
         try:
             max_pixels = MAX_PIXELS_TESSERACT if LEITOR_IMAGEM == "tesseract" else MAX_PIXELS
             validar_foto(dados, max_pixels=max_pixels)
         except ErroExtracao as erro:
             return RespostaExtracao(erro=str(erro), motivo="imagem_invalida")
-    return _resposta_da_foto(dados)
+        return _resposta_da_foto(dados, _prazo_restante(limite))
+
+    parcial = None
+    for numero in paginas:
+        imagem = renderizar_pagina(dados, numero, min(_prazo_restante(limite), 30.0))
+        try:
+            pagina = _resposta_da_foto(imagem, _prazo_restante(limite))
+        except SemCamposOCR:
+            continue
+        if pagina.fatura is not None or pagina.motivo == "fora_do_escopo":
+            return pagina
+        if parcial is None or (
+            pagina.motivo == "campos_pendentes"
+            and (
+                parcial.motivo != "campos_pendentes"
+                or len(pagina.pendentes) < len(parcial.pendentes)
+            )
+        ):
+            parcial = pagina
+    return parcial or RespostaExtracao(erro=MSG_EXTRACAO_FALHOU, motivo="extracao_falhou")
 
 
-async def _ler_por_visao(dados: bytes, *, digitalizado: bool = False) -> RespostaExtracao:
+async def _ler_por_visao(dados: bytes, *, paginas: tuple[int, ...] = ()) -> RespostaExtracao:
+    limite = perf_counter() + TEMPO_MAXIMO_FOTO_SEGUNDOS
     try:
         return await _com_vaga_documento(
-            lambda: asyncio.to_thread(_ler_imagem, dados, digitalizado=digitalizado),
+            lambda: asyncio.to_thread(_ler_imagem, dados, paginas, limite),
             TEMPO_MAXIMO_FOTO_SEGUNDOS,
             _VAGAS_FOTO,
         )
     except VlmIndisponivel as erro:
         logger.warning("leitor de imagens indisponível: %s", type(erro).__name__)
-        if digitalizado:
-            return RespostaExtracao(erro=MSG_PDF_SEM_TEXTO, motivo="leitor_indisponivel")
+        if paginas:
+            return RespostaExtracao(erro=MSG_LEITOR_INDISPONIVEL, motivo="leitor_indisponivel")
         raise HTTPException(503, MSG_LEITOR_INDISPONIVEL) from erro
     except ErroExtracao as erro:
         logger.warning("imagem não lida: %s", type(erro).__name__)
-        if digitalizado:
-            return RespostaExtracao(erro=MSG_PDF_SEM_TEXTO, motivo="pdf_sem_texto")
+        if paginas:
+            return RespostaExtracao(erro=MSG_EXTRACAO_FALHOU, motivo="extracao_falhou")
         return RespostaExtracao(erro=MSG_FOTO_NAO_LIDA, motivo="foto_nao_lida")
     except TimeoutError as erro:
         logger.warning("leitura da imagem excedeu o tempo limite")
@@ -920,7 +1015,7 @@ def _fatura_hostil(fatura: Fatura) -> bool:
 async def perguntar(pedido: PedidoPergunta, response: Response) -> RespostaPerguntaAPI:
     """Pergunta regulatória respondida pelos 4 agentes, opcionalmente com fatura confirmada."""
     if pedido.fatura is not None:
-        _validar_quantidade_itens(pedido.fatura)
+        _validar_fatura_para_conferencia(pedido.fatura)
     response.headers["Cache-Control"] = "no-store"
     resultado = await _processar_pergunta(pedido)
     registrar_evento(
@@ -933,11 +1028,20 @@ async def perguntar(pedido: PedidoPergunta, response: Response) -> RespostaPergu
     return resultado
 
 
-def _validar_quantidade_itens(fatura: Fatura) -> None:
+def _validar_fatura_para_conferencia(fatura: Fatura) -> None:
     if len(fatura.itens) > ITENS_MAXIMOS_FATURA:
         raise HTTPException(
             status_code=422,
             detail=f"A fatura excede o limite de {ITENS_MAXIMOS_FATURA} itens.",
+        )
+
+    if (
+        not distribuidora_brasilia(fatura.distribuidora)
+        or fatura.grupo_tarifario.strip().upper() != "B1"
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="Esta conferência atende às faturas da Neoenergia Brasília do grupo B1.",
         )
 
 

@@ -26,7 +26,7 @@ from dataclasses import dataclass, field
 from typing import Any
 from urllib import error, request
 
-from fa_extracao.candidata import CAMPOS, CAMPOS_ITEM, CAMPOS_MEDIDOR
+from fa_extracao.candidata import CAMPOS, CAMPOS_HISTORICO, CAMPOS_ITEM, CAMPOS_MEDIDOR
 from fa_extracao.erros import ErroExtracao, VlmIndisponivel
 
 log = logging.getLogger(__name__)
@@ -58,8 +58,10 @@ ESQUEMA: dict[str, Any] = {
         **{campo: _TEXTO_OU_NULO for campo in CAMPOS},
         "itens": _linhas_esquema(CAMPOS_ITEM),
         "medidores": _linhas_esquema(CAMPOS_MEDIDOR),
+        "historico_consumo": _linhas_esquema(CAMPOS_HISTORICO),
+        "historico_consumo_parcial": {"type": "boolean"},
     },
-    "required": [*CAMPOS, "itens", "medidores"],
+    "required": [*CAMPOS, "itens", "medidores", "historico_consumo", "historico_consumo_parcial"],
     "additionalProperties": False,
 }
 
@@ -86,6 +88,11 @@ Onde está cada campo:
 - leitura_anterior e leitura_atual fora da lista: copie só quando houver um único medidor.
   Não use a faixa DATAS DE LEITURAS: lá esses rótulos trazem datas.
 - consumo_kwh: total medido impresso em kWh. Se houver uma linha de medidor, use CONSUMO kWh.
+- historico_consumo: somente pares mês/consumo kWh da tabela de histórico impressa nesta
+  mesma fatura, em meses anteriores ao de referência. Use lista vazia quando não houver tabela.
+  Nunca calcule, complete meses por estimativa ou consulte outra fatura. Copie mês em MM/AAAA.
+- historico_consumo_parcial: true se a tabela existir mas tiver algum par ilegível/incompleto;
+  false se ela estiver ausente ou todos os pares estiverem legíveis.
 - bandeira: a cor da bandeira cobrada no item "Acrés. Band." (por exemplo, "Amarela").
 - aliquota_icms: coluna ALÍQUOTA da linha ICMS na tabela TRIBUTO, sem o símbolo %.
 - base_icms e valor_icms: BASE DE CÁLCULO e VALOR da linha ICMS na tabela TRIBUTO.
@@ -176,6 +183,12 @@ class ExtratorOllama:
             dados = _post_json(f"{self.url}/api/chat", self.corpo(imagem), self.timeout_s)
         except error.HTTPError as erro:
             raise VlmIndisponivel(f"Ollama recusou o pedido (HTTP {erro.code}).") from None
+        except TimeoutError:
+            raise TimeoutError("O modelo de visão excedeu o prazo.") from None
+        except error.URLError as erro:
+            if isinstance(erro.reason, TimeoutError):
+                raise TimeoutError("O modelo de visão excedeu o prazo.") from None
+            raise VlmIndisponivel("Ollama indisponível.") from None
         except (OSError, ValueError):
             raise VlmIndisponivel("Ollama indisponível ou resposta ilegível.") from None
         self.ultima_duracao_s = round(time.perf_counter() - inicio, 3)
@@ -192,15 +205,18 @@ class ExtratorOllama:
         return lido
 
 
-def criar_extrator(env: Mapping[str, str] | None = None) -> ExtratorOllama:
+def criar_extrator(
+    env: Mapping[str, str] | None = None, *, prazo_restante: float | None = None
+) -> ExtratorOllama:
     """Extrator configurado por ambiente.
 
     `FA_VLM_MODELO` (padrão `MODELO_PADRAO`), `FA_VLM_URL` (padrão `FA_LLM_URL` ou o Ollama
     local) e `FA_VLM_TIMEOUT_S` (padrão 300).
     """
     ambiente = os.environ if env is None else env
+    timeout = float(ambiente.get("FA_VLM_TIMEOUT_S", "300"))
     return ExtratorOllama(
         modelo=ambiente.get("FA_VLM_MODELO", MODELO_PADRAO),
         url=ambiente.get("FA_VLM_URL", ambiente.get("FA_LLM_URL", URL_PADRAO)).rstrip("/"),
-        timeout_s=float(ambiente.get("FA_VLM_TIMEOUT_S", "300")),
+        timeout_s=timeout if prazo_restante is None else min(timeout, prazo_restante),
     )

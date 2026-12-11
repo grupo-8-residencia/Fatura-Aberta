@@ -31,8 +31,8 @@
 
 /* ---------------------------------------------------------------- cabeçalho */
 .site-header {
-  border-bottom: 1px solid var(--color-divider);
-  background: var(--color-surface);
+  border-bottom: 1px solid #2d684d;
+  background: #114b32;
 }
 
 .header-content {
@@ -55,7 +55,7 @@
   border: 0;
   border-radius: var(--raio);
   background: transparent;
-  color: var(--color-text);
+  color: #f5a623;
   cursor: pointer;
   text-align: left;
 }
@@ -65,7 +65,7 @@
   width: 32px;
   height: 32px;
   place-items: center;
-  color: var(--color-primary);
+  color: #f5a623;
 }
 
 .brand-mark {
@@ -86,11 +86,12 @@
 }
 
 .brand-copy strong {
-  font-size: 1.11rem;
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
 }
 
 .brand-copy span {
-  color: var(--color-text-secondary);
+  color: #d9efdf;
   font-size: 0.89rem;
 }
 
@@ -99,6 +100,24 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.header-tag {
+  display: none;
+  padding: 6px 12px;
+  border: 1px solid #6f9f85;
+  border-radius: var(--raio-pilula);
+  color: #fdf6e2;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.site-header .button--ghost {
+  color: #ffffff;
+}
+
+.site-header .button--ghost:hover {
+  border-color: #8cb69f;
 }
 
 .connection-status:empty {
@@ -258,6 +277,156 @@
   margin-inline: auto;
 }
 
+/* ---------------------------------------------------------------- landing */
+.landing-hero {
+  position: relative;
+  display: grid;
+  width: min(100%, 1120px);
+  margin: 0 auto 56px;
+  overflow: hidden;
+  border: 1px solid var(--color-hero-border);
+  border-radius: var(--raio-grande);
+  background: var(--color-hero-surface);
+  color: var(--color-text);
+}
+
+.landing-hero::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 6px;
+  background: #f5a623;
+  content: "";
+}
+
+.landing-hero-copy {
+  padding: 44px 28px 36px;
+}
+
+.hero-kicker {
+  margin: 0 0 14px;
+  color: var(--color-primary);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.landing-hero h1 {
+  max-width: 680px;
+  margin: 0;
+  color: var(--color-hero-title);
+  font-size: clamp(2rem, 6vw, 3.65rem);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+}
+
+.hero-description {
+  max-width: 580px;
+  margin: 20px 0 0;
+  color: var(--color-hero-copy);
+  font-size: clamp(1rem, 2.5vw, 1.13rem);
+}
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 28px;
+}
+
+.hero-cta {
+  min-height: 52px;
+  padding-inline: 24px;
+}
+
+.hero-privacy {
+  max-width: 260px;
+  color: var(--color-hero-copy);
+  font-size: 0.83rem;
+}
+
+.hero-mascot {
+  display: grid;
+  align-items: center;
+  padding: 0 28px 36px;
+  background: var(--color-hero-aside);
+}
+
+.hero-mascot .faisca {
+  max-width: 280px;
+  margin-inline: auto;
+}
+
+.hero-mascot .faisca-illustration {
+  width: 190px;
+  height: 214px;
+}
+
+.journey-section {
+  width: min(100%, 1120px);
+  margin: 0 auto 56px;
+}
+
+.journey-heading {
+  max-width: 620px;
+  margin-bottom: 24px;
+}
+
+.journey-heading h2 {
+  margin: 0;
+  color: #114b32;
+  font-size: clamp(1.5rem, 4vw, 2.35rem);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+:root[data-theme="dark"] .journey-heading h2 {
+  color: var(--color-text);
+}
+
+.journey-grid {
+  display: grid;
+  border-top: 1px solid var(--color-divider);
+  border-bottom: 1px solid var(--color-divider);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journey-card {
+  display: grid;
+  grid-template-columns: 36px 1fr;
+  gap: 14px;
+  min-width: 0;
+  padding: 22px 8px;
+  border-bottom: 1px solid var(--color-divider);
+}
+
+.journey-card:last-child {
+  border-bottom: 0;
+}
+
+.journey-card h3 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+
+.journey-card p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.92rem;
+}
+
+.journey-number {
+  color: var(--color-step-number);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
 .detail-column,
 .summary-column {
   min-width: 0;
@@ -339,6 +508,7 @@
   border: 1px solid var(--color-divider);
   border-radius: var(--raio-grande);
   background: var(--color-surface);
+  box-shadow: 0 10px 30px rgb(17 75 50 / 7%);
 }
 
 .content-card h2 {
@@ -393,6 +563,11 @@
 }
 
 @media (min-width: 900px) {
+  .header-tag {
+    display: inline-flex;
+    margin-right: auto;
+  }
+
   .primary-navigation {
     position: static;
     border-top: 0;
@@ -427,6 +602,32 @@
 
   .app-main {
     padding: 40px 32px;
+  }
+
+  .landing-hero {
+    grid-template-columns: minmax(0, 1.65fr) minmax(280px, 0.7fr);
+  }
+
+  .landing-hero-copy {
+    padding: 64px 64px 60px;
+  }
+
+  .hero-mascot {
+    padding: 40px 36px;
+  }
+
+  .journey-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .journey-card {
+    padding: 24px;
+    border-right: 1px solid var(--color-divider);
+    border-bottom: 0;
+  }
+
+  .journey-card:last-child {
+    border-right: 0;
   }
 
   .content-grid {
@@ -492,6 +693,19 @@
 }
 
 @media (max-width: 899px) {
+  .site-header[data-destino="conferencia"] .header-content {
+    gap: 0 12px;
+    padding-block: 4px;
+  }
+
+  .site-header[data-destino="conferencia"] .header-actions {
+    gap: 4px;
+  }
+
+  .site-header[data-destino="conferencia"] .button--ghost {
+    padding-inline: 8px;
+  }
+
   .primary-navigation {
     padding-left: var(--area-esquerda);
     padding-right: var(--area-direita);

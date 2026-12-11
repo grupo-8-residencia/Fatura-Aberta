@@ -110,18 +110,10 @@ FONTES_CONSTANTES_MOTOR: dict[str, dict[str, str]] = {
     },
     "VALORES_BANDEIRA_ANEEL_KWH": {
         "valor": "verde=0.00000, amarela=0.01885, vermelha_1=0.04463, vermelha_2=0.07877",
-        "classificacao": "parametro_do_projeto",
-        "fonte": (
-            "Resolução Homologatória ANEEL nº 3.316, de 26 de março de 2024 "
-            "(R$ 18,85/MWh, R$ 44,63/MWh e R$ 78,77/MWh, convertidos para R$/kWh)"
-        ),
-        "data_fonte": "2024-03-26 (vigência 2024-04-01)",
-        "observacao": (
-            "Marcada como parâmetro de referência do projeto porque a planilha exportada "
-            "em dados/tarifas/aneel_neoenergia_brasilia_b1_2026.xlsx não traz coluna de "
-            "bandeira tarifária (ver dados/tarifas/README.md) e a REH 3.316/2024 segue "
-            "como 'A verificar' em dados/normas/README.md."
-        ),
+        "classificacao": "norma_oficial",
+        "fonte": "Resolução Homologatória ANEEL nº 3.306/2024, art. 2º",
+        "data_fonte": "2024-03-05 (vigência 2024-04-01)",
+        "observacao": "A API usa o adicional do mês no histórico de acionamentos da ANEEL.",
     },
 }
 
@@ -455,6 +447,19 @@ def checar_parcela_ate_80_kwh(fatura: Fatura) -> list[Achado]:
     ]
 
 
+def _enxugar_decimal(valor: Decimal, *, casas_referencia: int = 0) -> Decimal:
+    """Remove zeros finais artificiais de multiplicações sem arredondar casas significativas."""
+    normalizado = valor.normalize()
+    exp_atual = normalizado.as_tuple().exponent
+    if not isinstance(exp_atual, int):
+        return valor
+    casas_sig = max(0, -exp_atual)
+    casas_alvo = max(casas_sig, casas_referencia)
+    if casas_alvo == 0:
+        return normalizado.quantize(Decimal("1"))
+    return normalizado.quantize(Decimal(1).scaleb(-casas_alvo))
+
+
 def _checar_consumo(fatura: Fatura) -> Achado:
     medidores = fatura.medidores
     if not medidores:
@@ -492,10 +497,13 @@ def _checar_consumo(fatura: Fatura) -> Achado:
             abstencao=True,
         )
 
-    calculado = sum(
+    calculado_bruto = sum(
         ((m.leitura_atual - m.leitura_anterior) * m.constante for m in medidores),
         start=Decimal(0),
     )
+    exp_ref = fatura.consumo_kwh.as_tuple().exponent
+    casas_ref = min(max(0, -exp_ref), 2) if isinstance(exp_ref, int) else 0
+    calculado = _enxugar_decimal(calculado_bruto, casas_referencia=casas_ref)
     return Achado(
         item="Consumo medido",
         nivel=Nivel.A,

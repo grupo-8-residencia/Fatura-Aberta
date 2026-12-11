@@ -29,4 +29,4 @@ O planejamento vive no GitHub Project **[Fatura Aberta](https://github.com/orgs/
 
 1. Pegou uma issue? Mova para **Em andamento**.
 2. Abriu o PR? Mova para **Em revisão**.
-3. Fechou a issue (o `Closes #N` do PR faz isso)? O cartão vai para **Feito**.
+3. Depois de validar os critérios de aceite e encerrar a issue, confira se o cartão aparece em **Feito**.

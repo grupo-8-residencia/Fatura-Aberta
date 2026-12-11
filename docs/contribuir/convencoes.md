@@ -24,7 +24,7 @@ docs(conformidade): preenche RIPD
 ## Pull requests
 
 - Pequenos e focados.
-- Apontam para a `dev` e fecham a issue: `Closes #12`.
+- PRs de integração apontam para a `dev` e referenciam a issue com `Refs #12`. O PR de release para a `main` pode encerrá-la com `Closes #12`.
 - Revisão do par da frente. Um code owner aprova.
 - `packages/contratos/`: **2 aprovações**.
 

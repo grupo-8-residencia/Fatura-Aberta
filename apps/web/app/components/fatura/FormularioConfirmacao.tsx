@@ -11,7 +11,7 @@ import { Botao } from "../comum/ui";
 import { Campo } from "./Campo";
 import { EtapaEntrada } from "./EtapaEntrada";
 import { focarCampo, ResumoDosErros } from "./ResumoDosErros";
-import { SecaoItens, SecaoMedidores } from "./SecoesDoFormulario";
+import { SecaoHistorico, SecaoItens, SecaoMedidores } from "./SecoesDoFormulario";
 
 /**
  * Etapa 1: a pessoa escolhe como informar a fatura (arquivo, digitação ou exemplo).
@@ -36,6 +36,7 @@ export function FormularioConfirmacao({
   const tributosRef = useRef<HTMLDetailsElement>(null);
   const medidoresRef = useRef<HTMLDetailsElement>(null);
   const itensRef = useRef<HTMLDetailsElement>(null);
+  const historicoRef = useRef<HTMLDetailsElement>(null);
   const secoesRecolhidasRef = useRef(false);
   const mostrarFormulario = temDadosParaConfirmar(c);
   const mostravaRef = useRef(mostrarFormulario);
@@ -65,6 +66,9 @@ export function FormularioConfirmacao({
       Object.keys(pendentes).some((campo) => campo.startsWith("medidor-"));
     if (itensRef.current) itensRef.current.open =
       Object.keys(pendentes).some((campo) => campo.startsWith("item-"));
+    if (historicoRef.current) historicoRef.current.open =
+      (dados.historicoConsumo?.length ?? 0) > 0 || dados.historicoConsumoParcial === true ||
+      Object.keys(pendentes).some((campo) => campo.startsWith("historico-"));
     secoesRecolhidasRef.current = true;
   }, [leitura.estado, exemplo, dados]);
 
@@ -172,6 +176,7 @@ export function FormularioConfirmacao({
 
             <SecaoMedidores ref={medidoresRef} dados={dados} erros={errosVisiveis} mudar={mudarDados} aoSair={aoSair} />
             <SecaoItens ref={itensRef} dados={dados} erros={errosVisiveis} mudar={mudarDados} aoSair={aoSair} />
+            <SecaoHistorico ref={historicoRef} dados={dados} erros={errosVisiveis} mudar={mudarDados} aoSair={aoSair} />
 
             {campo("total")}
 

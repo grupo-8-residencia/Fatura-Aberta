@@ -1,0 +1,10 @@
+{
+  "description": "A setup utility that prepares imported projects for live preview and deployment, helping developers verify their app before release.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

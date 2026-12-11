@@ -8,6 +8,7 @@ parecer enquanto não há dados de multiplicador ou medição, e o escopo fora d
 """
 
 from datetime import date
+from decimal import Decimal
 
 from fa_contratos import Achado, Categoria, RegistroAuditavel
 
@@ -22,15 +23,30 @@ _REGRAS_NIVEL_A: tuple[tuple[str, str], ...] = (
 _LIMITACOES_NIVEL_A = ["Checagem feita só com os valores impressos na fatura informada"]
 _LIMITACOES_NIVEL_B = [
     "Tarifa provisória da REH 3.614/2026 segue na tabela",
-    "Sem rateio de bandeira por ciclo de consumo",
-    "Valor de bandeira não validado pela tabela oficial",
 ]
+
+
+def _formatar_decimal(valor: Decimal, *, casas_max_zeros: int = 2) -> str:
+    """Remove zeros à direita redundantes além do piso esperado sem truncar dígitos úteis."""
+    texto = f"{valor:f}"
+    if "." not in texto:
+        return texto
+    inteiro, frac = texto.split(".", 1)
+    if len(frac) <= casas_max_zeros:
+        return texto
+    enxuto = frac.rstrip("0")
+    if len(enxuto) < casas_max_zeros:
+        enxuto = frac[:casas_max_zeros]
+    return f"{inteiro}.{enxuto}" if enxuto else inteiro
 
 
 def _calculo(achado: Achado) -> str | None:
     if achado.valor_esperado is None or achado.valor_cobrado is None:
         return None
-    return f"calculado = {achado.valor_esperado}; informado = {achado.valor_cobrado}"
+    casas = 5 if achado.item == "Tarifa TUSD+TE" else 2
+    esperado = _formatar_decimal(achado.valor_esperado, casas_max_zeros=casas)
+    cobrado = _formatar_decimal(achado.valor_cobrado, casas_max_zeros=casas)
+    return f"calculado = {esperado}; informado = {cobrado}"
 
 
 def _regra_nivel_a(item: str) -> str:
@@ -71,7 +87,7 @@ def anotar_nivel_b(achados: list[Achado], *, data_tabela: date) -> list[Achado]:
         if achado.item == "Tarifa TUSD+TE":
             regra = "B1: TUSD+TE contra a Tarifa de Aplicação da tabela ANEEL"
         else:
-            regra = "B: bandeira tarifária (conferência não realizada nesta versão)"
+            regra = "B: preço unitário sem tributos contra o acionamento mensal da ANEEL"
         anotados.append(
             achado.model_copy(
                 update={
@@ -79,7 +95,11 @@ def anotar_nivel_b(achados: list[Achado], *, data_tabela: date) -> list[Achado]:
                         regra_aplicada=regra,
                         calculo=_calculo(achado),
                         data_consulta=data_tabela,
-                        limitacoes=list(_LIMITACOES_NIVEL_B),
+                        limitacoes=(
+                            list(_LIMITACOES_NIVEL_B)
+                            if achado.item == "Tarifa TUSD+TE"
+                            else ["O preço unitário não verifica o total nem o rateio do ciclo."]
+                        ),
                     )
                 }
             )

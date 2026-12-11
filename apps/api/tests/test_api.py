@@ -1,4 +1,5 @@
 import asyncio
+import json
 from datetime import date
 from decimal import Decimal
 
@@ -6,15 +7,25 @@ import pytest
 from fastapi.testclient import TestClient
 
 import fa_api.main as api_main
-from fa_agentes import Persona
+from fa_agentes import Orquestrador, Persona
+from fa_agentes.llm import ClienteFalso
 from fa_api.main import _executar_agentes, app
 from fa_contratos import Achado, Fatura, ItemFatura
+from fa_rag import EmbedderHash, IndiceHibrido
 
 
 def test_saude_responde_ok() -> None:
     resposta = TestClient(app).get("/saude")
     assert resposta.status_code == 200
     assert resposta.json()["status"] == "ok"
+
+
+def test_saude_identifica_apenas_revisao_git_valida(monkeypatch: pytest.MonkeyPatch) -> None:
+    cliente = TestClient(app)
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "a" * 40)
+    assert cliente.get("/saude").json()["revisao"] == "a" * 40
+    monkeypatch.setenv("RENDER_GIT_COMMIT", "indefinida")
+    assert "revisao" not in cliente.get("/saude").json()
 
 
 def test_origens_publicas_configuradas_sem_coringa(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -54,7 +65,7 @@ def test_analisar_devolve_achados_nivel_a_sem_cache() -> None:
     resposta = TestClient(app).post(
         "/analisar",
         json={
-            "distribuidora": "Distribuidora Sintética",
+            "distribuidora": "Neoenergia Brasília",
             "mes_referencia": "2026-03-01",
             "leitura_anterior": "100",
             "leitura_atual": "150",
@@ -74,7 +85,7 @@ def test_falha_dos_agentes_preserva_analise_deterministica() -> None:
         raise RuntimeError("serviço indisponível")
 
     fatura = Fatura(
-        distribuidora="Distribuidora Sintética",
+        distribuidora="Neoenergia Brasília",
         mes_referencia=date(2026, 3, 1),
         leitura_anterior=Decimal("100"),
         leitura_atual=Decimal("150"),
@@ -99,7 +110,7 @@ def test_timeout_dos_agentes_preserva_analise_deterministica(
 
     monkeypatch.setattr(api_main, "TEMPO_MAXIMO_AGENTES_SEGUNDOS", 0.001)
     fatura = Fatura(
-        distribuidora="Distribuidora Sintética",
+        distribuidora="Neoenergia Brasília",
         mes_referencia=date(2026, 3, 1),
         consumo_kwh=Decimal("50"),
         total=Decimal("40"),
@@ -152,7 +163,7 @@ def test_analisar_explica_item_divergente_sem_mudar_o_nivel_a() -> None:
         .post(
             "/analisar",
             json={
-                "distribuidora": "Distribuidora Sintética",
+                "distribuidora": "Neoenergia Brasília",
                 "mes_referencia": "2026-03-01",
                 "leitura_anterior": "100",
                 "leitura_atual": "150",
@@ -171,7 +182,7 @@ def test_analisar_explica_item_divergente_sem_mudar_o_nivel_a() -> None:
 
 def _fatura_json() -> dict[str, str | list[dict[str, str]]]:
     return {
-        "distribuidora": "Distribuidora Sintética",
+        "distribuidora": "Neoenergia Brasília",
         "mes_referencia": "2026-03-01",
         "leitura_anterior": "100",
         "leitura_atual": "150",
@@ -226,6 +237,42 @@ def test_perguntar_com_fatura_devolve_achados_e_campos_sem_quebrar_o_schema_anti
     assert {"resposta", "mensagem", "persona", "citacoes", "abstencao", "rastro"} <= set(corpo)
 
 
+@pytest.mark.parametrize("modo", ["texto", "fatura"])
+def test_perguntar_barra_garantia_juridica_integral_da_fatura(
+    modo: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    texto = "A sua fatura está de acordo com a lei"
+    gerador = ClienteFalso(
+        json.dumps({"afirmacoes": [{"texto": texto, "fontes": ["ren1000-art-285"]}]})
+    )
+    orquestrador = Orquestrador(IndiceHibrido.do_corpus(embedder=EmbedderHash()), gerador)
+    monkeypatch.setattr(api_main, "obter_orquestrador", lambda: orquestrador)
+    pedido: dict[str, object] = {
+        "pergunta": (
+            "Como a distribuidora deve faturar o consumo quando a leitura "
+            "fica fora do intervalo de 27 a 33 dias?"
+        ),
+        "persona": "celina",
+    }
+    if modo == "fatura":
+        pedido["fatura"] = _fatura_json()
+    else:
+        pedido["data_referencia"] = "2026-03-01"
+
+    resposta = TestClient(api_main.app).post("/perguntar", json=pedido)
+
+    assert resposta.status_code == 200
+    corpo = resposta.json()
+    assert corpo["modo"] == modo
+    assert corpo["origem"] == "pesquisador_extrativo"
+    assert any(c["dispositivo"] == "art. 285" for c in corpo["citacoes"])
+    assert any(
+        passo["agente"] == "Auditor" and "linguagem_proibida" in passo["detalhe"]
+        for passo in corpo["rastro"]
+    )
+    assert texto not in corpo["resposta"] and texto not in corpo["mensagem"]
+
+
 def test_saida_com_termo_vedado_e_substituida_pela_guarda_rf15() -> None:
     bruto = api_main.RespostaPerguntaAPI(
         resposta="Isso é ilegal.",
@@ -264,3 +311,39 @@ def test_citacao_da_resposta_nao_libera_texto_forjado_entre_aspas() -> None:
     assert limpo.resposta == bruto.resposta
     assert limpo.mensagem == api_main.MSG_SAIDA_BLOQUEADA
     assert "_trechos_literais" not in limpo.model_dump()
+
+
+@pytest.mark.parametrize("rota", ["/metricas", "/metricas/processamento"])
+def test_metricas_sao_restritas_em_producao_e_aceitam_token_bearer(
+    rota: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(api_main, "AMBIENTE_PRODUCAO", True)
+    monkeypatch.delenv("FA_METRICAS_TOKEN", raising=False)
+    monkeypatch.delenv("FA_METRICAS_PUBLICAS", raising=False)
+    cliente = TestClient(api_main.app)
+
+    bloqueada = cliente.get(rota)
+    assert bloqueada.status_code == 403
+    assert bloqueada.headers.get("strict-transport-security") == "max-age=31536000"
+
+    monkeypatch.setenv("FA_METRICAS_TOKEN", "segredo-sintetico-teste")
+    assert cliente.get(rota).status_code == 401
+    assert cliente.get(rota, headers={"Authorization": "Bearer errado"}).status_code == 401
+    ok = cliente.get(rota, headers={"Authorization": "Bearer segredo-sintetico-teste"})
+    assert ok.status_code == 200
+    assert ok.headers.get("cache-control") == "no-store"
+
+    monkeypatch.delenv("FA_METRICAS_TOKEN", raising=False)
+    monkeypatch.setenv("FA_METRICAS_PUBLICAS", "1")
+    assert cliente.get(rota).status_code == 200
+
+
+def test_producao_emite_hsts_e_cabecalhos_de_seguranca_em_saude(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(api_main, "AMBIENTE_PRODUCAO", True)
+    resposta = TestClient(api_main.app).get("/saude")
+    assert resposta.status_code == 200
+    assert resposta.headers.get("strict-transport-security") == "max-age=31536000"
+    assert resposta.headers.get("x-content-type-options") == "nosniff"
+    assert resposta.headers.get("referrer-policy") == "no-referrer"

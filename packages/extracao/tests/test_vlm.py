@@ -16,6 +16,7 @@ from decimal import Decimal
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
+from urllib.error import URLError
 
 import pytest
 
@@ -233,8 +234,12 @@ def test_erro_http_do_ollama_vira_erro_de_extracao(ollama: type[_Ollama]) -> Non
         _extrator(ollama).extrair(_png())
 
 
-def test_ollama_fora_do_ar() -> None:
-    extrator = ExtratorOllama(url="http://127.0.0.1:9", timeout_s=2)
+def test_ollama_fora_do_ar(monkeypatch: pytest.MonkeyPatch) -> None:
+    def recusar(_url: str, _corpo: object, _prazo: float) -> None:
+        raise URLError(ConnectionRefusedError())
+
+    monkeypatch.setattr("fa_extracao.vlm._post_json", recusar)
+    extrator = ExtratorOllama()
     with pytest.raises(ErroExtracao, match="indisponível"):
         extrator.extrair(_png())
 

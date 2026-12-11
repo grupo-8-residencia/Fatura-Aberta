@@ -13,7 +13,7 @@ from fa_contratos import Achado, Fatura
 from fa_rag import EmbedderHash, IndiceHibrido
 
 _FATURA = {
-    "distribuidora": "Distribuidora Sintética",
+    "distribuidora": "Neoenergia Brasília",
     "mes_referencia": "2026-03-01",
     "leitura_anterior": "100",
     "leitura_atual": "150",

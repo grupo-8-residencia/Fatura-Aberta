@@ -402,3 +402,32 @@ def test_embedders_semantico_ptbr_e_ollama_respeitam_protocolo() -> None:
 
     ol = EmbedderOllama("bge-m3", digest="sha256:teste", dim=1024)
     assert ol.nome == "ollama:bge-m3" and ol.versao == "sha256:teste" and ol.dim == 1024
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    [
+        "Posso trocar de distribuidora de energia?",
+        "Posso trocar de distribuidora?",
+        "Posso escolher outra empresa para fornecer minha energia?",
+        "Posso escolher meu fornecedor de energia?",
+        "Posso mudar de concessionária de energia?",
+        "Posso migrar para o mercado livre de energia?",
+        "Como fazer portabilidade da conta de luz?",
+    ],
+)
+def test_corpus_abstem_em_perguntas_sobre_troca_de_fornecedor(pergunta: str) -> None:
+    """Issue #309: escopo negativo nao_cobre garante abstenção sem mexer no limiar 0,30."""
+    ix = IndiceHibrido.do_corpus(embedder=EmbedderHash())
+    resultados = ix.buscar(pergunta, data_referencia=date(2026, 12, 9), top_k=5)
+    assert responder(resultados).abstencao is True
+
+
+def test_sintese_nao_trunca_dispositivos_do_corpus_nem_corta_palavra() -> None:
+    from fa_rag.sintese import _trecho
+
+    ix = IndiceHibrido.do_corpus(embedder=EmbedderHash())
+    for doc in ix.documentos:
+        assert not _trecho(doc.texto).endswith("…"), doc.id
+    curto = _trecho("Art. 1º Proporcionalizar consumo faturado da unidade.", limite=30)
+    assert curto == "Art. 1º Proporcionalizar…"

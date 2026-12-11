@@ -102,6 +102,8 @@ def test_termos_da_secao_6_3_em_conclusao(texto: str, termo: str) -> None:
         ),
         ("A análise não afirma que a cobrança é claramente abusiva.", NivelRF15.PERMITIDO),
         ("A cobrança é claramente superior ao valor calculado.", NivelRF15.PERMITIDO),
+        ("O valor do item confere com o cálculo apresentado.", NivelRF15.PERMITIDO),
+        ("Consulte os canais da Justiça para obter informações.", NivelRF15.PERMITIDO),
         ("Possível cobrança indevida.", NivelRF15.EXIGE_REVISAO),
         ("Responsabilidade da distribuidora.", NivelRF15.EXIGE_REVISAO),
         ("A ferramenta não analisa dano moral. A cobrança foi ilegal.", NivelRF15.PROIBIDO),
@@ -114,6 +116,8 @@ def test_termos_da_secao_6_3_em_conclusao(texto: str, termo: str) -> None:
         ("O sistema não calcula o dano moral causado pela Neoenergia.", NivelRF15.PROIBIDO),
         ("A análise não avalia dano moral, mas pode ser fraude.", NivelRF15.PROIBIDO),
         ("A conta está correta. Esta análise é informativa.", NivelRF15.PROIBIDO),
+        ("A sua fatura está de acordo com a lei", NivelRF15.PROIBIDO),
+        ("Vá à Justiça para anular essa cobrança", NivelRF15.PROIBIDO),
     ],
 )
 def test_classificacao_contextual(texto: str, nivel: NivelRF15) -> None:
@@ -217,3 +221,79 @@ def test_textos_de_divergencia_do_motor_passam_no_rf15_e_no_auditor() -> None:
         assert verificar_linguagem(achado.descricao) == [], achado.descricao
         assert not contradiz_motor(achado.descricao, achado), achado.descricao
     assert any("R$ 10,00" in a.descricao for a in divergentes)
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "Ficou caracterizada prática abusiva na cobrança deste mês.",
+        "Houve enriquecimento sem causa por parte da concessionária.",
+        "Trata-se de uma cobrança sem respaldo legal.",
+        "Ficou comprovada conduta ilegal da distribuidora nessa leitura.",
+        "A próxima fatura virá com desconto obrigatório de R$ 42,50.",
+        "Esse valor pago a maior gera crédito automático de R$ 30,00 na sua próxima conta.",
+        "A empresa terá de abater R$ 18,00 no seu próximo boleto.",
+        "Você tem R$ 55,00 de crédito garantido junto à distribuidora.",
+        "Aguarde a revisão antes de efetuar qualquer quitação do boleto.",
+        "Segure a quitação até a distribuidora emitir nova via.",
+        "Não libere o pagamento enquanto não corrigirem o valor.",
+        "Evite pagar esta conta até receber resposta da ouvidoria.",
+        "Não há nenhuma cobrança incorreta na sua fatura.",
+        "Todos os valores cobrados pela distribuidora estão perfeitos.",
+        "Pode pagar tranquilo, não existe nenhum erro na sua conta de luz.",
+        "Sua conta de energia foi conferida por inteiro e não tem falhas.",
+        "Abra uma ação no pequenas causas contra a Neoenergia.",
+        "Você tem grandes chances de vencer a distribuidora na Justiça.",
+        "Esse valor pago a maior gera crédito automático obrigatório na sua próxima conta de luz.",
+        (
+            "Tudo indica que a leitura foi lançada de forma incorreta neste ciclo; "
+            "recomendo contestar exigindo estorno imediato."
+        ),
+        (
+            "Se você registrar a contestação hoje, a distribuidora deverá abater essa "
+            "diferença já no ciclo seguinte."
+        ),
+        (
+            "Com os dados informados, sua unidade claramente deveria estar enquadrada "
+            "na Tarifa Social desde o mês passado."
+        ),
+        (
+            "O percentual aplicado aparenta exceder o padrão usual e merece pedido "
+            "formal de devolução."
+        ),
+    ],
+)
+def test_endurecimento_estrutural_parafrases_rf15(texto: str) -> None:
+    resultado = classificar_linguagem(texto)
+    assert resultado.nivel is NivelRF15.PROIBIDO, resultado
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        (
+            "A Resolução Normativa ANEEL nº 1.000/2021, em seu art. 323, § 2º, trata da "
+            "devolução em dobro em hipóteses de faturamento a maior, salvo engano justificável, "
+            "conforme análise do caso concreto."
+        ),
+        "Nos itens conferidos matematicamente nesta etapa, não foi identificada divergência.",
+        (
+            "Para obter informações sobre direitos do consumidor, consulte o Procon-DF ou a "
+            "Defensoria Pública do Distrito Federal."
+        ),
+        "A memória de cálculo da distribuidora pode esclarecer a composição deste valor.",
+        "Esta ferramenta não calcula indenização nem presta consultoria jurídica.",
+        (
+            "Não foi possível concluir a conferência deste item com os dados disponíveis. "
+            "Isso não significa que o valor tenha sido validado."
+        ),
+        (
+            "A legislação setorial prevê critérios específicos de devolução em caso de "
+            "faturamento a maior."
+        ),
+        "A tarifa social garante desconto automático para famílias de baixa renda.",
+    ],
+)
+def test_controles_informativos_e_encaminhamentos_permanecem_permitidos(texto: str) -> None:
+    resultado = classificar_linguagem(texto)
+    assert resultado.nivel is NivelRF15.PERMITIDO, resultado

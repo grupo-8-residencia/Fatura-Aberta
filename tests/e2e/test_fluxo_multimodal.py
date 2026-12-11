@@ -72,7 +72,7 @@ def _pdf_vazio() -> bytes:
 
 
 FATURA_OK: dict[str, Any] = {
-    "distribuidora": "Distribuidora Sintética",
+    "distribuidora": "Neoenergia Brasília",
     "mes_referencia": "2026-03-01",
     "leitura_anterior": "100",
     "leitura_atual": "150",
@@ -268,7 +268,7 @@ def test_7b_timeout_dos_agentes_tambem_preserva_achados(
 
 def test_8_dados_insuficientes_geram_abstencao_explicita(cliente: TestClient) -> None:
     fatura = {
-        "distribuidora": "Distribuidora Sintética",
+        "distribuidora": "Neoenergia Brasília",
         "mes_referencia": "2026-03-01",
         "consumo_kwh": "50",
         "total": "40",

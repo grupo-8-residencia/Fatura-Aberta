@@ -10,7 +10,8 @@ from pydantic import ValidationError
 
 from fa_contratos import Fatura, ItemFatura, Medidor, distribuidora_brasilia
 from fa_extracao.anonimizacao import MARCA, anonimizar
-from fa_extracao.erros import ErroExtracao
+from fa_extracao.erros import ErroExtracao, ForaDoEscopo
+from fa_extracao.historico import extrair_historico_texto
 from fa_extracao.layouts import MES_REFERENCIA, Layout, escolher_layout
 from fa_extracao.pdf import extrair_texto
 
@@ -101,14 +102,15 @@ def parse_texto(texto: str) -> Fatura:
     layout = escolher_layout(mes)
 
     if not any(distribuidora_brasilia(linha) for linha in texto.splitlines()):
-        raise ErroExtracao("Distribuidora fora do escopo (Neoenergia Brasília) ou não encontrada.")
+        raise ForaDoEscopo("Distribuidora fora do escopo (Neoenergia Brasília) ou não encontrada.")
     if _obrigatorio(layout.grupo, "grupo_tarifario", texto).upper() != "B1":
-        raise ErroExtracao("Grupo tarifário fora do escopo (B1).")
+        raise ForaDoEscopo("Grupo tarifário fora do escopo (B1).")
 
     medidores = list(layout.medidor.finditer(texto))
     if not medidores:
         raise ErroExtracao("Campo obrigatório não encontrado: leituras do medidor.")
     icms = layout.icms.search(texto)
+    historico, historico_parcial = extrair_historico_texto(texto, mes)
 
     try:
         fatura = Fatura(
@@ -126,6 +128,8 @@ def parse_texto(texto: str) -> Fatura:
                 for m in medidores
             ],
             consumo_kwh=sum((_decimal(m.group(4)) for m in medidores), start=Decimal(0)),
+            historico_consumo=historico,
+            historico_consumo_parcial=historico_parcial,
             bandeira=_bandeira(layout, texto),
             base_icms=None if icms is None else _decimal(icms[1]),
             aliquota_icms=None if icms is None else _decimal(icms[2]) / 100,

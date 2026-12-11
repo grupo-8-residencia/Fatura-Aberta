@@ -26,7 +26,7 @@ docker compose up --build --wait
 curl -fsS http://127.0.0.1:3000/api/ready
 ```
 
-Abra <http://127.0.0.1:3000>, clique em **Começar** e envie a [fatura sintética de demonstração](docs/assets/demo-s5/fatura-sintetica-demo.pdf). Confira os campos, faça uma pergunta e selecione **Confirmar e conferir**. O perfil padrão usa o Tesseract em português para fotos e PDFs digitalizados, o motor para conferir valores e o RAG para responder com trechos das normas. Para encerrar, execute `docker compose down`.
+Abra <http://127.0.0.1:3000>, na primeira visita clique em **Começar**, marque a concordância com o processamento dos dados e escolha a [fatura sintética de demonstração](docs/assets/demo-s5/fatura-sintetica-demo.pdf). Selecione **Enviar arquivo para leitura**. Confira os campos, faça uma pergunta e selecione **Confirmar e conferir**. Use **Voltar** e **Avançar** do navegador para revisitar as telas abertas nessa aba. O perfil padrão usa o Tesseract em português para fotos e PDFs digitalizados, o motor para conferir valores e o RAG para responder com trechos das normas. Para encerrar, execute `docker compose down`.
 
 - Para demonstrar **geração com LLM**, leitura de fotos e recarga do banco vetorial, siga o [roteiro com Ollama, pelo Compose ou em execução nativa](docs/operacao/ollama-local.md).
 - Para reproduzir a jornada e gravar vídeo, relatório e respostas da API, siga a [demonstração ponta a ponta](docs/operacao/demo-s6.md).
@@ -54,7 +54,7 @@ Um hook de pre-commit bloqueia PDF e imagens fora de `docs/assets/` e de `dados/
 
 ## Contribuir
 
-Acompanhe o trabalho no [quadro e roadmap](https://github.com/orgs/grupo-8-residencia/projects/1). Leia o [CONTRIBUTING.md](CONTRIBUTING.md). Em resumo (gitflow): branch `tipo/numero-da-issue-descricao` criada a partir da `dev`, Conventional Commits em português, PR pequeno para a `dev` que fecha a issue, revisão do par da frente. A `main` só recebe releases da `dev`.
+Acompanhe o trabalho no [quadro e roadmap](https://github.com/orgs/grupo-8-residencia/projects/1). Leia o [CONTRIBUTING.md](CONTRIBUTING.md). Em resumo (gitflow): branch `tipo/numero-da-issue-descricao` criada a partir da `dev`, Conventional Commits em português, PR pequeno para a `dev` vinculado à issue e revisão do par da frente. A `main` é a branch padrão e recebe releases da `dev` ou correções urgentes de `hotfix/*`.
 
 ## Licença
 

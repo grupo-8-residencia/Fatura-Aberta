@@ -106,4 +106,4 @@ docker compose -f infra/docker-compose.yml down
 | A tela diz que não falou com a API | API ainda subindo ou fora do ar | `docker compose -f infra/docker-compose.yml ps` e aguarde `healthy` |
 | Erro de CORS no navegador | Acesso por outro host que não `localhost:3000` | Use `http://127.0.0.1:3000` ou `localhost:3000`, ou configure `FA_CORS_ORIGINS` |
 | "Não foi possível responder" / `agentes_tempo_esgotado` ou `agentes_indisponiveis` | Tempo dos agentes excedido, ou falha nos agentes (o log da API mostra o tipo e a pilha, com o `request_id`) | Tente de novo; os achados do motor continuam na resposta |
-| "PDF sem camada de texto" | Arquivo escaneado | Use o PDF sintético da demonstração ou digite os dados |
+| "PDF sem camada de texto" | Arquivo escaneado e OCR de PDF desativado | Para repetir o roteiro S5, use o PDF sintético. Para ler um documento escaneado, verifique a capacidade `pdf_digitalizado` em `/api/ready`. O formulário também aceita digitação. |

@@ -184,4 +184,4 @@ o identificador com o evento `llm` nos logs da API para confirmar a chamada ao m
   acurácia da leitura de foto está no [relatório da S5](../avaliacao/relatorio-s5.md).
 - A gravação rodou numa só máquina, no perfil nativo. O serviço público lê fotos com Tesseract, não com o
   VLM; a leitura pelo serviço público está na gravação de 04/12, no histórico.
-- A conferência da bandeira tarifária ainda não é feita (abstenção com "dados insuficientes").
+- Na gravação da S6, o cartão de bandeira indicava dados insuficientes. A versão atual compara o preço unitário sem tributos quando a linha em kWh identifica o patamar do mês e tem precisão suficiente. O total e o rateio do ciclo permanecem sem conclusão.

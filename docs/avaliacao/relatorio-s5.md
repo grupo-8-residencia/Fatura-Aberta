@@ -211,3 +211,41 @@ O gate continua aberto. Mesmo se todas as nove candidatas forem elegíveis, falt
 31 fotos avaliáveis para o mínimo. A validação exige pelo menos 90% em cada um dos seis
 campos-chave. A seleção e o local dos arquivos estão no
 [protocolo de acurácia](acuracia-fotos.md#como-rodar-local-fora-do-git).
+
+### Rechecagem do lote disponível e do Render Free
+
+A verificação da pasta `faturas-reais/fotos/` encontrou zero arquivos adicionais.
+O reteste local, no contêiner com Tesseract 5.5.0 e rede desativada, reproduziu os
+campos e os estados de leitura dos 11 arquivos do lote anterior. Entre as nove
+fotos, 5/9 retornaram ao menos um campo-chave e 0/9 tiveram leitura completa.
+No gabarito visual parcial, o mês ficou em 1/7 e o total em 0/7. O PDF com texto
+voltou a produzir seis campos-chave e cinco itens. O PDF digitalizado permaneceu
+sem leitura útil. O reteste usa as mesmas amostras e mantém o gate formal aberto.
+
+Com o Render Free ativo, a prontidão confirmou as quatro capacidades. Um exemplo
+sintético por modalidade retornou HTTP 200 e os valores esperados: PDF com texto
+em 0,43 s, PDF digitalizado em 7,94 s e foto em 4,10 s. Os tempos são observações
+de uma execução, com a aplicação ativa. Nenhuma fatura real foi usada no teste
+do endpoint público. [Prontidão do serviço](https://fatura-aberta.onrender.com/api/ready)
+
+### Reenvio e classificação do lote
+
+Após a nova cópia, a pasta privada passou a conter 16 arquivos: 13 JPEGs, uma
+imagem HEIC e dois PDFs. A comparação local por SHA-256 mostrou 16 coincidências
+exatas com o lote anterior e zero amostras adicionais. O responsável reservou
+o lote para treinamento e desenvolvimento. Para a decisão de homologação,
+ele contribui com zero fotos de validação. A necessidade atual é reunir um lote
+separado de pelo menos 40 fotos avaliáveis, com gabarito conferido e 90% de
+acerto em cada um dos seis campos-chave. Prefira faturas que ficaram fora dos
+ajustes e registre o número de faturas distintas.
+
+Os arquivos copiados foram reprocessados localmente com Tesseract 5.5.0 no
+contêiner do perfil gratuito, com a rede desativada. O resultado dos 11 arquivos
+processados repetiu a rodada anterior: 5/9 fotos com algum campo-chave, 0/9 com
+leitura completa, mês correto em 1/7 e total correto em 0/7 no gabarito parcial.
+O PDF com texto voltou a retornar seis campos-chave e cinco itens. O PDF
+digitalizado ficou sem leitura útil. O site foi testado à
+parte apenas com amostras sintéticas. A prontidão confirmou as quatro capacidades
+e o endpoint retornou HTTP 200 com os valores esperados para PDF com texto,
+PDF digitalizado e foto. Os tempos observados foram 0,31 s, 8,41 s e 4,71 s,
+respectivamente, com uma requisição por modalidade e a aplicação ativa.

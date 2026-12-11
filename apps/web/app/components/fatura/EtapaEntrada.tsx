@@ -53,6 +53,7 @@ export function EtapaEntrada({
           {!mostrarFormulario && (
             <>
               <p>Envie um PDF ou uma foto para preencher os campos. Você também pode digitar os valores e conferir a fatura sem enviar o documento.</p>
+              <p>Atendemos faturas residenciais B1 da Neoenergia Brasília. Na bandeira, comparamos o preço por kWh sem tributos quando a linha identifica a cor e o patamar. Para conferir o total da bandeira ou dividir uma cobrança entre tarifas de dois períodos, é preciso saber o consumo de cada período.</p>
               <p className="aviso-conformidade">{AVISO_GERAL}</p>
             </>
           )}

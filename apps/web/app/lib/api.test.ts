@@ -1,12 +1,14 @@
 /** Testes da camada de contrato da tela (#43, #169). Dados 100% sintéticos. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { textoRelatorio } from "./relatorio";
 import {
   DADOS_VAZIOS,
   ITEM_VAZIO,
   candidataParaDados,
   extrairFoto,
   extrairPdf,
+  formatarCalculoRegistro,
   formatarValorCartao,
   faturaParaDados,
   montarDecisoes,
@@ -19,6 +21,7 @@ import {
   type DadosConfirmados,
   type FaturaApi,
 } from "./api";
+import { compararValores } from "./api";
 import { validar } from "./validacao";
 
 const dadosBase: DadosConfirmados = {
@@ -94,6 +97,24 @@ describe("mesParaApi e validação", () => {
 });
 
 describe("montarFatura", () => {
+  it("serializa meses impressos em ordem e mantém fatura antiga compatível", () => {
+    expect(montarFatura(dadosBase)).not.toHaveProperty("historico_consumo");
+    const dados = { ...dadosBase, historicoConsumo: [
+      { id: 2, mesReferencia: "09/2026", consumo: "120,5" },
+      { id: 1, mesReferencia: "08/2026", consumo: "110" },
+    ], historicoConsumoParcial: true };
+    const enviada = montarFatura(dados);
+    expect(enviada.historico_consumo).toEqual([
+      { mes_referencia: "2026-08-01", consumo_kwh: "110" },
+      { mes_referencia: "2026-09-01", consumo_kwh: "120.5" },
+    ]);
+    expect(enviada.historico_consumo_parcial).toBe(true);
+    expect(faturaParaDados(enviada).historicoConsumo).toMatchObject([
+      { mesReferencia: "08/2026", consumo: "110" },
+      { mesReferencia: "09/2026", consumo: "120,5" },
+    ]);
+  });
+
   it("envia a bandeira e a alíquota como fração", () => {
     const fatura = montarFatura(dadosBase);
     expect(fatura.mes_referencia).toBe("2026-10-01");
@@ -120,6 +141,18 @@ describe("montarFatura", () => {
 });
 
 describe("faturaParaDados", () => {
+  it("marca histórico parcial e exige correção de mês ou consumo inválido", () => {
+    const dados = candidataParaDados({ historico_consumo: [
+      { mes_referencia: "09/2026", consumo_kwh: "10,1234" },
+      { mes_referencia: "10/2026", consumo_kwh: "20" },
+    ], historico_consumo_parcial: true });
+    const erros = validar({ ...dadosBase, historicoConsumo: dados.historicoConsumo,
+      historicoConsumoParcial: dados.historicoConsumoParcial });
+    expect(erros).toHaveProperty("historico-1-consumo");
+    expect(erros).toHaveProperty("historico-2-mes");
+    expect(dados.historicoConsumoParcial).toBe(true);
+  });
+
   it("converte a fatura lida de volta para os campos da tela", () => {
     const dados = faturaParaDados(faturaApiBase);
     expect(dados.mesReferencia).toBe("10/2026");
@@ -318,5 +351,61 @@ describe("extrairPdf", () => {
     const pdf = new File(["%PDF-1.7"], "fatura.pdf", { type: "application/pdf" });
     const r = await extrairPdf(pdf);
     expect(r.motivo).toBe("tempo_esgotado");
+  });
+});
+
+describe("compararValores", () => {
+  it("mostra a diferença da fatura em relação ao cálculo, com sinal e centavos", () => {
+    expect(compararValores("51.60", "51.59")).toEqual({ calculado: "51,60", fatura: "51,59", diferenca: "−0,01" });
+    expect(compararValores("100", "100.50").diferenca).toBe("+0,50");
+  });
+
+  it("omite a diferença quando os valores são iguais ou não numéricos", () => {
+    expect(compararValores("262", "262").diferenca).toBeUndefined();
+    expect(compararValores("abc", "262").diferenca).toBeUndefined();
+  });
+});
+
+describe("formatação de registro e relatório sem casas decimais artificiais", () => {
+  it("normaliza calculado = 130.0000000; informado = 120.00 para formato brasileiro", () => {
+    expect(formatarCalculoRegistro("calculado = 130.0000000; informado = 120.00", "Consumo medido"))
+      .toBe("Valor calculado: 130,00 · Valor na fatura: 120,00");
+    expect(formatarCalculoRegistro("calculado = 0.82672; informado = 0.82000000", "Tarifa TUSD+TE"))
+      .toBe("Valor calculado: 0,82672 · Valor na fatura: 0,82000");
+    expect(formatarCalculoRegistro("texto livre")).toBe("texto livre");
+  });
+
+  it("formata cálculo do registro e resposta à pergunta na exportação do relatório", () => {
+    const decisao = paraDecisao({
+      item: "Consumo medido",
+      nivel: "A",
+      descricao: "O consumo difere.",
+      valor_esperado: "130.0000000",
+      valor_cobrado: "120.00",
+      registro: {
+        regra_aplicada: "A2: soma das leituras",
+        calculo: "calculado = 130.0000000; informado = 120.00",
+      },
+    }, 0);
+    const texto = textoRelatorio(
+      { ...DADOS_VAZIOS, distribuidora: "Neoenergia Brasília", grupoTarifario: "B1", mesReferencia: "06/2026", consumo: "120,00", total: "130,40" },
+      [decisao],
+      null,
+      "O consumo confere?",
+      {
+        resposta: "- Consumo medido: Difere. (calculado: 130.0000000; informado: 120.00)",
+        citacoes: [],
+        abstencao: false,
+        origem: "pesquisador_extrativo",
+        motivo_abstencao: "",
+        modo: "fatura",
+      },
+      null,
+      "Aviso de limite.",
+    );
+    expect(texto).not.toContain("130.0000000");
+    expect(texto).not.toContain("130,0000000");
+    expect(texto).toContain("Cálculo: Valor calculado: 130,00 · Valor na fatura: 120,00");
+    expect(texto).toContain("(calculado: 130,00; na fatura: 120,00)");
   });
 });

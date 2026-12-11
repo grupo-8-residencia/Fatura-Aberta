@@ -20,7 +20,7 @@ ambas as respostas.
 
 ### Leitor de imagens e PDF digitalizado
 
-O Compose usa Tesseract em português para fotos e Poppler para renderizar a primeira página dos PDFs digitalizados. Esse perfil funciona localmente, inclusive sem o serviço Ollama. Para exigir o leitor na prontidão, configure `FA_PRONTIDAO_EXIGE_VISAO=1` no `.env`. Execute `docker compose up --build --wait` e confira `foto: true` e `pdf_digitalizado: true` em `/api/ready`. A escolha do leitor é independente do gerador de texto configurado por `FA_LLM_PROVEDOR`.
+O Compose usa Tesseract em português para fotos e Poppler para ler as páginas digitalizadas de um PDF em sequência, até o limite configurado. Esse perfil funciona localmente, inclusive sem o serviço Ollama. Para exigir o leitor na prontidão, configure `FA_PRONTIDAO_EXIGE_VISAO=1` no `.env`. Execute `docker compose up --build --wait` e confira `foto: true` e `pdf_digitalizado: true` em `/api/ready`. A escolha do leitor é independente do gerador de texto configurado por `FA_LLM_PROVEDOR`.
 
 Para usar um modelo de visão no lugar do OCR, defina `FA_LEITOR_IMAGEM=ollama` na API. No host, instale o modelo com
 `ollama pull qwen2.5vl:3b`. O Compose usa `host.docker.internal:11434` como destino.
@@ -41,9 +41,10 @@ FA_LEITOR_IMAGEM=ollama FA_VLM_URL=http://ollama:11434 FA_PRONTIDAO_EXIGE_VISAO=
 foto e do PDF digitalizado. `FA_PRONTIDAO_EXIGE_VISAO=1` torna a leitura de foto
 obrigatória para a prontidão. Registre o identificador do modelo efetivamente
 instalado e valide com arquivos sintéticos. A imagem padrão contém `pdftoppm` para
-renderizar a primeira página de um PDF digitalizado em memória. Divida o arquivo
-no aparelho quando os dados principais estiverem em outra página. Campos ausentes
-podem ser corrigidos na tela antes da conferência. A leitura precisa de até 300 s
+renderizar uma página de cada vez em memória. A leitura procura a primeira página
+com os campos completos, inclusive em PDFs com rodapé textual sobre a imagem.
+Se a leitura for parcial, a tela apresenta os campos de uma única página para revisão.
+O limite padrão é de cinco páginas por PDF e todas compartilham o prazo do leitor. A leitura precisa de até 300 s
 e a primeira chamada pode carregar o modelo. O parser de PDFs com texto e a
 digitação também funcionam quando os modelos estão indisponíveis.
 
@@ -97,14 +98,21 @@ determinístico T5 dentro do prazo da execução.
 
 ## Observabilidade mínima
 
-- `GET /saude` confirma que o processo responde. `GET /ready` devolve HTTP 503
+- `GET /saude` confirma que o processo responde. No Render, o campo `revisao`
+  identifica o commit em execução. Compare o valor de `/api/saude` com o SHA
+  validado no GitHub antes de considerar a publicação concluída.
+  `GET /ready` devolve HTTP 503
   quando o corpus ou a tabela de tarifas estão indisponíveis. O corpo indica quais
   capacidades estão prontas.
 - `GET /metricas` expõe contagem e duração média das análises, além do número de
   amostras, p95 e duração mais recente por rota, etapa e agente executado. As etapas
   são extração, motor, RAG e agentes. O p95 usa até 256 medições recentes de cada
   série por processo. `GET /metricas/processamento` mantém as métricas de rota.
-  As respostas contêm somente estatísticas de operação.
+  As respostas contêm somente estatísticas de operação e usam `Cache-Control: no-store`.
+  Em `FA_AMBIENTE=producao`, ambas as rotas operam em modo restrito por padrão (`403`):
+  configure `FA_METRICAS_TOKEN` no painel do ambiente e envie `Authorization: Bearer <token>`
+  para consulta operacional autenticada (ou `FA_METRICAS_PUBLICAS=1` apenas quando a borda
+  restringir o acesso externamente).
 - Os logs JSON de `POST /analisar` registram evento `agente` com agente, duração
   em milissegundos, origem (`llm` ou `fallback_t5`), indicador de timeout e
   `request_id` correlacionável com o cabeçalho `X-Request-ID`. Os eventos de
@@ -196,7 +204,10 @@ Poppler em um único serviço. O navegador usa `/api` na mesma origem e o
 processo da API escuta apenas no loopback do contêiner. O OCR extrai texto sem
 chamar serviços externos. A interface pede revisão dos campos lidos e permite
 preencher os que ficaram pendentes. A geração textual opcional ocorre no
-OpenRouter. A imagem usa o embedder determinístico local e não carrega pesos de
+OpenRouter. A imagem usa o embedder determinístico local, pré-gera os vetores do
+corpus no build (`FA_RAG_ARQUIVO_VETORES=/app/.cache/fa-rag/vetores.json`), pré-aquece
+a tabela tarifária e o índice no `lifespan` de produção e emite `Strict-Transport-Security`
+(`max-age=31536000`) tanto no Next.js quanto na FastAPI. Não carrega pesos de
 um LLM nem exige GPU.
 
 A [interface em produção](https://fatura-aberta.onrender.com/) e a
@@ -210,6 +221,15 @@ fornecido pelo Render. Em um workspace sem meio de pagamento, exceder as cotas
 gratuitas pode suspender temporariamente o serviço ou os novos builds. A
 instância também hiberna após inatividade.
 
+Para atualizar o serviço existente, confira em **Settings** qual branch está
+vinculada e, em **Events**, se o merge já iniciou um deploy da revisão desejada.
+Se o deploy já estiver em curso, aguarde **Live**. Se for manual e a revisão
+validada estiver no topo da branch vinculada, autentique a CLI com `render login`
+e execute `render deploys create srv-dc86lcs0916s73aqr43g --wait --confirm`.
+Se a branch apontar para outro commit, use `--commit` com o SHA completo
+validado. O painel mostra o histórico de deploys e a revisão ativa.
+[Opções de deploy do Render](https://render.com/docs/deploys)
+
 Para testar com os mesmos limites de CPU e memória:
 
 ```bash
@@ -218,8 +238,20 @@ docker run --rm --name fatura-aberta-render \
   --cpus=0.1 --memory=512m -p 127.0.0.1:3415:10000 fatura-aberta-render:local
 ```
 
-Com o serviço ativo, confira `/api/ready` e teste foto, PDF digitalizado, PDF
-com texto e conferência com dados sintéticos. Avalie a precisão da extração no
+Depois que o serviço estiver ativo, execute os comandos em Bash com Git, curl, jq e uv na raiz do checkout validado.
+O primeiro compara o commit em execução com o local. O segundo confere se todas as capacidades
+estão disponíveis. O último testa a API com dados sintéticos, incluindo o PDF híbrido com capa.
+
+```bash
+set -euo pipefail
+base=https://fatura-aberta.onrender.com/api
+curl -fsS --max-time 120 "$base/saude" | jq -e --arg sha "$(git rev-parse HEAD)" '.revisao == $sha'
+curl -fsS --max-time 120 "$base/ready" | jq -e '.status == "ok" and ([.capacidades.tarifas, .capacidades.corpus, .capacidades.foto, .capacidades.pdf_digitalizado] | all(. == true))'
+FA_API_BASE_URL="$base" uv run --locked python scripts/smoke_api_container.py --ocr
+```
+
+Na interface, abra **Fatura**, siga para **Ajuda** e confira se os controles **Voltar** e
+**Avançar** do navegador restauram essas telas. Avalie a precisão da extração no
 ambiente real conforme o [protocolo de acurácia](../avaliacao/acuracia-fotos.md)
 antes de declarar concluída a homologação com faturas reais.
 
@@ -377,10 +409,10 @@ usou três perguntas sintéticas e mede o funcionamento do caminho autenticado.
    formulário. Confira o manifesto, o service worker e o fallback offline.
    Depois execute o teste de carga e a revisão de logs acima.
 
-Na demonstração pública, use apenas dados sintéticos. Os valores digitados
-são enviados à API no Render. Câmera e PDF digitalizado exigem um Ollama
-privado e capacidade compatível de processamento. Confirme essa capacidade
-antes de ativar a prontidão estrita.
+Na demonstração com dois serviços, os valores digitados eram enviados à API no
+Render. A leitura de imagens via Ollama dependia de um servidor privado com o
+modelo de visão instalado. No serviço único atual, o Tesseract processa fotos e
+PDFs digitalizados dentro do contêiner. Use dados sintéticos na demonstração.
 Configure segredos somente no painel do provedor, nunca em `NEXT_PUBLIC_*`
 nem no Git.
 

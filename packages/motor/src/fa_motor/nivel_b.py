@@ -11,6 +11,7 @@ import json
 import re
 import xml.etree.ElementTree as ET
 import zipfile
+from calendar import monthrange
 from collections.abc import Mapping
 from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
@@ -29,6 +30,7 @@ from fa_contratos import (
     distribuidora_brasilia,
 )
 from fa_contratos.base import ModeloBase
+from fa_motor.bandeiras import DATA_CONSULTA_BANDEIRAS, conferir_preco_bandeira
 from fa_motor.registro import anotar_nivel_b
 
 RAIZ_REPOSITORIO = Path(__file__).resolve().parents[4]
@@ -45,13 +47,8 @@ _NOTA_ABSTENCAO_B3 = (
 )
 
 # VALORES_BANDEIRA_ANEEL_KWH (em R$/kWh, sem tributos):
-# - Fonte normativa de referência: Resolução Homologatória ANEEL nº 3.316, de 26/03/2024
-#   (vigência a partir de 01/04/2024: amarela = R$ 18,85/MWh, vermelha patamar 1 =
-#   R$ 44,63/MWh e vermelha patamar 2 = R$ 78,77/MWh, convertidos para R$/kWh por /1000).
-# - Classificação no projeto: PARÂMETRO DO PROJETO (a planilha exportada em
-#   dados/tarifas/aneel_neoenergia_brasilia_b1_2026.xlsx não valida a tarifa de bandeira,
-#   conforme dados/tarifas/README.md, e a REH 3.316/2024 segue como "A verificar" em
-#   dados/normas/README.md; pode ser sobrescrito via ``referencia_bandeiras``).
+# REH ANEEL 3.306/2024, art. 2º, de 05/03/2024 (a partir de 01/04/2024).
+# O benchmark aceita parâmetros injetados. A API usa o acionamento mensal versionado.
 VALORES_BANDEIRA_ANEEL_KWH: dict[str, Decimal] = {
     "verde": Decimal("0.00000"),
     "amarela": Decimal("0.01885"),
@@ -439,7 +436,14 @@ def checar_tusd_te(
             )
         ]
     esperado_achado = tarifa_cobrada if confere else tarifa_esperada
-    impressa = f"A tarifa {rotulo} sem tributos impressa na fatura (R$ {tarifa_cobrada}/kWh)"
+    tarifa_cobrada_txt = f"{tarifa_cobrada.normalize():f}"
+    if "." in tarifa_cobrada_txt:
+        int_c, frac_c = tarifa_cobrada_txt.split(".", 1)
+        if len(frac_c) < 5:
+            tarifa_cobrada_txt = f"{int_c}.{frac_c.ljust(5, '0')}"
+    else:
+        tarifa_cobrada_txt = f"{tarifa_cobrada_txt}.00000"
+    impressa = f"A tarifa {rotulo} sem tributos impressa na fatura (R$ {tarifa_cobrada_txt}/kWh)"
     descricao = (
         f"{impressa} confere com a Tarifa de Aplicação sem tributos da tabela oficial "
         f"(R$ {tarifa_esperada}/kWh — {meta_linha})."
@@ -668,52 +672,49 @@ MES_REAJUSTE_PENDENTE = date(2026, 10, 1)
 def analisar_nivel_b_api(
     fatura: Fatura, *, tabela: TabelaTarifasVersionada | None = None
 ) -> list[Achado]:
-    """Nível B para a API, com as decisões de escopo da S5 (#178).
-
-    - TUSD+TE é conferido contra a Tarifa de Aplicação da tabela versionada.
-    - Bandeira tarifária sempre abstém: o parâmetro de bandeira não foi validado pela tabela
-      (``dados/tarifas/README.md``) e o rateio por ciclo ainda não existe.
-    - Fatura de 10/2026 abstém no TUSD+TE: a regra do mês de reajuste depende da validação da
-      S3-03 (a tarifa provisória da REH 3.614/2026 entra nessa regra).
-    """
+    """Confere tarifas unitárias com referência documentada e explicita limites do ciclo."""
     tabela_uso = tabela or carregar_tabela_tarifas_versionada()
     prov = tabela_uso.proveniencia
-    citacao_geral = construir_citacao_proveniencia(prov)
     achados: list[Achado] = []
     if not _fatura_no_escopo_b1(fatura):
         return anotar_nivel_b(
             checar_tusd_te(fatura, tabela=tabela_uso), data_tabela=prov.data_download
         )
-    if fatura.mes_referencia.replace(day=1) == MES_REAJUSTE_PENDENTE:
+    mes = fatura.mes_referencia.replace(day=1)
+    tarifas_inicio = obter_tarifa_aplicacao_b1(mes, tabela=tabela_uso)
+    ultimo_dia = mes.replace(day=monthrange(mes.year, mes.month)[1])
+    tarifas_fim = obter_tarifa_aplicacao_b1(ultimo_dia, tabela=tabela_uso)
+    if tarifas_inicio != tarifas_fim:
+        citacoes = [
+            construir_citacao_tabela(linha, prov)
+            for linha in (tarifas_inicio, tarifas_fim)
+            if linha is not None
+        ]
         achados.append(
             Achado(
                 item="Tarifa TUSD+TE",
                 nivel=Nivel.B,
                 descricao=(
-                    "A conferência da fatura de outubro de 2026 depende da regra do mês de "
-                    "reajuste, ainda não validada; a conferência tarifária foi interrompida. "
-                    f"{_NOTA_ABSTENCAO_B3}"
+                    f"Não há uma única vigência documentada durante todo o mês {mes:%m/%Y}. "
+                    "A regra do mês de reajuste depende das datas das leituras e do consumo "
+                    f"atribuído a cada período. {_NOTA_ABSTENCAO_B3}"
                 ),
-                citacoes=[citacao_geral],
+                citacoes=citacoes,
                 abstencao=True,
             )
         )
     else:
         achados.extend(checar_tusd_te(fatura, tabela=tabela_uso))
-    achados.append(
-        Achado(
-            item="Bandeira tarifária",
-            nivel=Nivel.B,
-            descricao=(
-                "A bandeira tarifária não é conferida nesta versão: o valor de referência não "
-                "foi validado pela tabela oficial e o rateio por ciclo ainda não está "
-                f"implementado. {_NOTA_ABSTENCAO_B3}"
-            ),
-            citacoes=[citacao_geral],
-            abstencao=True,
-        )
+    especiais = any(
+        termo in item.descricao.lower()
+        for item in fatura.itens
+        for termo in _TERMOS_TARIFA_ESPECIAL
     )
-    return anotar_nivel_b(achados, data_tabela=prov.data_download)
+    bandeira = conferir_preco_bandeira(fatura, tarifa_especial=especiais)
+    return [
+        *anotar_nivel_b(achados, data_tabela=prov.data_download),
+        *anotar_nivel_b([bandeira], data_tabela=DATA_CONSULTA_BANDEIRAS),
+    ]
 
 
 __all__ = [
