@@ -4,7 +4,11 @@ import type { Filtro } from "../lib/filtros";
 
 export type Etapa = "editando" | "conferindo" | "pronto" | "erro";
 export type EntradaArquivo = { arquivo: File; tipo: "pdf" | "foto" };
-export type LeituraArquivo = { estado: "ocioso" | "lendo" | "ok" | "erro"; mensagem: string };
+export type LeituraArquivo = {
+  estado: "ocioso" | "lendo" | "ok" | "erro";
+  mensagem: string;
+  fotoSemItens?: boolean;
+};
 
 export const LEITURA_OCIOSA: LeituraArquivo = { estado: "ocioso", mensagem: "" };
 
@@ -140,7 +144,10 @@ export function reduzir(e: EstadoConferencia, a: Acao): EstadoConferencia {
     case "leituraIniciada":
       return { ...e, leitura: { estado: "lendo", mensagem: a.mensagem } };
     case "leituraConcluida":
-      return { ...invalidar(e), exemplo: false, dados: a.dados, arquivo: null, leitura: { estado: "ok", mensagem: a.mensagem } };
+      return {
+        ...invalidar(e), exemplo: false, dados: a.dados, arquivo: null,
+        leitura: { estado: "ok", mensagem: a.mensagem, fotoSemItens: e.arquivo?.tipo === "foto" && a.dados.itens.length === 0 },
+      };
     case "leituraFalhou":
       return { ...e, leitura: { estado: "erro", mensagem: a.mensagem } };
     case "conferenciaIniciada":

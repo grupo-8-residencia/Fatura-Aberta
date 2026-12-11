@@ -5,6 +5,28 @@ import path from "node:path";
 
 const pdf = path.resolve(process.cwd(), "../../docs/assets/demo-s5/fatura-sintetica-demo.pdf");
 
+test("orienta a somar as cobranças quando a foto chega sem itens", async ({ page }) => {
+  await page.route("**/api/extrair-foto", (route) => route.fulfill({
+    json: { candidata: { mes_referencia: "06/2026", itens: [] }, motivo: "campos_pendentes" },
+  }));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Começar", exact: true }).click();
+  const foto = path.resolve(process.cwd(), "../../dados/benchmark/sinteticas/fotos/foto-01.jpg");
+  await page.locator("#arquivo-fatura").setInputFiles(foto);
+  await page.getByRole("checkbox", { name: /concordo com o processamento/i }).check();
+  await page.getByRole("button", { name: "Enviar arquivo para leitura" }).click();
+  await expect(page.locator("#confirmacao-titulo")).toBeFocused();
+  const adicionar = page.getByRole("button", { name: "Adicionar item" });
+  await expect(adicionar).toBeVisible();
+  await expect(adicionar).toHaveAccessibleDescription(/leitura da foto.*descrição e o valor/);
+  await adicionar.focus();
+  await page.keyboard.press("Enter");
+  await page.getByLabel("Descrição", { exact: true }).fill("Iluminação pública");
+  await page.getByLabel("Valor (R$)", { exact: true }).fill("12,34");
+  await expect(page.getByText(/Soma dos itens:.*12,34/)).toBeVisible();
+  await expect(page.getByText(/A leitura da foto não identificou as cobranças/)).toHaveCount(0);
+});
+
 test("acessa as checagens e opera os filtros recolhidos pelo teclado no celular", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");

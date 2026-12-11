@@ -65,12 +65,12 @@ export function FormularioConfirmacao({
     if (medidoresRef.current) medidoresRef.current.open =
       Object.keys(pendentes).some((campo) => campo.startsWith("medidor-"));
     if (itensRef.current) itensRef.current.open =
-      Object.keys(pendentes).some((campo) => campo.startsWith("item-"));
+      leitura.fotoSemItens === true || Object.keys(pendentes).some((campo) => campo.startsWith("item-"));
     if (historicoRef.current) historicoRef.current.open =
       (dados.historicoConsumo?.length ?? 0) > 0 || dados.historicoConsumoParcial === true ||
       Object.keys(pendentes).some((campo) => campo.startsWith("historico-"));
     secoesRecolhidasRef.current = true;
-  }, [leitura.estado, exemplo, dados]);
+  }, [leitura.estado, leitura.fotoSemItens, exemplo, dados]);
 
   const erros = validar(dados);
   const erroPergunta = erroDaPergunta(pergunta);
@@ -175,7 +175,8 @@ export function FormularioConfirmacao({
             </details>
 
             <SecaoMedidores ref={medidoresRef} dados={dados} erros={errosVisiveis} mudar={mudarDados} aoSair={aoSair} />
-            <SecaoItens ref={itensRef} dados={dados} erros={errosVisiveis} mudar={mudarDados} aoSair={aoSair} />
+            <SecaoItens ref={itensRef} dados={dados} erros={errosVisiveis} mudar={mudarDados} aoSair={aoSair}
+              fotoSemItens={leitura.fotoSemItens} />
             <SecaoHistorico ref={historicoRef} dados={dados} erros={errosVisiveis} mudar={mudarDados} aoSair={aoSair} />
 
             {campo("total")}
