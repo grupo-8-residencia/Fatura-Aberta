@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type RefObject } from "react";
+import { useMemo, useState, type RefObject } from "react";
 import type { Conferencia } from "../../estado/useConferencia";
 import type { Decisao } from "../../lib/api";
 import { contarPorFiltro, filtrarDecisoes } from "../../lib/filtros";
@@ -45,14 +45,23 @@ export function TelaConferencia({
   const contagem = useMemo(() => contarPorFiltro(c.decisoes), [c.decisoes]);
   const revisados = c.decisoes.filter((d) => c.revisados.includes(d.chave)).length;
   const limparFiltros = () => c.despachar({ tipo: "limparFiltros" });
+  const [mostrarLegenda, setMostrarLegenda] = useState(false);
 
   return (
     <>
-      <div className="page-heading">
+      <div className={c.etapa === "pronto" ? "page-heading page-heading--resultado" : "page-heading"}>
         {c.etapa === "pronto" && <p className="eyebrow">Fatura de {c.conferidos.mesReferencia}</p>}
         <h1 ref={tituloRef} tabIndex={-1}>
           Conferência
         </h1>
+        {c.etapa === "pronto" && (
+          <a className="atalho-checagens" href="#decisoes-titulo" onClick={(evento) => {
+            evento.preventDefault();
+            const titulo = document.getElementById("decisoes-titulo");
+            titulo?.focus({ preventScroll: true });
+            titulo?.scrollIntoView({ block: "start" });
+          }}>Ver checagens ({visiveis.length})</a>
+        )}
         <p>O que foi possível verificar, item por item.</p>
         {c.etapa === "pronto" && (
           <AcoesConferencia
@@ -130,9 +139,13 @@ export function TelaConferencia({
           />
 
           <section className="decisions-section" aria-labelledby="decisoes-titulo">
-            <h2 id="decisoes-titulo">Cartões de decisão</h2>
+            <h2 id="decisoes-titulo" tabIndex={-1}>Cartões de decisão</h2>
             <p className="aviso-conformidade">{AVISO_RESULTADO}</p>
-            <p className="level-legend">
+            <button className="legend-toggle-mobile" type="button" aria-expanded={mostrarLegenda}
+              aria-controls="legenda-conferencia" onClick={() => setMostrarLegenda(!mostrarLegenda)}>
+              Entender os níveis A, B e C
+            </button>
+            <p id="legenda-conferencia" className="level-legend" data-aberto={mostrarLegenda}>
               <strong>Legenda:</strong> A é conta com os dados da fatura; B compara com a
               tabela oficial da <abbr title="Agência Nacional de Energia Elétrica">ANEEL</abbr>; C é a análise complementar: referência normativa sobre
               o item ou abstenção, quando os dados não permitem concluir. A referência

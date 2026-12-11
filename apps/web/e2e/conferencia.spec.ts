@@ -5,6 +5,45 @@ import path from "node:path";
 
 const pdf = path.resolve(process.cwd(), "../../docs/assets/demo-s5/fatura-sintetica-demo.pdf");
 
+test("acessa as checagens e opera os filtros recolhidos pelo teclado no celular", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Começar", exact: true }).click();
+  await page.getByRole("button", { name: "Usar exemplo fictício" }).click();
+  await page.getByRole("button", { name: "Confirmar e conferir" }).click();
+  const filtros = page.getByRole("button", { name: "Buscar e filtrar" });
+  const busca = page.getByRole("searchbox", { name: "Buscar nas checagens" });
+  await expect(filtros).toHaveAttribute("aria-expanded", "false");
+  await expect(busca).toBeHidden();
+  await filtros.press("Enter");
+  await filtros.press("Tab");
+  await expect(busca).toBeFocused();
+  await busca.fill("ICMS");
+  const ativos = page.getByRole("button", { name: "Busca e filtros ativos" });
+  await ativos.press("Space");
+  await expect(busca).toBeHidden();
+  await expect(page.locator(".decisions-section > .aviso-conformidade")).toBeVisible();
+  const limites = page.getByRole("button", { name: "Entender os níveis A, B e C" });
+  await limites.press("Enter");
+  await expect(page.locator(".level-legend")).toBeVisible();
+  await limites.press("Enter");
+  const atalho = page.getByRole("link", { name: /Ver checagens/ });
+  await atalho.press("Enter");
+  await expect(page.locator("#decisoes-titulo")).toBeFocused();
+  await expect(page.locator(".decisions-section > .aviso-conformidade")).toBeInViewport({ ratio: 1 });
+  const titulo = page.locator(".decision-card h3").first();
+  await expect(titulo).toBeInViewport({ ratio: 1 });
+  expect(await titulo.evaluate((elemento) => {
+    const caixa = elemento.getBoundingClientRect();
+    return elemento.contains(document.elementFromPoint(caixa.left + caixa.width / 2, caixa.top + caixa.height / 2));
+  })).toBe(true);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(atalho).toBeHidden();
+  await expect(busca).toBeVisible();
+  await expect(busca).toHaveValue("ICMS");
+  await expect(page.locator(".level-legend")).toBeVisible();
+});
+
 test("confere PDF, responde, exporta e limpa a sessão", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("button", { name: "Começar", exact: true }).click();

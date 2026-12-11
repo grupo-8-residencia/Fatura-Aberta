@@ -54,7 +54,7 @@ export function Cabecalho({
       <a className="skip-link" href="#conteudo">
         Pular para o conteúdo principal
       </a>
-      <header className="site-header">
+      <header className="site-header" data-destino={destino}>
         <div className="header-content">
           <button className="brand" type="button" onClick={() => aoNavegar("fatura")}>
             <span className="brand-icon" aria-hidden="true">
