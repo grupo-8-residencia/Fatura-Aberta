@@ -249,3 +249,38 @@ parte apenas com amostras sintéticas. A prontidão confirmou as quatro capacida
 e o endpoint retornou HTTP 200 com os valores esperados para PDF com texto,
 PDF digitalizado e foto. Os tempos observados foram 0,31 s, 8,41 s e 4,71 s,
 respectivamente, com uma requisição por modalidade e a aplicação ativa.
+
+### Reteste local das nove fotos B1 em 11/12/2026
+
+As mesmas nove fotos reais de desenvolvimento passaram pela rota HTTP local de leitura
+de fotos antes e depois da correção. **Uma foto passou a gerar uma fatura que a API
+aceitou para análise e os respectivos cartões de conferência. As outras oito devolveram
+campos parciais para revisão.** A API aceita uma fatura quando identifica os campos
+obrigatórios e valida o contrato. A alíquota de ICMS, a bandeira e as linhas de cobrança
+têm avaliação própria.
+
+| Indicador nas nove fotos | Antes | Depois |
+|---|---:|---:|
+| Faturas aceitas pela API para análise sem completar campos | 0 | 1 |
+| Meses de referência lidos corretamente, conferidos com o impresso | 1/9 | 7/9 |
+| Totais a pagar lidos corretamente, conferidos com o impresso | 0/9 | 7/9 |
+| Distribuidoras preenchidas | 2 | 7 |
+| Grupos tarifários preenchidos | 0 | 2 |
+| Consumos em kWh preenchidos | 0 | 1 |
+
+O gabarito visual cobriu o mês e o total das nove fotos, 18 valores de referência.
+Os sete meses e os sete totais preenchidos pelo OCR revisado coincidiram com o valor
+impresso. As demais leituras desses campos ficaram em branco. A releitura do código
+do grupo recuperou duas classificações B1 explícitas.
+Em uma foto, as linhas de TE e TUSD traziam a mesma quantidade em kWh, confirmada nas
+duas células. A versão revisada também preencheu a bandeira em quatro fotos. Nenhuma
+devolveu alíquota de ICMS ou linhas de cobrança estruturadas. As contagens de valores
+preenchidos medem cobertura. Para medir acurácia em todos os campos ainda é necessário
+um gabarito independente.
+
+O OCR anterior perdia a relação entre rótulos e valores quando o Tesseract retornava
+as colunas do mês, total e vencimento em blocos diferentes. A correção usa a posição dos
+blocos e relê recortes quando há rótulos reconhecíveis. Nas linhas de consumo, testa
+se a quantidade impressa nas duas cobranças coincide antes de aproveitá-la. A amostra
+orientou esses ajustes e continua reservada para desenvolvimento.
+[Protocolo de homologação das 40 fotos](acuracia-fotos.md#amostra-de-homologacao)
