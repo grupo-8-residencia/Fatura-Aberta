@@ -8,7 +8,10 @@ Em 27/11/2026, a avaliação de dois modelos de visão usou 40 fotos sintéticas
 inicial da S2 registrou sete fotos reais. O lote privado de 16 arquivos, triado depois
 para o ensaio com até nove fotos candidatas, foi reservado para desenvolvimento e
 contribui com **zero fotos** para a homologação independente.
-[Reteste local das nove fotos B1](relatorio-s5.md#reteste-local-das-nove-fotos-b1-em-11122026)
+Na S7, uma das nove fotos seguiu à análise, oito devolveram campos parciais e três
+forneceram a linha completa do ICMS. A aferição independente precisa de um novo lote
+e de um gabarito privado para cada foto.
+[Resultados da rodada S7](relatorio-s5.md#rodada-s7-nas-mesmas-nove-fotos)
 
 ## O que é medido
 
@@ -54,6 +57,9 @@ em [F4](../frentes/f4.md)). O prompt do modelo pede a mesma coisa.
    de referência, consumo em kWh, total a pagar, bandeira efetivamente cobrada e alíquota do
    ICMS em porcentagem. Anote também os itens que serão avaliados separadamente. Marque
    `null` se o valor estiver ausente ou ilegível e registre o motivo no controle privado.
+   Se quiser aferir a linha tributária inteira, transcreva também a base de cálculo e
+   o valor do ICMS. Apresente a cobertura dessas duas colunas à parte. A alíquota
+   é o campo de ICMS que integra o critério de 90%.
 4. **Congele a revisão do OCR e o gabarito.** Registre o commit do programa e a versão do
    Tesseract. Execute os comandos abaixo e compare a saída antes de qualquer correção pelo
    formulário. Uma foto usada para ajustar o leitor passa a integrar o lote de desenvolvimento.
@@ -192,7 +198,8 @@ usa `qwen2.5vl:3b` como padrão (`packages/extracao/src/fa_extracao/vlm.py`), es
 **No-Go para a homologação por amostra insuficiente, registrado em 09/12/2026.** O ensaio com
 fotos reais de 02/12/2026 teve no máximo 9 fotos candidatas, abaixo das 40 exigidas. A medição
 real é exploratória. O serviço público opera com OCR e confirmação, com VLM disponível no perfil
-local. A consulta à equipe sobre o encaminhamento segue aberta até a noite de 10/12/2026.
+local. O reteste da S7 utilizou o lote de desenvolvimento. A homologação continua pendente
+das 40 fotos independentes com gabarito e autorização de uso.
 [ADR-004](../arquitetura/decisoes/adr-004-leitura-de-foto.md)
 
 **Conferência de 09/12/2026.** Duas fotos sintéticas (`foto-01` e `foto-02`) foram enviadas ao

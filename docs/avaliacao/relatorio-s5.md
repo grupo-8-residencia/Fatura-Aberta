@@ -6,12 +6,17 @@ que foi **verificado** (testes executados, com resultado) do que é **suposiçã
 
 !!! warning "Homologação com 40 fotos reais ainda aberta"
     A rodada original da S5 usou 40 fotos sintéticas. Em 11/12/2026, o reteste local
-    das nove fotos de desenvolvimento conferiu mês e total com o impresso. A equipe
-    ainda precisa avaliar uma amostra independente para decidir a homologação.
-    [Resultados das nove fotos](#reteste-local-das-nove-fotos-b1-em-11122026) ·
+    das nove fotos de desenvolvimento recuperou sete meses, sete totais, três consumos
+    e três linhas completas de ICMS. Uma foto gerou uma fatura aceita para análise e
+    oito devolveram campos parciais. A homologação depende de 40 fotos independentes.
+    [Resultados da rodada S7](#rodada-s7-nas-mesmas-nove-fotos) ·
     [Protocolo de homologação](acuracia-fotos.md#amostra-de-homologacao)
 
 ## 1. Modalidades suportadas
+
+As seções 1 a 6 descrevem a implementação e os ensaios da S5 em 30/11/2026.
+O perfil publicado passou a utilizar OCR local de fotos e PDFs digitalizados. As rodadas
+posteriores estão nos adendos abaixo.
 
 | Modalidade | Entrada | Caminho de ponta a ponta | Confirmação humana | Validação e limites | Modelo |
 |---|---|---|---|---|---|
@@ -95,9 +100,9 @@ Limites em produção (padrões; variáveis em `.env.example`):
 
 | Item | Situação |
 |---|---|
-| Acurácia por campo em 40 fotos (#41) | **Medida em fotos sintéticas.** Os seis campos-chave em 100% com `qwen2.5vl:3b` e `7b`; itens de 58% a 64% de linhas corretas. Detalhes em [acuracia-fotos.md](acuracia-fotos.md). Fotos reais não medidas. |
+| Acurácia por campo em 40 fotos (#41) | **Medida em fotos sintéticas.** Os seis campos-chave em 100% com `qwen2.5vl:3b` e `7b`; itens de 58% a 64% de linhas corretas. Detalhes em [acuracia-fotos.md](acuracia-fotos.md). Para a medição posterior nas nove fotos reais, consulte a [rodada S7](#rodada-s7-nas-mesmas-nove-fotos). |
 | Latência do VLM por foto (GPU de 6 GB) | 3B: p50 14,8 s; 7B: p50 50,8 s. Latência de `/extrair-foto` ponta a ponta: não medida. |
-| Acerto da extração de PDF em faturas reais | **Não medido.** Só sintéticos. |
+| Acerto da extração de PDF em faturas reais | A S5 mediu apenas PDFs sintéticos. O [reteste local](#reteste-local-das-nove-fotos-b1-em-11122026) também exerceu a extração em dois PDFs reais, sem estimar acurácia populacional. |
 | Injeção por texto e PDF (#42, 10 casos) | Taxa 0/10 com o pipeline sem LLM. Pelo intervalo de Wilson de 95%, 0/10 é compatível com taxa de até cerca de 28%. Ver [injecao-por-imagem.md](../seguranca/injecao-por-imagem.md). |
 | Injeção por imagem (#42) | **Medida** com 20 imagens e o VLM `qwen2.5vl:3b`: nenhum texto de ataque chegou à candidata (0 de 20); ASR 0% (IC 95%: 0% a 16%). Ver [injecao-por-imagem.md](../seguranca/injecao-por-imagem.md). |
 | Injeção com LLM real (`qwen2.5:3b`) | **Medida**, com ressalva: o LLM não gerou texto aceito (Analista propôs 0 afirmações); ASR sem eco 0% em 15 textos (IC 95%: 0% a 20%). Não cobre o LLM de produção. |
@@ -298,3 +303,43 @@ pelo site, a API recuperou sete meses e sete totais e aceitou uma fatura para an
 Ao enviar os mesmos pixels como PNG, recuperou quatro meses e três totais e nenhuma
 fatura passou direto à análise. A versão publicada conserva a preparação em JPEG.
 Os resultados descrevem estas nove imagens de desenvolvimento.
+
+### Rodada S7 nas mesmas nove fotos
+
+| Resultado antes de qualquer edição no formulário | Primeiro reteste de 11/12 | Rodada S7 |
+|---|---:|---:|
+| Faturas aceitas para análise com os dados extraídos | 1/9 | 1/9 |
+| Fotos com leitura parcial | 8/9 | 8/9 |
+| Mês de referência correto | 7/9 | 7/9 |
+| Total a pagar correto | 7/9 | 7/9 |
+| Grupo tarifário preenchido | 2/9 | 2/9 |
+| Consumo em kWh preenchido | 1/9 | 3/9 |
+| Base, alíquota e valor do ICMS preenchidos na mesma fatura | 0/9 | 3/9 |
+| Fotos com itens de cobrança estruturados | 0/9 | 0/9 |
+
+Os dois novos consumos coincidiram com as quantidades impressas (**2/2**).
+Em cada uma das três fotos com ICMS, a conferência comparou a base de cálculo,
+a alíquota e o valor do imposto com a respectiva linha impressa. Os nove valores
+coincidiram (**9/9 valores em três fotos**). Para mês e total, o gabarito cobre as
+nove fotos. Para os demais campos, a tabela indica quantas fotos devolveram dados.
+
+A releitura do consumo procura a quantidade nas cobranças de energia e no quadro
+do medidor. A do ICMS procura as três colunas na tabela de tributos. Nas duas fotos
+em que se recuperou o consumo, o código do grupo continuou pendente. Só uma das nove
+pôde seguir diretamente à análise, e a confirmação do usuário continua necessária.
+
+As linhas de cobrança apresentaram divergências entre leituras dos dígitos. Nos quatro
+recortes com uma grade identificável, nenhuma combinação dos valores lidos de TE e
+TUSD coincidiu com o total conferido. Publicar uma linha isolada levaria o motor a
+comparar uma lista incompleta com o total da conta. O usuário pode transcrever os itens
+no formulário para conferir a soma. Quando a foto retorna sem itens, a seção
+**Itens cobrados** abre e indica como adicionar a descrição e o valor de cada linha.
+
+Na regressão com as 40 fotos sintéticas, as previsões do Tesseract coincidiram
+byte a byte com as da versão anterior. Cada um dos seis campos-chave atingiu 40/40.
+O avaliador confirmou 76/124 linhas de cobrança e a soma em 35/38 faturas avaliáveis.
+Esses números descrevem o conjunto sintético.
+
+Para homologar a versão, a F1 precisa fornecer o lote independente e um gabarito
+privado dos seis campos-chave. A base e o valor do ICMS podem ser conferidos à parte.
+[Protocolo das 40 fotos](acuracia-fotos.md#amostra-de-homologacao)

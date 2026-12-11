@@ -159,6 +159,8 @@ Sugestão de fala:
 
 Os tempos apresentados correspondem a uma execução específica, não constituindo um benchmark.
 
+**Resultados para apresentar.** Na rodada congelada, o motor B1 acertou 200/200 faturas sintéticas, com zero falsos alarmes nas 118 corretas. A política T5 acertou 93,3% das 120 perguntas no critério daquela avaliação. Nas nove fotos reais de desenvolvimento, uma chegou à análise e oito exigiram completar campos. O OCR recuperou sete meses, sete totais, três consumos e três linhas completas de ICMS. Demonstre como a pessoa revisa uma leitura parcial. A homologação depende de 40 fotos independentes e do respectivo gabarito. [Resultados B1–B5](../avaliacao/relatorio-final.md) · [Resultados do OCR](../avaliacao/relatorio-s5.md#rodada-s7-nas-mesmas-nove-fotos)
+
 ### Slide 8 — Avaliação de usabilidade
 
 Conteúdo previsto:
@@ -362,9 +364,9 @@ A localização dos comandos de exportação deverá ser conferida na versão ut
 
 | Critério | Situação |
 | --- | --- |
-| Apresentação preparada | Roteiro elaborado; slides pendentes |
+| Apresentação preparada | Roteiro e apresentação colaborativa disponíveis na [issue #50](https://github.com/grupo-8-residencia/Fatura-Aberta/issues/50). A equipe ainda precisa revisar os slides, dividir as falas e exportar o PDF. |
 | Pelo menos um ensaio completo | Pendente |
-| Plano offline testado sem rede | Jornada principal testada; consolidação das evidências pendente |
+| Plano offline testado sem rede | Jornada validada sem rede em 09/12. O [registro do teste](validacao-offline-s7.md) reúne as evidências e as limitações. |
 
 ## 10. Documentos relacionados
 
